@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:paddingHorizontal="@dimen/_15sdp"
+    android:paddingTop="@dimen/_10sdp"
+    android:background="@drawable/layout_bg_nav"
+    android:backgroundTint="@color/backgroundPageColor"
+    android:clipToOutline="true"
+    tools:context=".EnvironmentFragment">
+
+    <LinearLayout
+        android:id="@+id/envPage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/_20sdp">
+
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            >
+
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/universalBtn"
+                    android:layout_width="@dimen/_57sdp"
+                    android:layout_height="@dimen/_57sdp"
+                    app:backgroundTint="@color/darkGrey"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    app:icon="@drawable/universal_env"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="@dimen/_38sdp"
+                    android:checkable="true"
+                    app:iconTint="@color/lightGrey"
+                    android:background="@drawable/icon_rectangle" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/universalText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="@dimen/_5sdp"
+                    android:layout_gravity="center_horizontal"
+                    android:text="Universal"
+                    android:textColor="@color/lightGrey" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.5" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/restaurantBtn"
+                    android:layout_width="@dimen/_57sdp"
+                    android:layout_height="@dimen/_57sdp"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    app:icon="@drawable/restaurant_env"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="@dimen/_38sdp"
+                    app:iconTint="@color/lightGrey"
+                    android:background="@drawable/icon_rectangle"
+                    app:backgroundTint="@color/darkGrey"
+                    />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/restaurantText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="@dimen/_5sdp"
+                    android:layout_gravity="center_horizontal"
+                    android:text="Restaurant"
+                    android:textColor="@color/lightGrey" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.5" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/musicBtn"
+                    android:layout_width="@dimen/_57sdp"
+                    android:layout_height="@dimen/_57sdp"
+                    app:backgroundTint="@color/darkGrey"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    app:icon="@drawable/music_env"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="@dimen/_38sdp"
+                    app:iconTint="@color/lightGrey"
+                    android:background="@drawable/icon_rectangle" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/musicText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="@dimen/_5sdp"
+                    android:layout_gravity="center_horizontal"
+                    android:text="Music"
+                    android:textColor="@color/lightGrey" />
+            </LinearLayout>
+
+
+        </LinearLayout>
+
+        <Space
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_weight="0.5"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            >
+
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quietBtn"
+                    android:layout_width="@dimen/_57sdp"
+                    android:layout_height="@dimen/_57sdp"
+                    app:backgroundTint="@color/darkGrey"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    app:icon="@drawable/book_env"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="@dimen/_38sdp"
+                    app:iconTint="@color/lightGrey"
+                    android:background="@drawable/icon_rectangle" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/quietText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="@dimen/_5sdp"
+                    android:layout_gravity="center_horizontal"
+                    android:text="Quiet"
+                    android:textColor="@color/lightGrey" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.5" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/noisyBtn"
+                    android:layout_width="@dimen/_57sdp"
+                    android:layout_height="@dimen/_57sdp"
+                    app:backgroundTint="@color/darkGrey"
+                    android:insetLeft="20dp"
+                    android:insetTop="0dp"
+                    android:insetRight="20dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    app:icon="@drawable/noisemem_env"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="60dp"
+                    app:iconTint="@color/lightGrey"
+                    android:background="@drawable/icon_rectangle" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/noisyText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="@dimen/_5sdp"
+                    android:layout_gravity="center_horizontal"
+                    android:text="Noisy"
+                    android:textColor="@color/lightGrey" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.5" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/speachBtn"
+                    android:layout_width="@dimen/_57sdp"
+                    android:layout_height="@dimen/_57sdp"
+                    app:backgroundTint="@color/darkGrey"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    app:icon="@drawable/speach_env"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="@dimen/_38sdp"
+                    app:iconTint="@color/lightGrey"
+                    android:background="@drawable/icon_rectangle" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/speachText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="@dimen/_5sdp"
+                    android:layout_gravity="center_horizontal"
+                    android:text="Speech"
+                    android:textColor="@color/lightGrey" />
+            </LinearLayout>
+
+
+        </LinearLayout>
+
+        <Space
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_weight="0.5"/>
+
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            >
+
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/windyBtn"
+                    android:layout_width="@dimen/_57sdp"
+                    android:layout_height="@dimen/_57sdp"
+                    app:backgroundTint="@color/darkGrey"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    app:icon="@drawable/wind_env"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="@dimen/_38sdp"
+                    app:iconTint="@color/lightGrey"
+                    android:background="@drawable/icon_rectangle" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/windyText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="@dimen/_5sdp"
+                    android:layout_gravity="center_horizontal"
+                    android:text="Windy"
+                    android:textColor="@color/lightGrey" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+
+
+
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/closeBtn"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@android:color/transparent"
+        android:layout_centerHorizontal="true"
+        android:layout_alignParentBottom="true"
+        android:gravity="bottom"
+        app:icon="@drawable/arrow"
+        app:iconGravity="textStart"
+        app:iconSize="32dp"
+        />
+
+
+
+
+
+
+
+
+</RelativeLayout>

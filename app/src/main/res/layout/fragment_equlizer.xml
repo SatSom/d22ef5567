@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:paddingVertical="@dimen/_3sdp"
+    android:background="@color/backgroundPageColor"
+    tools:context=".EqulizerFragment">
+
+    <Space
+        android:id="@+id/topSpace"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintHeight_percent="0.01"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Equalizer"
+        android:textSize="@dimen/_22sdp"
+        android:layout_centerHorizontal="true"
+        android:layout_alignParentTop="true"
+        android:textColor="@color/white"
+        android:gravity="center_horizontal"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/topSpace"
+        />
+
+
+
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/firstEqText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="0"
+        android:textSize="@dimen/_25sdp"
+        android:textAlignment="center"
+        android:textColor="@color/white"
+        android:layout_marginBottom="@dimen/_7sdp"
+        android:background="@drawable/layout_bg_circle"
+        android:backgroundTint="#3F4044"
+        android:layout_marginLeft="25dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/graphSpace"
+        />
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/firstEqImage"
+        android:layout_width="@dimen/_24sdp"
+        android:layout_height="@dimen/_24sdp"
+        android:layout_marginBottom="@dimen/_7sdp"
+        android:src="@drawable/truk_eq"
+        android:layout_marginLeft="30dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/firstEqText"
+        />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/secondEqText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="-5"
+        android:textSize="@dimen/_25sdp"
+        android:textAlignment="center"
+        android:textColor="@color/white"
+        android:layout_marginBottom="@dimen/_7sdp"
+        android:background="@drawable/layout_bg_circle"
+        android:backgroundTint="#3F4044"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/graphSpace"
+        />
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/secondEqImage"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_24sdp"
+        android:layout_marginBottom="@dimen/_7sdp"
+        android:src="@drawable/speech_eq"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/firstEqText"
+        />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/thirdEqText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="2"
+        android:textSize="@dimen/_25sdp"
+        android:textAlignment="center"
+        android:textColor="@color/white"
+        android:layout_marginBottom="@dimen/_7sdp"
+        android:background="@drawable/layout_bg_circle"
+        android:backgroundTint="#3F4044"
+        android:layout_marginRight="27dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/graphSpace"
+        />
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/thirdEqImage"
+        android:layout_width="@dimen/_24sdp"
+        android:layout_height="@dimen/_24sdp"
+        android:layout_marginBottom="@dimen/_7sdp"
+        android:src="@drawable/bird_eq"
+        android:layout_marginRight="35dp"
+        android:rotationY="180"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/thirdEqText"
+        />
+
+    <Space
+        android:id="@+id/titleSpace"
+        android:layout_width="50dp"
+        android:layout_height="0dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/title"
+        app:layout_constraintHeight_percent="0.05"/>
+
+    <Space
+        android:id="@+id/graphSpace"
+        android:layout_width="50dp"
+        android:layout_height="0dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/graph"
+        app:layout_constraintHeight_percent="0.03"/>
+
+    <com.pec.cubes.Utils.EqualizerGraph
+        android:id="@+id/graph"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/_85sdp"
+        app:layout_constraintTop_toBottomOf="@id/titleSpace"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_percent="0.39"
+        />
+
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/highText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="High"
+        android:textSize="@dimen/_17sdp"
+        android:textAlignment="center"
+        android:textColor="@color/white"
+        android:layout_marginTop="@dimen/_5sdp"
+        android:layout_marginRight="25dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/graph"
+        />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/lowText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Low"
+        android:textSize="@dimen/_17sdp"
+        android:textAlignment="center"
+        android:textColor="@color/white"
+        android:layout_marginTop="@dimen/_5sdp"
+        android:layout_marginLeft="30dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/graph"
+        />
+
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/midText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Mid"
+        android:textSize="@dimen/_17sdp"
+        android:textAlignment="center"
+        android:textColor="@color/white"
+        android:layout_marginTop="@dimen/_5sdp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/graph"
+        />
+
+
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingHorizontal="@dimen/_45sdp"
+    android:paddingVertical="@dimen/_3sdp"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:background="@color/backgroundPageColor"
+    tools:context=".VolumeSplitFragment">
+
+    <Space
+        android:id="@+id/topSpace"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintHeight_percent="0.01"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Volume"
+        android:textSize="@dimen/_22sdp"
+        android:textColor="@color/white"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/topSpace" />
+
+
+
+
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/leftSliderText"
+        android:layout_width="@dimen/_35sdp"
+        android:layout_height="@dimen/_35sdp"
+        android:text="6"
+        android:textSize="@dimen/_25sdp"
+        android:textAlignment="center"
+        android:textColor="@color/white"
+        android:layout_marginBottom="@dimen/_10sdp"
+        android:background="@drawable/layout_bg_circle"
+        android:backgroundTint="@color/activeTabColor"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/highVolumeLeftIcon"
+        />
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@id/highVolumeLeftIcon"
+        android:layout_width="@dimen/_35sdp"
+        android:layout_height="@dimen/_25sdp"
+        android:src="@drawable/outline_volume_up_24"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/leftSlider"
+        />
+
+
+    <com.jaygoo.widget.VerticalRangeSeekBar
+        android:id="@+id/leftSlider"
+        android:layout_width="@dimen/_35sdp"
+        android:layout_height="0dp"
+        app:layout_constraintHeight_percent="0.4545"
+        app:rsb_indicator_show_mode="alwaysHide"
+        app:rsb_mode="single"
+        app:rsb_max="9"
+        app:rsb_min="1"
+        app:rsb_gravity="center"
+        app:rsb_progress_radius="@dimen/_2sdp"
+        app:rsb_step_auto_bonding="true"
+        app:rsb_step_color="@android:color/transparent"
+        app:rsb_step_height="@dimen/_4sdp"
+        app:rsb_step_radius="@dimen/_4sdp"
+        app:rsb_step_width="@dimen/_4sdp"
+        app:rsb_progress_height="@dimen/_4sdp"
+        app:rsb_steps="8"
+        app:rsb_thumb_scale_ratio="1.15"
+        app:rsb_thumb_height="@dimen/_23sdp"
+        app:rsb_thumb_width="@dimen/_23sdp"
+        app:rsb_progress_drawable="@color/activeTabColor"
+        app:rsb_thumb_drawable="@drawable/thumb_slider"
+        app:rsb_progress_color="@color/activeTabColor"
+        app:rsb_progress_default_color="@color/sliderColor"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/lowVolumeLeftIcon"
+        />
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/lowVolumeLeftIcon"
+        android:layout_width="@dimen/_35sdp"
+        android:layout_height="@dimen/_25sdp"
+        android:src="@drawable/outline_volume_down_24"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/leftLabel"
+        />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/leftLabel"
+        android:layout_width="@dimen/_35sdp"
+        android:layout_height="wrap_content"
+        android:text="Left"
+        android:textColor="@color/white"
+        android:gravity="center"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/bottomSpaceLeft"
+        android:textSize="18dp"/>
+
+    <Space
+        android:id="@+id/bottomSpaceLeft"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintHeight_percent="0.05"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        />
+
+
+
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/rightSliderText"
+        android:layout_width="@dimen/_35sdp"
+        android:layout_height="@dimen/_35sdp"
+        android:text="6"
+        android:textSize="@dimen/_25sdp"
+        android:textAlignment="center"
+        android:textColor="@color/white"
+        android:layout_marginBottom="@dimen/_10sdp"
+        android:background="@drawable/layout_bg_circle"
+        android:backgroundTint="#DC1010"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/highVolumeRightIcon"
+        />
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@id/highVolumeRightIcon"
+        android:layout_width="@dimen/_35sdp"
+        android:layout_height="@dimen/_25sdp"
+        android:src="@drawable/outline_volume_up_24"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/rightSlider"
+        />
+
+
+    <com.jaygoo.widget.VerticalRangeSeekBar
+        android:id="@+id/rightSlider"
+        android:layout_width="@dimen/_35sdp"
+        android:layout_height="0dp"
+        app:layout_constraintHeight_percent="0.4545"
+        app:rsb_indicator_show_mode="alwaysHide"
+        app:rsb_mode="single"
+        app:rsb_max="9"
+        app:rsb_min="1"
+        app:rsb_gravity="center"
+        app:rsb_progress_radius="@dimen/_2sdp"
+        app:rsb_step_auto_bonding="true"
+        app:rsb_step_color="@android:color/transparent"
+        app:rsb_step_height="@dimen/_4sdp"
+        app:rsb_step_radius="@dimen/_4sdp"
+        app:rsb_step_width="@dimen/_4sdp"
+        app:rsb_progress_height="@dimen/_4sdp"
+        app:rsb_steps="8"
+        app:rsb_thumb_scale_ratio="1.15"
+        app:rsb_thumb_height="@dimen/_23sdp"
+        app:rsb_thumb_width="@dimen/_23sdp"
+        app:rsb_progress_drawable="@color/activeTabColor"
+        app:rsb_thumb_drawable="@drawable/thumb_slider"
+        app:rsb_progress_color="@color/activeTabColor"
+        app:rsb_progress_default_color="@color/sliderColor"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/lowVolumeRightIcon"
+        />
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/lowVolumeRightIcon"
+        android:layout_width="@dimen/_35sdp"
+        android:layout_height="@dimen/_25sdp"
+        android:src="@drawable/outline_volume_down_24"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/rightLabel"
+        />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/rightLabel"
+        android:layout_width="@dimen/_35sdp"
+        android:layout_height="wrap_content"
+        android:text="Right"
+        android:textColor="@color/white"
+        android:layout_gravity="center"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/bottomSpaceRight"
+        android:textSize="18dp"/>
+
+    <Space
+        android:id="@+id/bottomSpaceRight"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintHeight_percent="0.05"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        />
+
+
+
+</androidx.constraintlayout.widget.ConstraintLayout>

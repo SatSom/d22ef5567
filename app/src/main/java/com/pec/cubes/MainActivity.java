@@ -1,0 +1,879 @@
+package com.pec.cubes;
+
+import static android.Manifest.permission.BLUETOOTH;
+import static android.Manifest.permission.BLUETOOTH_ADMIN;
+import static android.Manifest.permission.BLUETOOTH_SCAN;
+
+import static java.security.AccessController.getContext;
+
+import android.app.ActionBar;
+import android.bluetooth.BluetoothDevice;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Bundle;
+
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.RequiresPermission;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.*;
+import androidx.viewpager2.widget.ViewPager2;
+
+import com.bumptech.glide.Glide;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.navigation.NavigationBarView;
+import com.google.android.material.textview.MaterialTextView;
+
+import android.Manifest;
+import android.content.Context;
+import android.os.*;
+import android.util.Log;
+
+import com.ark.ArkException;
+import com.ark.AsyncResult;
+import com.ark.CommunicationAdaptor;
+import com.ark.CommunicationPort;
+import com.ark.ConnectedDeviceList;
+import com.ark.DeviceInfo;
+import com.ark.Event;
+import com.ark.EventHandler;
+import com.ark.EventType;
+import com.ark.Library;
+import com.ark.LiveDisplay;
+import com.ark.LiveDisplayList;
+import com.ark.LiveDisplayType;
+import com.ark.Manufacturing;
+import com.ark.Parameter;
+import com.ark.ParameterList;
+import com.ark.ParameterMemory;
+import com.ark.ParameterMemoryList;
+import com.ark.ParameterSpace;
+import com.ark.ParameterType;
+import com.ark.Product;
+import com.ark.ProductDefinition;
+import com.ark.ProductDefinitionList;
+import com.ark.ProductManager;
+import com.ark.TransducerPort;
+import com.ark.WirelessCommunicationAdaptorStateType;
+import com.ark.WirelessProgrammerType;
+import com.onsemi.androidble.BleUtil;
+import com.pec.cubes.Utils.AdapterViewPager;
+import com.pec.cubes.Utils.SDKSUtils;
+import com.pec.cubes.databinding.ActivityMainBinding;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
+
+
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothAdapter;
+import android.content.BroadcastReceiver;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.Toast;
+
+import pub.devrel.easypermissions.EasyPermissions;
+
+
+public class MainActivity extends AppCompatActivity {
+    ActivityMainBinding binding;
+    MaterialTextView connectionTxet;
+
+    ViewPager2 viewPager2;
+    ArrayList<Fragment> fragmentArrayList = new ArrayList<>();
+    BottomNavigationView bottomNavigationView;
+
+
+    private String offlineDeviceAddress = "60:C0:BF:AF:17:79";
+    private String pairedDeviceName = "Cube Q-50T";
+    private String deviceAddress = "";
+    private String deviceName;
+
+    private static ReentrantLock eventHandlerLock = new ReentrantLock();
+    private ProductManager productManager;
+    private EventHandler eventHandler;
+    private CommunicationAdaptor commAdaptor;
+    private Library library;
+    private ProductDefinitionList productList;
+    private ProductDefinition productDefinition;
+    private Product product;
+    private ParameterMemoryList memories;
+    private ParameterMemory memoryA;
+    private ParameterMemory systemMemory;
+    private ParameterList parameters;
+    private ParameterList systemParameters;
+    private BluetoothAdapter bluetoothAdapter;
+    public enum ReadWriteMode
+    {
+        NVM,
+        RAM,
+        NVM_ALL,
+        CANCELLED
+    };
+
+    public static final String[] BLUETOOTH_PERMISSIONS_S = {Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT};
+
+    private String TAG = "SDKSamples";
+    private Semaphore connected = new Semaphore(0);
+    private Semaphore disconnected = new Semaphore(0);
+    private Semaphore deviceFound = new Semaphore(0);
+    private boolean testComplete = false;
+    private Semaphore bluetoothOff = new Semaphore(0);
+    private Semaphore bluetoothOn = new Semaphore(0);
+
+    private static final String[] LOCATION_PERMS = {
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+            Manifest.permission.BLUETOOTH_ADMIN, BLUETOOTH
+    };
+
+    @RequiresPermission
+            (value = "android.permission.BLUETOOTH_CONNECT")
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        binding = ActivityMainBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+//        setContentView(R.layout.activity_main);
+
+        /*viewPager2.findViewById(R.id.viewPager2);
+        bottomNavigationView.findViewById(R.id.bottomNavigationHomeView);
+
+        fragmentArrayList.add(new HomeFragment());
+        fragmentArrayList.add(new DevicesFragment());
+        fragmentArrayList.add(new SupportFragment());
+        fragmentArrayList.add(new MenuFragment());
+
+        AdapterViewPager adapterViewPager = new AdapterViewPager(this, fragmentArrayList);
+        viewPager2.setAdapter(adapterViewPager);
+
+        viewPager2.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                switch (position){
+                    case 0:
+                        bottomNavigationView.setSelectedItemId(R.id.homeScreen);
+                        break;
+                    case 1:
+                        bottomNavigationView.setSelectedItemId(R.id.devicesScreen);
+                        break;
+                    case 2:
+                        bottomNavigationView.setSelectedItemId(R.id.supportScreen);
+                        break;
+                    case 3:
+                        bottomNavigationView.setSelectedItemId(R.id.menuScreen);
+                        break;
+                }
+
+                super.onPageSelected(position);
+            }
+        });
+
+        bottomNavigationView.setOnItemSelectedListener(new NavigationBarView.OnItemSelectedListener() {
+            @Override
+            public boolean onNavigationItemSelected(@NonNull MenuItem menuItem) {
+                switch (menuItem.getItemId()){
+                    case R.id.homeScreen:
+                        viewPager2.setCurrentItem(0);
+                        break;
+                    case R.id.devicesScreen:
+                        viewPager2.setCurrentItem(1);
+                        break;
+                    case R.id.supportScreen:
+                        viewPager2.setCurrentItem(2);
+                        break;
+                    case R.id.menuScreen:
+                        viewPager2.setCurrentItem(3);
+                        break;
+                }
+                return true;
+            }
+        });*/
+
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_DENIED) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.BLUETOOTH_CONNECT}, 2);
+                return;
+            }
+        }
+
+        initialActionNvaigationBar();
+
+//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+//            if (!EasyPermissions.hasPermissions(this, BLUETOOTH_PERMISSIONS_S)) {
+//                EasyPermissions.requestPermissions(this, message, yourRequestCode, BLUETOOTH_PERMISSIONS_S);
+//            }
+//        }
+
+
+        try {
+            Setup();
+        } catch (Exception e) {
+            Log.d(TAG, "have error");
+            throw new RuntimeException(e);
+        }
+
+        MaterialButton tryBtn = findViewById(R.id.tryBtn);
+
+        IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
+        registerReceiver(receiver, filter);
+
+        tryBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    //ScanConnectReadDisconnectScanTest();
+//                    DisconnectWhileConnecting();
+//                    myCjeck();
+//                    checkPermission(BLUETOOTH_ADMIN, Integer.parseInt(BLUETOOTH_SCAN));
+//                     Register for broadcasts when a device is discovered.
+//                    bluetoothadd();
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        });
+
+
+    }
+
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        EasyPermissions.onRequestPermissionsResult(requestCode, permissions, grantResults, this);
+    }
+
+    private void bluetoothadd() {
+        Log.i(TAG, "Hi Hey");
+        BluetoothAdapter mBluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+        if (mBluetoothAdapter == null) {
+            // Device does not support Bluetooth
+
+            Log.i(TAG, "not found");
+        }
+
+        if (mBluetoothAdapter.isEnabled()) {
+            Intent enableBtIntent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
+            startActivity(enableBtIntent);
+
+            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                // TODO: Consider calling
+                //    ActivityCompat#requestPermissions
+                // here to request the missing permissions, and then overriding
+                //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                //                                          int[] grantResults)
+                // to handle the case where the user grants the permission. See the documentation
+                // for ActivityCompat#requestPermissions for more details.
+                return;
+            }
+            Set<BluetoothDevice> pairedDevices = mBluetoothAdapter.getBondedDevices();
+            // If there are paired devices
+            if (pairedDevices.size() > 0) {
+                // Loop through paired devices
+                for (BluetoothDevice device : pairedDevices) {
+
+                    device = mBluetoothAdapter.getRemoteDevice(device.getAddress());
+
+                    Log.i(TAG, "are:  " + mBluetoothAdapter.getRemoteDevice(device.getAddress()));
+                }
+            }
+        }
+
+
+    }
+
+
+    // Create a BroadcastReceiver for ACTION_FOUND.
+    private final BroadcastReceiver receiver = new BroadcastReceiver() {
+        public void onReceive(Context context, Intent intent) {
+            String action = intent.getAction();
+            if (BluetoothDevice.ACTION_FOUND.equals(action)) {
+                // Discovery has found a device. Get the BluetoothDevice
+                // object and its info from the Intent.
+                BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+                if (ActivityCompat.checkSelfPermission(getApplicationContext(), Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                    // TODO: Consider calling
+                    //    ActivityCompat#requestPermissions
+                    // here to request the missing permissions, and then overriding
+                    //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                    //                                          int[] grantResults)
+                    // to handle the case where the user grants the permission. See the documentation
+                    // for ActivityCompat#requestPermissions for more details.
+                    return;
+                }
+                String deviceName = device.getName();
+                String deviceHardwareAddress = device.getAddress(); // MAC address
+                Log.i(TAG, "Connected device ID: " + deviceHardwareAddress);
+            }
+        }
+    };
+
+
+
+    public void checkPermission(String permission, int requestCode)
+    {
+        // Use this check to determine whether Bluetooth classic is supported on the device.
+// Then you can selectively disable BLE-related features.
+        boolean bluetoothAvailable = getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH);
+
+// Use this check to determine whether BLE is supported on the device. Then
+// you can selectively disable BLE-related features.
+        boolean bluetoothLEAvailable = getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE);
+        // Checking if permission is not granted
+        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_DENIED) {
+            ActivityCompat.requestPermissions(this, new String[] { permission }, requestCode);
+        }
+        else {
+            Toast.makeText(this, "Permission already granted", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    protected void onDestroy() {
+        super.onDestroy();
+        // Don't forget to unregister the ACTION_FOUND receiver.
+        unregisterReceiver(receiver);
+    }
+
+    void myCjeck() throws Exception {
+        deviceName = pairedDeviceName;
+        ConnectedDeviceList deviceList =  productManager.wirelessGetConnectedDevices();
+        int count = deviceList.getCount();
+        Log.i(TAG, "Number of connected device found: " + count);
+        if (count > 0) {
+            for (int i = 0; i < count; i++) {
+                String name = deviceList.getItem(i).getName();
+                Log.i(TAG, "Connected device name: " + name);
+                if (name.equals(deviceName))
+                {
+                    deviceAddress = deviceList.getItem(i).getId();
+                    Log.i(TAG, "Connected device ID: " + deviceAddress);
+                    deviceFound.release();
+                }
+            }
+        }
+    }
+
+    void Setup() throws Exception {
+
+        //----------------------------------------------------------------------
+        String TAG = "Graphy";
+        Log.i(TAG, "In Setup " + Thread.currentThread().getId());
+//        Context appContext = InstrumentationRegistry.getTargetContext();
+//        Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+
+        // For the Android SDK we need to pass in the application context
+        // via the following API call.  This should always be done first.
+        BleUtil.BleManager_Init(this);
+
+        // Get an instance of the Product Manager
+        // This is where all interaction with the SDK starts
+        productManager = ProductManager.getInstance();
+//        hearingAid_right.productManager = ProductManager.getInstance();
+
+        // Get an instance of the Event Handler
+        // The Event Handler will provide asynchronous events pushed from the device
+        eventHandler = productManager.getEventHandler();
+//        hearingAid_right.eventHandler = hearingAid_right.productManager.getEventHandler();
+
+        // Check the Event Handler for events for our tests
+        MonitorEventHandler();
+        Log.i(TAG, "then\n");
+
+        // Load the library file which has been stored by the app developer in the assets
+        // folder
+        //String libraryPath = SDKSUtils.extractAsset(appContext, "E7150SL.library");
+        String libraryPath = SDKSUtils.extractAsset(this, "E7160SL_left.library");
+        library = productManager.loadLibraryFromFile(libraryPath);
+
+        // Get a list of all products within the library
+        productList = library.getProducts();
+//        hearingAid_right.productList = hearingAid_right.library.getProducts();
+
+//        Log.d(TAG, hearingAid_left.productList.getItem(0).getDescription());
+        // For the purposes of the sample code here just get the first product in the list
+        // There is only one product defined in the demo libary used here
+        productDefinition = productList.getItem(0);
+//        hearingAid_right.productDefinition = hearingAid_right.productList.getItem(0);
+
+        // Create an instance of this product from its definition
+        product = productDefinition.createProduct();
+//        hearingAid_right.product = hearingAid_right.productDefinition.createProduct();
+
+        // From the product get the parameter memory list
+        memories = product.getMemories();
+//        hearingAid_right.memories = hearingAid_right.product.getMemories();
+
+        // For the purposes of the sample code here just get the first memory in the list
+        memoryA = memories.getItem(0);
+//        hearingAid_right.memoryA = hearingAid_right.memories.getItem(0);
+
+        // From the product get the system memory
+        systemMemory = product.getSystemMemory();
+//        hearingAid_right.systemMemory = hearingAid_right.product.getSystemMemory();
+
+        // Get the parameter list from the first memory
+        parameters  = memoryA.getParameters();
+//        hearingAid_right.parameters = hearingAid_right.memoryA.getParameters();
+
+//        Log.d(TAG, "my value: " + hearingAid_left.parameters.getById("X_EQ_ChannelGain_dB[0]").getValue());
+
+        // Get the parameter list from system memory
+        systemParameters  = systemMemory.getParameters();
+//        hearingAid_right.systemParameters = hearingAid_right.systemMemory.getParameters();
+
+        // Get Bluetooth Adapter so we can turn Bluetooth off and on in tests
+        bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+    }
+
+    public void ScanForDevice() throws Exception {
+        // Check for connected devices before scanning
+        deviceName = pairedDeviceName;
+        ConnectedDeviceList deviceList =  productManager.wirelessGetConnectedDevices();
+        int count = deviceList.getCount();
+        Log.i(TAG, "ScanForDevice Number of connected device found: " + count);
+        if (count > 0) {
+            for (int i = 0; i < count; i++) {
+                String name = deviceList.getItem(i).getName();
+                Log.i(TAG, "ScanForDevice Connected device name: " + name);
+                if (name.equals(deviceName))
+                {
+                    deviceAddress = deviceList.getItem(i).getId();
+                    Log.i(TAG, "ScanForDevice Connected device ID: " + deviceAddress);
+                    deviceFound.release();
+                }
+            }
+        }
+        boolean noDeviceFound = false;
+
+        AsyncResult asyncScan = null;
+        if (deviceAddress.length() == 0) {
+            asyncScan = productManager.beginScanForWirelessDevices(WirelessProgrammerType.kPlatformDefault, "", CommunicationPort.kLeft, "", false);
+            WaitUntilFinished(asyncScan);
+        }
+
+        if (!deviceFound.tryAcquire(30L, TimeUnit.SECONDS)) {
+            noDeviceFound = true;
+        }
+
+
+        if (asyncScan != null) {
+            productManager.endScanForWirelessDevices(asyncScan);
+        }
+
+        if (noDeviceFound) {
+            throw new RuntimeException();
+        }
+    }
+
+    private boolean WaitUntilFinished(AsyncResult asyncResult) throws Exception {
+        // This helper function will monitor the AsyncResult instance returned by all
+        // SDK asynchronous API calls (ones that are prefixed with "begin"). It will wait
+        // until the AsyncResult indicates that the API call has completed and that the
+        // progress value increments.
+
+        int timeOut;
+        int sleep = 50; //ms
+        boolean isFinished = false;
+        int progress = 0;
+        int previous_progress = 0;
+        int print_progress = 0;
+        int initial_timeout = 60000; //ms -> 60 seconds
+
+        timeOut = initial_timeout;
+
+        Log.i(TAG, "WaitUntilFinished Async call started.  Waiting to finished...");
+        while (!isFinished && (timeOut > 0)) {
+            isFinished = asyncResult.isIsFinished();
+            progress = asyncResult.getProgressValue();
+            Thread.sleep(sleep);
+
+            if (progress >= print_progress + 5) {
+                Log.i(TAG, "WaitUntilFinished Progress: " + progress);
+                print_progress = progress;
+            }
+
+            // Decrement the timeout only if we are not making progress.
+            // If the progress bar is moving then reset the timeout.
+            // We need the way we handle the timeout to be a bit dynamic to account
+            // for some programmers that are much slower than others
+            timeOut = (progress > previous_progress) ? initial_timeout : timeOut - sleep;
+            previous_progress = progress;
+        }
+
+        // Once an asynchronous call has completed its progress value will always be 100
+        try {
+            asyncResult.getResult();
+        }
+        catch  ( ArkException e) {
+            Log.i(TAG, e.getMessage());
+            throw e;
+        }
+        progress = asyncResult.getProgressValue();
+
+
+        Log.i(TAG, "WaitUntilFinished Async call finished, " + progress);
+        return isFinished;
+    }
+
+
+    public void ConnectAndReconnect() throws Exception {
+
+        ScanForDevice();
+        commAdaptor = productManager.createWirelessCommunicationInterface(deviceAddress);
+        commAdaptor.setVerifyNvmWrites(false);
+        commAdaptor.setEventHandler((eventHandler));
+        boolean failed = false;
+
+        commAdaptor.connect();
+        if (!connected.tryAcquire(40L, TimeUnit.SECONDS)) {
+            Log.e(TAG, "ConnectAndReconnect Connect "+0+" Failed: " + Thread.currentThread().getId());
+            failed = true;
+        }
+
+        commAdaptor.detectDevice();
+        product.initializeDevice(commAdaptor);
+//        product.readParameters(ParameterSpace.kNvmMemory0);
+        ParameterSpace memory = ParameterSpace.kActiveMemory;
+        ReadWriteMode mode = ReadWriteMode.RAM;
+        CommunicationPort programmerport = CommunicationPort.kLeft;
+        try
+        {
+            write_param_file(productManager, "product", memory, mode, programmerport);
+
+        }
+        catch (Exception ex)
+        {
+            Log.d(TAG, "0-ConnectAndReconnect Failed ..." + ex.toString());
+            productManager.close();
+        }
+
+        Thread.sleep(2000);
+
+
+        if(failed)
+            Log.d(TAG, "ConnectAndReconnect Failed ...");
+    }
+
+    public void write_param_file(ProductManager pm, String product, ParameterSpace memory, ReadWriteMode mode,
+                                       CommunicationPort programmerport) throws ArkException, InterruptedException {
+        //var lib = product + ".library";
+
+        //pm.Initialize(lib, memory, programmer: programmer);
+
+        SetValueFromFile(FindParameter("X_EQ_ChannelGain_dB[0]", 0), "30");
+        //await pm.ConnectAsync(programmerport);
+
+        WriteParametersAsync(programmerport, memory, mode);
+    }
+
+    public Parameter FindParameter(String name, int memory) throws ArkException {
+        if ( memory == -1 )
+            memory = product.getCurrentMemory().value();
+
+        ParameterMemory mems = GetMemory(memory);
+        return mems.getParameters().getById(name);
+    }
+    private ParameterMemory GetMemory (int mem) throws ArkException {
+        ParameterMemoryList memories = product.getMemories();
+        return memories.getItem(mem);
+    }
+
+    public Parameter FindSystemParameter(String name) throws ArkException {
+        ParameterMemory mems = product.getSystemMemory();
+        return mems.getParameters().getById(name);
+    }
+
+    /// <summary>
+    /// Async Write operation
+    /// </summary>
+    /// <param name="param"></param>
+    public void WriteParametersAsync(CommunicationPort port, ParameterSpace memory, ReadWriteMode mode) throws ArkException, InterruptedException {
+//        if (!_connectionmanager.StillThere(port))
+//        {
+//            throw new RuntimeException("Check device failed");
+//        }
+        ArrayList<ParameterSpace> steplist = new ArrayList<>();
+        switch (mode)
+        {
+            case NVM:
+                // Restore Current Memory from NVM"
+                steplist.add((ParameterSpace)memory);
+                steplist.add(ParameterSpace.kSystemNvmMemory);
+                break;
+            case RAM:
+                // Read RAM
+                steplist.add(ParameterSpace.kActiveMemory);
+                steplist.add(ParameterSpace.kSystemActiveMemory);
+                break;
+            case NVM_ALL:
+                // Restore Current Memory from NVM"
+                steplist.add(ParameterSpace.kNvmMemory0);
+                steplist.add(ParameterSpace.kNvmMemory1);
+                steplist.add(ParameterSpace.kNvmMemory2);
+                steplist.add(ParameterSpace.kNvmMemory3);
+                steplist.add(ParameterSpace.kNvmMemory4);
+                steplist.add(ParameterSpace.kNvmMemory5);
+                steplist.add(ParameterSpace.kNvmMemory6);
+                steplist.add(ParameterSpace.kNvmMemory7);
+                steplist.add(ParameterSpace.kSystemNvmMemory);
+                break;
+            default:
+                throw new RuntimeException();
+        }
+
+        WriteParametersBlocking(steplist);
+    }
+
+    /// <summary>
+    /// Begin write params started flag for test purposes
+    /// </summary>
+    public boolean bwpstarted = false;
+    /// <summary>
+    /// Read parameters
+    /// </summary>
+    /// <param name="steplist"></param>
+    /// <param name="progress"></param>
+    /// <returns></returns>
+    private void WriteParametersBlocking(List<ParameterSpace> steplist) throws ArkException, InterruptedException {
+        for (int i = 0; i < steplist.size(); i++)
+        {
+            ParameterSpace step = steplist.get(i);
+            var monitor = product.beginWriteParameters(step);
+            bwpstarted = true;
+            int lastreportedpr = 0;
+
+            while (!monitor.isIsFinished())
+            {
+                // wait
+                wait(50);
+                int maxsteps = monitor.getProgressMaximum();
+                int pr = monitor.getProgressValue();
+                if (maxsteps > 0)
+                {
+                    if (lastreportedpr != pr)
+                    {
+                        var diff = pr - lastreportedpr;
+                        lastreportedpr = pr;
+                        int progress = (int)((((double)pr / maxsteps) * ((double)100 / steplist.size())) + ((double)i * 100 / steplist.size()));
+                        Log.d(TAG, "progress: " + progress);
+                    }
+                }
+            }
+            bwpstarted = false;
+            monitor.getResult(); // will throw error if needed
+        }
+    }
+
+    public void SetValueFromFile(Parameter p, String s)
+    {
+        try
+        {
+            switch (p.getType())
+            {
+                case kBoolean:
+                    p.setBooleanValue(Boolean.parseBoolean(s));
+                    break;
+                case kByte:
+                case kInteger:
+                case kIndexedList:
+                case kIndexedTextList:
+                    p.setValue(Integer.parseInt(s));
+                    break;
+                case kDouble:
+                    double value = Double.parseDouble(s);
+                    double roundedValue = Math.round(value * 10000.0) / 10000.0;
+                    p.setDoubleValue(roundedValue);
+                    break;
+                case kUnknownType:
+                    Log.d(TAG, "ParameterType.kUnknownType Unknown");
+                    break;
+            }
+        }
+        catch (ArkException e) {
+            throw new RuntimeException("My Unexpected Parameter file value" + e);
+        }
+    }
+
+    private void MonitorEventHandler() {
+        // Events from the EventHandler instance obtained from the SDK must be checked for on a separate
+        // thread in a loop.  EventHandler.getEvent() will return an event if present, otherwise it
+        // will be a blocking call.  For this reason it is important to ensure that the work done here
+        // be on its own thread.
+        // Based on the event type appropriate action can be taken in your application.
+
+        final int DEVICE_NAME = 0;
+        final int OBJTWO = 1;
+
+        Runnable runnable = new Runnable() {
+            @Override
+            public void run() {
+                try {
+
+                    eventHandlerLock.lock();
+                    Log.i(TAG, "Starting Event Handler " + Thread.currentThread().getId());
+                    while (!testComplete) {
+                        Event event = eventHandler.getEvent();
+                        EventType type = event.getType();
+
+                        JSONObject jsonObject = new JSONObject(event.getData());
+                        JSONArray jsonEvent = jsonObject.getJSONArray("Event");
+
+                        JSONObject device;
+                        JSONObject DeviceID;
+                        switch (type) {
+
+                            case kActiveEvent:
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
+
+                                JSONObject active = jsonEvent.getJSONObject(0);
+                                Log.i(TAG, active.getString("IsActive"));
+
+                                if (active.getInt("IsActive") == 0) {
+                                    bluetoothOff.release();
+                                    bluetoothOn.drainPermits();
+                                }
+                                if (active.getInt("IsActive") == 1) {
+                                    bluetoothOn.release();
+                                }
+                                break;
+                            case kScanEvent:
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
+
+                                device = jsonEvent.getJSONObject(DEVICE_NAME);
+                                DeviceID = jsonEvent.getJSONObject(1);
+
+                                if (device.getString("DeviceName").compareTo(deviceName) == 0) {
+                                    Log.i(TAG, "Device Found " + DeviceID.getString("DeviceID"));
+                                    deviceAddress = DeviceID.getString("DeviceID");
+                                    deviceFound.release();
+                                }
+                                break;
+                            case kConnectionEvent:
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
+                                JSONObject deviceConnStat = jsonEvent.getJSONObject(OBJTWO);
+                                int state = deviceConnStat.getInt("ConnectionState");
+
+                                if (state == WirelessCommunicationAdaptorStateType.kConnected.ordinal()) {
+                                    connected.release();
+                                    Log.i(TAG, "Received Connect " + Thread.currentThread().getId());
+                                }
+                                if (state == WirelessCommunicationAdaptorStateType.kDisconnected.ordinal()) {
+                                    disconnected.release();
+                                    Log.i(TAG, "Received Disconnect " + Thread.currentThread().getId());
+                                }
+                                break;
+                            case kBatteryEvent:
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
+                                break;
+                            case kVolumeEvent:
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
+                                JSONObject volume = jsonEvent.getJSONObject(OBJTWO);
+                                break;
+                            case kMemoryEvent:
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
+                                JSONObject memory = jsonEvent.getJSONObject(OBJTWO);
+                                break;
+                            case kExitEvent:
+                                Log.i(TAG, type.name());
+                                testComplete = true;
+                        }
+
+                    }
+
+                    eventHandlerLock.unlock();
+                    Log.i(TAG, "Exit Event Handler " + Thread.currentThread().getId());
+                } catch (ArkException e) {
+                    Log.e(TAG, e.getMessage());
+                } catch (JSONException e) {
+                    Log.e(TAG, e.getMessage());
+                }
+            }
+        };
+
+        AsyncTask.execute(runnable);
+    }
+
+    private void requestPermissions() {
+        if (ContextCompat.checkSelfPermission(getApplicationContext(),
+                Manifest.permission.ACCESS_COARSE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.BLUETOOTH_ADMIN,
+                    BLUETOOTH
+
+            }, 0);
+        }
+    }
+
+
+    private void initialActionNvaigationBar() {
+        replaceFragment(new DevicesFragment());
+        replaceFragment(new HomeFragment());
+
+        binding.bottomNavigationView.setOnItemSelectedListener(item -> {
+
+            switch (item.getItemId()){
+                case R.id.homeScreen:
+                    replaceFragment(new HomeFragment());
+                    break;
+                case R.id.devicesScreen:
+
+                    Fragment devices = new DevicesFragment();
+
+
+
+                    replaceFragment(devices);
+
+                    break;
+                case R.id.supportScreen:
+                    replaceFragment(new SupportFragment());
+                    break;
+                case R.id.menuScreen:
+                    replaceFragment(new MenuFragment());
+                    break;
+            }
+
+            return true;
+        });
+    }
+    private void replaceFragment(Fragment fragment){
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
+//        fragmentTransaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
+        fragmentTransaction.replace(R.id.frame_layout, fragment);
+        fragmentTransaction.commit();
+    }
+}
+
+
+

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:tools="http://schemas.android.com/tools"
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+
+    <item
+        android:id="@+id/muteScreen"
+        android:title="Mute"
+        android:checked="true"
+        android:icon="@drawable/mute">
+    </item>
+
+
+
+    <item
+        android:id="@+id/volumeSplitScreen"
+        android:title="Volume"
+        android:icon="@drawable/split_volume"
+        />
+
+    <item
+        android:id="@+id/equlizerScreen"
+        android:title="Equlizer"
+        android:icon="@drawable/equalizer"
+        />
+    <item
+        android:id="@+id/micScreen"
+        android:title="Mic"
+        android:icon="@drawable/directional_mic"
+        />
+</menu>

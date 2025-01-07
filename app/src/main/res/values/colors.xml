@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#005295</color>
+    <color name="colorPrimaryDark">#00294a</color>
+    <color name="colorAccent">#54b948</color>
+    <color name="fbutton_color_pomegranate">#c0392b</color>
+
+    <color name="activeTabColor">#129CE4</color>
+    <color name="activeColor">#5194EA</color>
+    <color name="deactiveColor">#919192</color>
+    <color name="lightGrey">#A7A8A9</color>
+    <color name="darkGrey">#494A4D</color>
+    <color name="darkGreyTransparent">#81494A4D</color>
+    <color name="bottomBarColor">#272A2F</color>
+    <color name="backgroundPageColor">#2F3237</color>
+    <color name="backgroundColor">#1F2024</color>
+    <color name="sliderColor">#70727C</color>
+
+    <color name="envColor">#5294EA</color>
+
+    <color name="white">#ffffff</color>
+    <color name="black">#000000</color>
+    <color name="red">#FF0000</color>
+    <color name="green">#007F2E</color>
+    <color name="blue">#1A53FF</color>
+    <color name="pink">#E677A4</color>
+
+
+    <color name="light_font">#FBFBFB</color>
+    <color name="grey_font">#ff9e9e9e</color>
+    <color name="text_shadow">#7F000000</color>
+    <color name="text_shadow_white">#FFFFFF</color>
+</resources>

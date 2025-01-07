@@ -1,0 +1,351 @@
+package com.pec.cubes;
+
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
+import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.os.Bundle;
+
+import androidx.annotation.*;
+import androidx.fragment.app.*;
+
+import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.ScaleAnimation;
+import android.view.animation.TranslateAnimation;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.imageview.ShapeableImageView;
+import com.google.android.material.textview.MaterialTextView;
+
+import androidx.transition.*;
+
+
+public class HomeFragment extends Fragment {
+
+    BottomNavigationView bottomNavigationView;
+    FrameLayout childFragmentContainer;
+
+    MaterialTextView environmentTitle;
+    ShapeableImageView environmentImage;
+//    GlobalClass globals;
+
+    boolean environmentIsOpen = false;
+
+    MaterialButton env_btn;
+    private int navigationStore = 0;
+    private int childHeight, navigationWidth, navigationHeight;
+    private float navigationY;
+    MuteFragment muteFragment = new MuteFragment();
+    MicDirectionFragment micDirectionFragment = new MicDirectionFragment();
+
+    private int durationAnimation = 400;
+
+    View rootViewHome;
+    FrameLayout envLayout;
+
+    public void visibleMenuEnvironment(boolean b) {
+        if(b) {
+
+//            env_btn.setEnabled(false);
+//            toggleAlpha(env_btn.getIcon(), false);
+            bottomNavigationView.getMenu().setGroupEnabled(0, false);
+            /*ValueAnimator widthAnimator = ValueAnimator.ofInt(bottomNavigationView.getWidth(),
+                    bottomNavigationView.getWidth() * 9/10);
+            widthAnimator.setDuration(durationAnimation);
+            widthAnimator.setInterpolator(new DecelerateInterpolator());
+            widthAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator animation) {
+                    bottomNavigationView.getLayoutParams().width = (int) animation.getAnimatedValue();
+                    bottomNavigationView.requestLayout();
+                }
+            });
+            widthAnimator.start();*/
+
+//            childFragmentContainer.setScaleX(0.9f);
+//            bottomNavigationView.setScaleX(0.9f);
+            scaleView(childFragmentContainer, 1f, 0.9f, 1, 1);
+            scaleView(bottomNavigationView, 1f, 0.9f, 1, 1);
+
+            ValueAnimator heightAnimator = ValueAnimator.ofInt(bottomNavigationView.getHeight(),
+                    bottomNavigationView.getHeight() + 150);
+            heightAnimator.setDuration(durationAnimation);
+            heightAnimator.setInterpolator(new DecelerateInterpolator());
+            heightAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator animation) {
+                    bottomNavigationView.getLayoutParams().height = (int) animation.getAnimatedValue();
+                    bottomNavigationView.requestLayout();
+                }
+            });
+            heightAnimator.start();
+
+            toggleAnimation(bottomNavigationView, false);
+
+            addEnvFragment();
+            if(navigationStore == 3)
+                micDirectionFragment.OpenEnv(!environmentIsOpen);
+            environmentIsOpen = true;
+        } else {
+            if(navigationStore == 3)
+                micDirectionFragment.OpenEnv(!environmentIsOpen);
+            environmentIsOpen = false;
+            /*int parentWidth = ((View)bottomNavigationView.getParent()).getMeasuredWidth();
+            ValueAnimator widthAnimator = ValueAnimator.ofInt(bottomNavigationView.getWidth(),
+                    parentWidth);
+            widthAnimator.setDuration(durationAnimation);
+            widthAnimator.setInterpolator(new DecelerateInterpolator());
+            widthAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator animation) {
+                    bottomNavigationView.getLayoutParams().width = (int) animation.getAnimatedValue();
+                    bottomNavigationView.requestLayout();
+                }
+            });
+            widthAnimator.start();*/
+//            childFragmentContainer.setScaleX(1f);
+//            bottomNavigationView.setScaleX(1f);
+            scaleView(childFragmentContainer, 0.9f, 1f, 1, 1);
+            scaleView(bottomNavigationView, 0.9f, 1f, 1, 1);
+
+            ValueAnimator heightAnimator = ValueAnimator.ofInt(bottomNavigationView.getHeight(),
+                    bottomNavigationView.getHeight() - 150);
+            heightAnimator.setDuration(durationAnimation);
+            heightAnimator.setInterpolator(new DecelerateInterpolator());
+            heightAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator animation) {
+                    bottomNavigationView.getLayoutParams().height = (int) animation.getAnimatedValue();
+                    bottomNavigationView.requestLayout();
+                }
+            });
+            heightAnimator.start();
+
+            toggleAnimation(bottomNavigationView, true);
+            removeEnvFragment();
+            bottomNavigationView.getMenu().setGroupEnabled(0, true);
+            env_btn.setEnabled(true);
+//            toggleAlpha(env_btn.getIcon(), true);
+        }
+    }
+
+    public void setEnvironment(int numberEnvironment) {
+        switch (numberEnvironment) {
+            case 0:
+                environmentTitle.setText("Universal");
+                environmentImage.setImageResource(R.drawable.universal);
+                break;
+            case 1:
+                environmentTitle.setText("Restaurant");
+                environmentImage.setImageResource(R.drawable.restaurant);
+                break;
+            case 2:
+                environmentTitle.setText("Music");
+                environmentImage.setImageResource(R.drawable.music);
+                break;
+            case 3:
+                environmentTitle.setText("Quiet");
+                environmentImage.setImageResource(R.drawable.quiet);
+                break;
+            case 4:
+                environmentTitle.setText("Noisy");
+                environmentImage.setImageResource(R.drawable.noisy);
+                break;
+            case 5:
+                environmentTitle.setText("Speech");
+                environmentImage.setImageResource(R.drawable.speech);
+                break;
+            case 6:
+                environmentTitle.setText("Windy");
+                environmentImage.setImageResource(R.drawable.windy);
+                break;
+        }
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater,
+                             @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+
+        View rootViewHome = inflater.inflate(R.layout.fragment_home, container, false);
+        env_btn = rootViewHome.findViewById(R.id.environmentBtn);
+        MaterialButton return_btn = rootViewHome.findViewById(R.id.returnBtn);
+        bottomNavigationView = rootViewHome.findViewById(R.id.bottomNavigationHomeView);
+        childFragmentContainer = rootViewHome.findViewById(R.id.child_fragment_container);
+
+        environmentTitle = rootViewHome.findViewById(R.id.environmentTitle);
+        environmentImage = rootViewHome.findViewById(R.id.environmentImage);
+
+        envLayout = rootViewHome.findViewById(R.id.env_fragment_container);
+//        environmentTitle.setText("Restaurant");
+//        environmentImage.setImageResource(R.drawable.restaurant);
+        int envI = ((GlobalClass) this.getActivity().getApplication()).getNumberEnvironment();
+        setEnvironment(envI);
+
+
+        env_btn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                visibleMenuEnvironment(!environmentIsOpen);
+            }
+        });
+
+//        return_btn.setOnClickListener(new View.OnClickListener() {
+//            @Override
+//            public void onClick(View v) {
+//                visibleMenuEnvironment(false);
+//            }
+//        });
+
+        replaceFragment(new MuteFragment());
+
+        bottomNavigationView.setOnItemSelectedListener(item -> {
+
+            switch (item.getItemId()){
+                case R.id.muteScreen:
+                    navigationStore = 0;
+                    replaceFragment(muteFragment);
+                    break;
+                case R.id.volumeSplitScreen:
+                    navigationStore = 1;
+                    replaceFragment(new VolumeSplitFragment());
+                    break;
+                case R.id.equlizerScreen:
+                    navigationStore = 2;
+                    replaceFragment(new EqulizerFragment());
+                    break;
+                case R.id.micScreen:
+                    navigationStore = 3;
+                    replaceFragment(micDirectionFragment);
+                    break;
+            }
+
+            return true;
+        });
+
+        return rootViewHome;
+    }
+
+
+
+    private void replaceFragment(Fragment fragment){
+        FragmentManager fragmentManager = getChildFragmentManager();
+        FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
+
+        fragmentTransaction.replace(R.id.child_fragment_container, fragment);
+        fragmentTransaction.commit();
+    }
+
+    private void addEnvFragment() {
+        FragmentManager fragmentManager = getChildFragmentManager();
+        FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
+
+        fragmentTransaction.setCustomAnimations(R.anim.slide_in_up, 0,
+                R.anim.slide_out_up, 0);
+
+        fragmentTransaction.replace(R.id.env_fragment_container, new EnvironmentFragment());
+        fragmentTransaction.commit();
+
+//        getChildFragmentManager()
+//                .beginTransaction()
+//                .setCustomAnimations( R.animator.slide_up, 0, 0, R.animator.slide_down)
+//                .show( new EnvironmentFragment())
+//                .commit();
+
+//        FragmentManager fragmentManager = getChildFragmentManager();
+//
+//        FragmentTransaction transaction = fragmentManager.beginTransaction();
+//        transaction.setCustomAnimations(R.anim.enter, R.anim.exit, R.anim.pop_enter, R.anim.pop_exit);
+//
+////        CustomFragment newCustomFragment = CustomFragment.newInstance();
+//        transaction.replace(R.id.env_fragment_container, new EnvironmentFragment());
+//        transaction.addToBackStack(null);
+//        transaction.commit();
+    }
+
+    private void removeEnvFragment() {
+        FragmentManager fragmentManager = getChildFragmentManager();
+        Fragment fragment = fragmentManager.findFragmentById(R.id.env_fragment_container);
+        FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
+
+        fragmentTransaction.setCustomAnimations(0, R.anim.slide_out_up,
+                0, R.anim.slide_in_up);
+
+        if (fragment != null)
+            fragmentTransaction.remove(fragment).commit();
+    }
+
+
+    public void scaleView(View v, float startScaleX, float endScaleX, float startScaleY, float endScaleY) {
+        Animation anim = new ScaleAnimation(
+                startScaleX, endScaleX, // Start and end values for the X axis scaling
+                startScaleY, endScaleY, // Start and end values for the Y axis scaling
+                Animation.RELATIVE_TO_SELF, 0.5f, // Pivot point of X scaling
+                Animation.RELATIVE_TO_SELF, 1.25f); // Pivot point of Y scaling
+        anim.setFillAfter(true); // Needed to keep the result of the animation
+        anim.setDuration(500);
+        v.startAnimation(anim);
+    }
+
+
+    private void toggleAnimation(View view, boolean show) {
+        if(show) {
+            view.animate()
+                    .translationY(0)
+                    .setDuration(durationAnimation);
+//                    .setListener(new AnimatorListenerAdapter() {
+//                        @Override
+//                        public void onAnimationEnd(Animator animation) {
+//                            super.onAnimationEnd(animation);
+//                            bottomNavigationView.getMenu().setGroupVisible(0, false);
+//                        }
+//                    });
+        }  else {
+            float between = view.getY() + view.getHeight() - (envLayout.getY() + envLayout.getHeight());
+
+            view.animate()
+                    .translationY( -between/2.25f)
+                    .setDuration(durationAnimation);
+//                    .setListener(new AnimatorListenerAdapter() {
+//                        @Override
+//                        public void onAnimationEnd(Animator animation) {
+//                            super.onAnimationEnd(animation);
+//                            bottomNavigationView.getMenu().setGroupVisible(0, true);
+//                        }
+//                    });
+        }
+    }
+
+    private void toggleAlpha(Drawable drawable, boolean show) {
+        if(show) {
+            ObjectAnimator animator = ObjectAnimator.ofPropertyValuesHolder(drawable,
+                    PropertyValuesHolder.ofInt("alpha", 0, 100));
+            animator.setTarget(drawable);
+            animator.setDuration(durationAnimation);
+            animator.start();
+        }  else {
+            ObjectAnimator animator = ObjectAnimator.ofPropertyValuesHolder(drawable,
+                    PropertyValuesHolder.ofInt("alpha", 0, 100));
+            animator.setTarget(drawable);
+            animator.setDuration(durationAnimation);
+            animator.start();
+        }
+    }
+}

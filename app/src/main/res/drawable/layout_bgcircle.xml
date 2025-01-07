@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--<shape xmlns:android="http://schemas.android.com/apk/res/android">-->
+<!--    <solid android:color="@color/lightGrey"/>-->
+<!--    <corners android:radius="120dp"/>-->
+<!--<size android:height="24dp" android:width="24dp"/>-->
+<!--</shape>-->
+
+<!--<shape xmlns:android="http://schemas.android.com/apk/res/android"-->
+<!--    android:shape="oval">-->
+<!--    <stroke android:width="8dp" />-->
+<!--    <solid android:color="@android:color/transparent" />-->
+<!--    <size-->
+<!--        android:width="200dp"-->
+<!--        android:height="200dp" />-->
+<!--</shape>-->
+
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <layer-list>
+            <item android:gravity="center" android:top="3dp" android:right="1dp">
+                <shape android:shape="oval">
+                    <gradient
+                        android:centerColor="#23252a"
+                        android:endColor="@color/bottomBarColor"
+                        android:gradientRadius="90"
+                        android:startColor="@color/bottomBarColor"
+                        android:type="radial" />
+                    <size
+                        android:width="48dp"
+                        android:height="48dp" />
+                </shape>
+            </item>
+            <item android:gravity="center">
+                <shape android:shape="oval">
+                    <solid android:color="@color/activeColor" />
+                    <size
+                        android:width="40dp"
+                        android:height="40dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+
+
+
+
+
+    <item android:state_checked="false">
+        <layer-list>
+<!--            <item android:gravity="center" android:top="3dp" android:right="1dp">-->
+<!--                <shape android:shape="oval">-->
+<!--                    <gradient-->
+<!--                        android:centerColor="#23252a"-->
+<!--                        android:endColor="@color/bottomBarColor"-->
+<!--                        android:gradientRadius="90"-->
+<!--                        android:startColor="@color/bottomBarColor"-->
+<!--                        android:type="radial" />-->
+<!--                    <size-->
+<!--                        android:width="48dp"-->
+<!--                        android:height="48dp" />-->
+<!--                </shape>-->
+<!--            </item>-->
+            <item android:gravity="center">
+                <shape android:shape="oval">
+                    <solid android:color="@color/lightGrey" />
+                    <size
+                        android:width="40dp"
+                        android:height="40dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

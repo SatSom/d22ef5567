@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/layout_bg"
+    android:id="@+id/rootHome"
+    android:clipToOutline="true"
+    tools:context=".HomeFragment">
+
+
+
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/topHome"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintHeight_percent=".2"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/environmentBtn"
+            android:layout_width="@dimen/_60sdp"
+            android:layout_height="0dp"
+            android:background="@android:color/transparent"
+            android:elevation="5dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintHeight_percent="0.65"
+            style="?android:attr/borderlessButtonStyle"
+            />
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/environmentImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:adjustViewBounds="true"
+            android:scaleType="centerCrop"
+            android:src="@drawable/restaurant"
+            android:tint="#993D3D3D" />
+
+        <Space
+            android:id="@+id/topSpace"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintHeight_percent="0.38"/>
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/environmentTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Restaurant"
+            android:textSize="@dimen/_23sdp"
+            android:textColor="@color/white"
+            android:shadowColor="#393838"
+            android:shadowDx="-4"
+            android:shadowDy="-4"
+            android:shadowRadius="3"
+            android:layout_marginStart="@dimen/_18sdp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintBottom_toBottomOf="@id/topSpace"
+            />
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:layout_width="@dimen/_24sdp"
+            android:layout_height="@dimen/_15sdp"
+            android:layout_gravity="center"
+            android:background="@drawable/menu"
+            android:backgroundTint="@color/white"
+            android:elevation="5dp"
+            android:layout_marginEnd="@dimen/_18sdp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintBottom_toBottomOf="@id/topSpace"
+            />
+<!--        <com.google.android.material.imageview.ShapeableImageView-->
+<!--        android:backgroundTint="#611B1A1A"-->
+<!--            android:layout_width="@dimen/_24sdp"-->
+<!--            android:layout_height="@dimen/_24sdp"-->
+<!--            android:layout_gravity="bottom|end"-->
+<!--            android:src="@drawable/outline_menu_24"-->
+<!--            android:layout_marginEnd="@dimen/_12sdp"-->
+<!--            />-->
+<!--        -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/returnBtn"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="@dimen/_18sdp"
+            android:layout_marginBottom="@dimen/_10sdp"
+            android:layout_width="@dimen/_26sdp"
+            android:layout_height="@dimen/_26sdp"
+            android:contentDescription="return button"
+            android:backgroundTint="#20A7A8A9"
+            app:icon="@drawable/outline_refresh_24"
+            app:iconSize="@dimen/_23sdp"
+            app:iconGravity="textStart"
+            android:padding="0dp"
+            app:iconPadding="0dp"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.MyApp.Button.Circle"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+
+
+
+
+
+
+    <FrameLayout
+        android:id="@+id/child_fragment_container"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/backgroundColor"
+        app:layout_constraintBottom_toTopOf="@+id/bottomNavigationHomeView"
+        app:layout_constraintEnd_toEndOf="@+id/bottomNavigationHomeView"
+        app:layout_constraintStart_toStartOf="@+id/bottomNavigationHomeView"
+        app:layout_constraintTop_toBottomOf="@+id/topHome"/>
+
+
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNavigationHomeView"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@drawable/layout_bg_nav"
+
+        app:itemIconTint="@color/white"
+        app:itemBackground="@drawable/layout_bgcircle"
+
+        app:labelVisibilityMode="unlabeled"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:menu="@menu/home_bottom_nav_menu"
+        android:animateLayoutChanges="true"
+        app:elevation="0dp"
+        />
+
+    <FrameLayout
+        android:id="@+id/env_fragment_container"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@android:color/transparent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        android:layout_marginBottom="@dimen/_30sdp"
+        android:forceHasOverlappingRendering="true"
+        app:layout_constraintTop_toBottomOf="@+id/topHome"/>
+
+
+
+</androidx.constraintlayout.widget.ConstraintLayout>

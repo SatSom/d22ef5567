@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--<shape xmlns:android="http://schemas.android.com/apk/res/android">-->
+<!--    <solid android:color="@color/lightGrey"/>-->
+<!--    <corners android:radius="120dp"/>-->
+<!--<size android:height="24dp" android:width="24dp"/>-->
+<!--</shape>-->
+
+<!--<shape xmlns:android="http://schemas.android.com/apk/res/android"-->
+<!--    android:shape="oval">-->
+<!--    <stroke android:width="8dp" />-->
+<!--    <solid android:color="@android:color/transparent" />-->
+<!--    <size-->
+<!--        android:width="200dp"-->
+<!--        android:height="200dp" />-->
+<!--</shape>-->
+
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <layer-list>
+            <item android:gravity="center">
+                <shape android:shape="oval">
+                    <solid android:color="@color/activeTabColor" />
+                    <size
+                        android:width="@dimen/_35sdp"
+                        android:height="@dimen/_35sdp" />
+                </shape>
+            </item>
+
+        </layer-list>
+    </item>
+
+</selector>
