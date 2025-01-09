@@ -60,6 +60,7 @@ import com.ark.ProductManager;
 import com.ark.TransducerPort;
 import com.ark.WirelessCommunicationAdaptorStateType;
 import com.ark.WirelessProgrammerType;
+import com.google.common.base.Strings;
 import com.onsemi.androidble.BleUtil;
 import com.pec.cubes.Utils.AdapterViewPager;
 import com.pec.cubes.Utils.SDKSUtils;
@@ -93,6 +94,8 @@ import pub.devrel.easypermissions.EasyPermissions;
 
 
 public class MainActivity extends AppCompatActivity {
+
+    public static final int BLE_ENABLE_CODE = 2;
     ActivityMainBinding binding;
     MaterialTextView connectionTxet;
 
@@ -103,7 +106,7 @@ public class MainActivity extends AppCompatActivity {
 
     private String offlineDeviceAddress = "60:C0:BF:AF:17:79";
     private String pairedDeviceName = "Cube Q-50T";
-    private String deviceAddress = "";
+    private String deviceAddress = "60:C0:BF:AF:17:79";
     private String deviceName;
 
     private static ReentrantLock eventHandlerLock = new ReentrantLock();
@@ -216,11 +219,14 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
+        requestPermissions();
+//        checkPermission(BLUETOOTH_ADMIN, Integer.parseInt(BLUETOOTH_SCAN));
+//        bluetoothadd();
         initialActionNvaigationBar();
 
 //        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 //            if (!EasyPermissions.hasPermissions(this, BLUETOOTH_PERMISSIONS_S)) {
-//                EasyPermissions.requestPermissions(this, message, yourRequestCode, BLUETOOTH_PERMISSIONS_S);
+//                EasyPermissions.requestPermissions(this, "message", yourRequestCode, BLUETOOTH_PERMISSIONS_S);
 //            }
 //        }
 
@@ -241,6 +247,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 try {
+                    ConnectAndReconnect();
                     //ScanConnectReadDisconnectScanTest();
 //                    DisconnectWhileConnecting();
 //                    myCjeck();
@@ -376,7 +383,6 @@ public class MainActivity extends AppCompatActivity {
     void Setup() throws Exception {
 
         //----------------------------------------------------------------------
-        String TAG = "Graphy";
         Log.i(TAG, "In Setup " + Thread.currentThread().getId());
 //        Context appContext = InstrumentationRegistry.getTargetContext();
 //        Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -538,7 +544,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void ConnectAndReconnect() throws Exception {
 
-        ScanForDevice();
+//        ScanForDevice();
         commAdaptor = productManager.createWirelessCommunicationInterface(deviceAddress);
         commAdaptor.setVerifyNvmWrites(false);
         commAdaptor.setEventHandler((eventHandler));
@@ -550,57 +556,159 @@ public class MainActivity extends AppCompatActivity {
             failed = true;
         }
 
-        commAdaptor.detectDevice();
+        /*commAdaptor.detectDevice();
         product.initializeDevice(commAdaptor);
-//        product.readParameters(ParameterSpace.kNvmMemory0);
+        product.readParameters(ParameterSpace.kNvmMemory0);*/
         ParameterSpace memory = ParameterSpace.kActiveMemory;
-        ReadWriteMode mode = ReadWriteMode.RAM;
-        CommunicationPort programmerport = CommunicationPort.kLeft;
+        ReadWriteMode mode = ReadWriteMode.NVM;
+        CommunicationPort programmerPort = CommunicationPort.kLeft;
+
+        commAdaptor.beginDetectDevice();
+        product.beginInitializeDevice(commAdaptor);
+        product.beginConfigureDevice();
+        product.beginReadParameters(ParameterSpace.kSystemNvmMemory);
+
+        int numberOfMemories = productDefinition.getNumberOfMemories();
+        ParameterSpace[] paramSpaceValues = ParameterSpace.values();
+
+        AsyncResult asyncLeft = null;
+        for (int i=4; i < numberOfMemories+4; i++) {
+             asyncLeft = product.beginReadParameters(paramSpaceValues[i]);
+        }
+
+        if (!asyncLeft.isIsFinished()) Log.d(TAG, "lost");
+
+        Thread.sleep(2000);
+        Log.d(TAG, asyncLeft.isIsFinished() + "");
+
         try
         {
-            write_param_file(productManager, "product", memory, mode, programmerport);
-
+            EnableWirelessSettings(product, deviceName, programmerPort);
+//            write_param_file(productManager, "product", memory, mode, programmerPort);
+//            ReadParametersAsync(programmerPort, memory, mode);
         }
         catch (Exception ex)
         {
-            Log.d(TAG, "0-ConnectAndReconnect Failed ..." + ex.toString());
+            Log.d(TAG, "0-ConnectAndReconnect Failed => " + ex.toString());
             productManager.close();
         }
 
-        Thread.sleep(2000);
+//
 
 
         if(failed)
             Log.d(TAG, "ConnectAndReconnect Failed ...");
     }
+    public void ReadParametersAsync(CommunicationPort port, ParameterSpace memory, ReadWriteMode mode) throws ArkException, InterruptedException {
+//        if (!_connectionmanager.StillThere(port))
+//        {
+//            throw new InvalidOperationException("Check device failed");
+//        }
+        ArrayList<ParameterSpace> steplist = new ArrayList<>();
+        switch (mode)
+        {
+            case NVM:
+                // Restore Current Memory from NVM"
+                steplist.add((ParameterSpace) memory);
+                steplist.add(ParameterSpace.kSystemNvmMemory);
+                break;
+            case RAM:
+                // Read RAM
+                steplist.add(ParameterSpace.kActiveMemory);
+                steplist.add(ParameterSpace.kSystemActiveMemory);
+                break;
+            default:
+                throw new RuntimeException();
+        }
 
+        ReadParametersBlocking(steplist);
+    }
+    /// <summary>
+    /// Read parameters
+    /// </summary>
+    /// <param name="steplist"></param>
+    /// <param name="progress"></param>
+    /// <returns></returns>
+    private void ReadParametersBlocking(List<ParameterSpace> steplist) throws ArkException, InterruptedException {
+        for (int i = 0; i < steplist.size(); i++)
+        {
+            var step = steplist.get(i);
+            var monitor = product.beginReadParameters(step);
+            int lastreportedpr = 0;
+
+            while (!monitor.isIsFinished())
+            {
+                // wait
+                wait(50);
+                var maxsteps = monitor.getProgressMaximum();
+                var pr = monitor.getProgressValue();
+                if (maxsteps > 0)
+                {
+                    if (lastreportedpr != pr)
+                    {
+                        var diff = pr - lastreportedpr;
+                        lastreportedpr = pr;
+                        int progress = (int)((((double)pr / maxsteps) * ((double)100 / steplist.size())) + ((double)i * 100 / steplist.size()));
+                        Log.d(TAG, "progress: " + progress);
+                    }
+                }
+            }
+            monitor.getResult(); // will throw error if needed
+        }
+    }
+
+
+    private void EnableWirelessSettings(Product product, String deviceName, CommunicationPort port) throws Exception {
+        // The following helper function will find the wireless enable parameter and ensure
+        // that it is enabled.  By default wireless functionality is disabled on the device.
+
+        // Some sample code will be writing to the device or performing a configure which will
+        // burn all parameters in every memory to the device.  When this happens we want to ensure
+        // that the sample code does not inadvertently disable wireless functionality on the device.
+
+        ParameterList params = product.getSystemMemory().getParameters();
+        Parameter wirelessEnable = params.getById("X_RF_Enable");
+        Log.d(TAG, wirelessEnable+"");
+//        wirelessEnable.setValue(1);
+
+        /*Parameter earParam = params.getById("X_FWK_Ear");
+        earParam.setValue( (port == CommunicationPort.kLeft) ? 0 : 1 );
+
+        String paddedName = Strings.padStart(deviceName,15,'\0');//padEnd(deviceName,15,'\0');
+
+        for(int i = 0; i < 5; i++) {
+            Parameter nameParam = params.getById("X_RF_DeviceName"+i);
+            nameParam.setValue(((((int) paddedName.charAt(i * 3)) << 16) & 0xFF0000) |
+                    ((((int) paddedName.charAt(i * 3 + 1)) << 8) & 0xFF00) |
+                    (((int) paddedName.charAt(i * 3 + 2)) & 0xFF));
+        }*/
+    }
     public void write_param_file(ProductManager pm, String product, ParameterSpace memory, ReadWriteMode mode,
-                                       CommunicationPort programmerport) throws ArkException, InterruptedException {
+                                       CommunicationPort programmerPort) throws ArkException, InterruptedException {
         //var lib = product + ".library";
 
         //pm.Initialize(lib, memory, programmer: programmer);
 
         SetValueFromFile(FindParameter("X_EQ_ChannelGain_dB[0]", 0), "30");
-        //await pm.ConnectAsync(programmerport);
+        //await pm.ConnectAsync(programmerPort);
 
-        WriteParametersAsync(programmerport, memory, mode);
+        WriteParametersAsync(programmerPort, memory, mode);
     }
 
     public Parameter FindParameter(String name, int memory) throws ArkException {
         if ( memory == -1 )
             memory = product.getCurrentMemory().value();
 
-        ParameterMemory mems = GetMemory(memory);
-        return mems.getParameters().getById(name);
+        try (ParameterMemory mems = GetMemory(memory)) {
+            return mems.getParameters().getById(name);
+        }
     }
     private ParameterMemory GetMemory (int mem) throws ArkException {
-        ParameterMemoryList memories = product.getMemories();
         return memories.getItem(mem);
     }
 
     public Parameter FindSystemParameter(String name) throws ArkException {
-        ParameterMemory mems = product.getSystemMemory();
-        return mems.getParameters().getById(name);
+        return systemMemory.getParameters().getById(name);
     }
 
     /// <summary>
@@ -705,12 +813,12 @@ public class MainActivity extends AppCompatActivity {
                     p.setDoubleValue(roundedValue);
                     break;
                 case kUnknownType:
-                    Log.d(TAG, "ParameterType.kUnknownType Unknown");
+                    Log.d(TAG, "SetValueFromFile ParameterType.kUnknownType Unknown");
                     break;
             }
         }
         catch (ArkException e) {
-            throw new RuntimeException("My Unexpected Parameter file value" + e);
+            throw new RuntimeException("My Unexpected Parameter file value " + e);
         }
     }
 

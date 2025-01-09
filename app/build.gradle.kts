@@ -50,6 +50,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.guava)
     implementation(libs.mpandroidchart)
     implementation(libs.easypermissions)
     implementation(libs.glide)
@@ -64,7 +65,7 @@ dependencies {
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
 
-    testImplementation("com.android.tools.lint:lint-tests:31.7.3")
+    testImplementation(libs.lint.tests)
 
 
     implementation(project(":seekarclibrary"))

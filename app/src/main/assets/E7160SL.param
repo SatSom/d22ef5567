@@ -2,7 +2,7 @@
   "library": "Ezairo 7160 SL Demo Library",
   "libraryid": 7160,
   "product": "Ezairo 7160 SL 16 Channels",
-  "librarysignature": "ygaGhMB7tcfRQAjoBxnuNB/ejG8=",
+  "librarysignature": "L8ERyN3/kSSo7GO5MT71UCu2flQ=",
   "memory": [
     {
       "id": 0,
@@ -145,7 +145,7 @@
         },
         {
           "name": "X_WDRC_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_WDRC_ExpansionAttackTime[0]",
@@ -1069,11 +1069,11 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[15]",
-          "value": "30"
+          "value": "39"
         },
         {
           "name": "X_WDRC_LowLevelGain[1]",
-          "value": "30"
+          "value": "40"
         },
         {
           "name": "X_WDRC_LowLevelGain[2]",
@@ -1085,7 +1085,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[4]",
-          "value": "30"
+          "value": "34"
         },
         {
           "name": "X_WDRC_LowLevelGain[5]",
@@ -1101,7 +1101,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[8]",
-          "value": "30"
+          "value": "41"
         },
         {
           "name": "X_WDRC_LowLevelGain[9]",
@@ -1316,8 +1316,16 @@
           "value": "14"
         },
         {
+          "name": "X_FBC_Decorrelation_Enable",
+          "value": "0"
+        },
+        {
           "name": "X_FBC_Enable",
           "value": "0"
+        },
+        {
+          "name": "X_FBC_FStartBin",
+          "value": "3"
         },
         {
           "name": "X_FBC_GainManagementEnable",
@@ -1522,6 +1530,10 @@
         {
           "name": "X_FBC_IdleSpeed",
           "value": "6"
+        },
+        {
+          "name": "X_FBC_LUTIndex",
+          "value": "15"
         },
         {
           "name": "X_FBC_LeakFast",
@@ -1929,7 +1941,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[10]",
-          "value": "18"
+          "value": "24"
         },
         {
           "name": "X_EQ_ChannelGain_dB[11]",
@@ -1969,7 +1981,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[1]",
-          "value": "18"
+          "value": "33"
         },
         {
           "name": "X_EQ_ChannelGain_dB[20]",
@@ -2057,7 +2069,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[3]",
-          "value": "18"
+          "value": "29"
         },
         {
           "name": "X_EQ_ChannelGain_dB[40]",
@@ -2097,7 +2109,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[4]",
-          "value": "18"
+          "value": "25"
         },
         {
           "name": "X_EQ_ChannelGain_dB[5]",
@@ -2109,7 +2121,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[7]",
-          "value": "18"
+          "value": "24"
         },
         {
           "name": "X_EQ_ChannelGain_dB[8]",
@@ -2117,7 +2129,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[9]",
-          "value": "18"
+          "value": "26"
         },
         {
           "name": "X_EQ_CrossoverFrequency[0]",
@@ -2518,7 +2530,7 @@
         },
         {
           "name": "X_WDRC_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_WDRC_ExpansionAttackTime[0]",
@@ -3418,7 +3430,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[0]",
-          "value": "30"
+          "value": "40"
         },
         {
           "name": "X_WDRC_LowLevelGain[10]",
@@ -3430,7 +3442,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[12]",
-          "value": "30"
+          "value": "37"
         },
         {
           "name": "X_WDRC_LowLevelGain[13]",
@@ -3438,7 +3450,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[14]",
-          "value": "30"
+          "value": "39"
         },
         {
           "name": "X_WDRC_LowLevelGain[15]",
@@ -3454,7 +3466,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[3]",
-          "value": "30"
+          "value": "38"
         },
         {
           "name": "X_WDRC_LowLevelGain[4]",
@@ -3466,7 +3478,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[6]",
-          "value": "30"
+          "value": "45"
         },
         {
           "name": "X_WDRC_LowLevelGain[7]",
@@ -3689,8 +3701,16 @@
           "value": "14"
         },
         {
+          "name": "X_FBC_Decorrelation_Enable",
+          "value": "0"
+        },
+        {
           "name": "X_FBC_Enable",
           "value": "0"
+        },
+        {
+          "name": "X_FBC_FStartBin",
+          "value": "3"
         },
         {
           "name": "X_FBC_GainManagementEnable",
@@ -3895,6 +3915,10 @@
         {
           "name": "X_FBC_IdleSpeed",
           "value": "6"
+        },
+        {
+          "name": "X_FBC_LUTIndex",
+          "value": "15"
         },
         {
           "name": "X_FBC_LeakFast",
@@ -4334,7 +4358,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[18]",
-          "value": "18"
+          "value": "28"
         },
         {
           "name": "X_EQ_ChannelGain_dB[19]",
@@ -4342,7 +4366,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[1]",
-          "value": "18"
+          "value": "27"
         },
         {
           "name": "X_EQ_ChannelGain_dB[20]",
@@ -4354,11 +4378,11 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[22]",
-          "value": "18"
+          "value": "20"
         },
         {
           "name": "X_EQ_ChannelGain_dB[23]",
-          "value": "18"
+          "value": "27"
         },
         {
           "name": "X_EQ_ChannelGain_dB[24]",
@@ -4370,7 +4394,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[26]",
-          "value": "18"
+          "value": "29"
         },
         {
           "name": "X_EQ_ChannelGain_dB[27]",
@@ -4470,7 +4494,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[4]",
-          "value": "18"
+          "value": "26"
         },
         {
           "name": "X_EQ_ChannelGain_dB[5]",
@@ -4482,7 +4506,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[7]",
-          "value": "18"
+          "value": "28"
         },
         {
           "name": "X_EQ_ChannelGain_dB[8]",
@@ -4490,7 +4514,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[9]",
-          "value": "18"
+          "value": "21"
         },
         {
           "name": "X_EQ_CrossoverFrequency[0]",
@@ -4686,7 +4710,7 @@
         },
         {
           "name": "X_EQ_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_EQ_NumberOfChannels",
@@ -4891,7 +4915,7 @@
         },
         {
           "name": "X_WDRC_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_WDRC_ExpansionAttackTime[0]",
@@ -5791,7 +5815,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[0]",
-          "value": "30"
+          "value": "43"
         },
         {
           "name": "X_WDRC_LowLevelGain[10]",
@@ -5819,7 +5843,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[1]",
-          "value": "30"
+          "value": "35"
         },
         {
           "name": "X_WDRC_LowLevelGain[2]",
@@ -5835,11 +5859,11 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[5]",
-          "value": "30"
+          "value": "37"
         },
         {
           "name": "X_WDRC_LowLevelGain[6]",
-          "value": "30"
+          "value": "45"
         },
         {
           "name": "X_WDRC_LowLevelGain[7]",
@@ -5863,7 +5887,7 @@
         },
         {
           "name": "X_WDRC_LowLevelThreshold[11]",
-          "value": "30"
+          "value": "39"
         },
         {
           "name": "X_WDRC_LowLevelThreshold[12]",
@@ -5911,7 +5935,7 @@
         },
         {
           "name": "X_WDRC_LowLevelThreshold[8]",
-          "value": "30"
+          "value": "36"
         },
         {
           "name": "X_WDRC_LowLevelThreshold[9]",
@@ -6062,8 +6086,16 @@
           "value": "14"
         },
         {
+          "name": "X_FBC_Decorrelation_Enable",
+          "value": "0"
+        },
+        {
           "name": "X_FBC_Enable",
           "value": "0"
+        },
+        {
+          "name": "X_FBC_FStartBin",
+          "value": "3"
         },
         {
           "name": "X_FBC_GainManagementEnable",
@@ -6268,6 +6300,10 @@
         {
           "name": "X_FBC_IdleSpeed",
           "value": "6"
+        },
+        {
+          "name": "X_FBC_LUTIndex",
+          "value": "15"
         },
         {
           "name": "X_FBC_LeakFast",
@@ -6719,7 +6755,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[20]",
-          "value": "18"
+          "value": "19"
         },
         {
           "name": "X_EQ_ChannelGain_dB[21]",
@@ -6731,7 +6767,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[23]",
-          "value": "18"
+          "value": "27"
         },
         {
           "name": "X_EQ_ChannelGain_dB[24]",
@@ -6739,7 +6775,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[25]",
-          "value": "18"
+          "value": "26"
         },
         {
           "name": "X_EQ_ChannelGain_dB[26]",
@@ -6763,11 +6799,11 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[30]",
-          "value": "18"
+          "value": "24"
         },
         {
           "name": "X_EQ_ChannelGain_dB[31]",
-          "value": "18"
+          "value": "20"
         },
         {
           "name": "X_EQ_ChannelGain_dB[32]",
@@ -6779,7 +6815,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[34]",
-          "value": "18"
+          "value": "22"
         },
         {
           "name": "X_EQ_ChannelGain_dB[35]",
@@ -6795,7 +6831,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[38]",
-          "value": "18"
+          "value": "17"
         },
         {
           "name": "X_EQ_ChannelGain_dB[39]",
@@ -7059,7 +7095,7 @@
         },
         {
           "name": "X_EQ_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_EQ_NumberOfChannels",
@@ -7264,7 +7300,7 @@
         },
         {
           "name": "X_WDRC_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_WDRC_ExpansionAttackTime[0]",
@@ -7684,7 +7720,7 @@
         },
         {
           "name": "X_WDRC_HighLevelThreshold[2]",
-          "value": "70"
+          "value": "77"
         },
         {
           "name": "X_WDRC_HighLevelThreshold[3]",
@@ -8164,11 +8200,11 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[0]",
-          "value": "30"
+          "value": "42"
         },
         {
           "name": "X_WDRC_LowLevelGain[10]",
-          "value": "30"
+          "value": "42"
         },
         {
           "name": "X_WDRC_LowLevelGain[11]",
@@ -8208,7 +8244,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[5]",
-          "value": "30"
+          "value": "49"
         },
         {
           "name": "X_WDRC_LowLevelGain[6]",
@@ -8220,7 +8256,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[8]",
-          "value": "30"
+          "value": "36"
         },
         {
           "name": "X_WDRC_LowLevelGain[9]",
@@ -8435,8 +8471,16 @@
           "value": "14"
         },
         {
+          "name": "X_FBC_Decorrelation_Enable",
+          "value": "0"
+        },
+        {
           "name": "X_FBC_Enable",
           "value": "0"
+        },
+        {
+          "name": "X_FBC_FStartBin",
+          "value": "3"
         },
         {
           "name": "X_FBC_GainManagementEnable",
@@ -8641,6 +8685,10 @@
         {
           "name": "X_FBC_IdleSpeed",
           "value": "6"
+        },
+        {
+          "name": "X_FBC_LUTIndex",
+          "value": "15"
         },
         {
           "name": "X_FBC_LeakFast",
@@ -9136,7 +9184,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[30]",
-          "value": "18"
+          "value": "19"
         },
         {
           "name": "X_EQ_ChannelGain_dB[31]",
@@ -9152,7 +9200,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[34]",
-          "value": "18"
+          "value": "19"
         },
         {
           "name": "X_EQ_ChannelGain_dB[35]",
@@ -9160,11 +9208,11 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[36]",
-          "value": "18"
+          "value": "29"
         },
         {
           "name": "X_EQ_ChannelGain_dB[37]",
-          "value": "18"
+          "value": "28"
         },
         {
           "name": "X_EQ_ChannelGain_dB[38]",
@@ -9172,7 +9220,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[39]",
-          "value": "18"
+          "value": "23"
         },
         {
           "name": "X_EQ_ChannelGain_dB[3]",
@@ -9432,7 +9480,7 @@
         },
         {
           "name": "X_EQ_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_EQ_NumberOfChannels",
@@ -9637,7 +9685,7 @@
         },
         {
           "name": "X_WDRC_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_WDRC_ExpansionAttackTime[0]",
@@ -10569,11 +10617,11 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[2]",
-          "value": "30"
+          "value": "39"
         },
         {
           "name": "X_WDRC_LowLevelGain[3]",
-          "value": "30"
+          "value": "36"
         },
         {
           "name": "X_WDRC_LowLevelGain[4]",
@@ -10585,7 +10633,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[6]",
-          "value": "30"
+          "value": "36"
         },
         {
           "name": "X_WDRC_LowLevelGain[7]",
@@ -10597,7 +10645,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[9]",
-          "value": "30"
+          "value": "38"
         },
         {
           "name": "X_WDRC_LowLevelThreshold[0]",
@@ -10808,8 +10856,16 @@
           "value": "14"
         },
         {
+          "name": "X_FBC_Decorrelation_Enable",
+          "value": "0"
+        },
+        {
           "name": "X_FBC_Enable",
           "value": "0"
+        },
+        {
+          "name": "X_FBC_FStartBin",
+          "value": "3"
         },
         {
           "name": "X_FBC_GainManagementEnable",
@@ -11014,6 +11070,10 @@
         {
           "name": "X_FBC_IdleSpeed",
           "value": "6"
+        },
+        {
+          "name": "X_FBC_LUTIndex",
+          "value": "15"
         },
         {
           "name": "X_FBC_LeakFast",
@@ -11497,7 +11557,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[28]",
-          "value": "18"
+          "value": "13"
         },
         {
           "name": "X_EQ_ChannelGain_dB[29]",
@@ -11509,7 +11569,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[30]",
-          "value": "18"
+          "value": "19"
         },
         {
           "name": "X_EQ_ChannelGain_dB[31]",
@@ -11537,7 +11597,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[37]",
-          "value": "18"
+          "value": "19"
         },
         {
           "name": "X_EQ_ChannelGain_dB[38]",
@@ -11545,7 +11605,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[39]",
-          "value": "18"
+          "value": "16"
         },
         {
           "name": "X_EQ_ChannelGain_dB[3]",
@@ -11561,7 +11621,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[42]",
-          "value": "18"
+          "value": "11"
         },
         {
           "name": "X_EQ_ChannelGain_dB[43]",
@@ -11569,7 +11629,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[44]",
-          "value": "18"
+          "value": "7"
         },
         {
           "name": "X_EQ_ChannelGain_dB[45]",
@@ -11585,7 +11645,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[48]",
-          "value": "18"
+          "value": "7"
         },
         {
           "name": "X_EQ_ChannelGain_dB[4]",
@@ -11805,7 +11865,7 @@
         },
         {
           "name": "X_EQ_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_EQ_NumberOfChannels",
@@ -12010,7 +12070,7 @@
         },
         {
           "name": "X_WDRC_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_WDRC_ExpansionAttackTime[0]",
@@ -12910,11 +12970,11 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[0]",
-          "value": "30"
+          "value": "35"
         },
         {
           "name": "X_WDRC_LowLevelGain[10]",
-          "value": "30"
+          "value": "39"
         },
         {
           "name": "X_WDRC_LowLevelGain[11]",
@@ -12946,7 +13006,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[3]",
-          "value": "30"
+          "value": "40"
         },
         {
           "name": "X_WDRC_LowLevelGain[4]",
@@ -12966,7 +13026,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[8]",
-          "value": "30"
+          "value": "35"
         },
         {
           "name": "X_WDRC_LowLevelGain[9]",
@@ -13181,8 +13241,16 @@
           "value": "14"
         },
         {
+          "name": "X_FBC_Decorrelation_Enable",
+          "value": "0"
+        },
+        {
           "name": "X_FBC_Enable",
           "value": "0"
+        },
+        {
+          "name": "X_FBC_FStartBin",
+          "value": "3"
         },
         {
           "name": "X_FBC_GainManagementEnable",
@@ -13387,6 +13455,10 @@
         {
           "name": "X_FBC_IdleSpeed",
           "value": "6"
+        },
+        {
+          "name": "X_FBC_LUTIndex",
+          "value": "15"
         },
         {
           "name": "X_FBC_LeakFast",
@@ -13826,11 +13898,11 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[18]",
-          "value": "18"
+          "value": "28"
         },
         {
           "name": "X_EQ_ChannelGain_dB[19]",
-          "value": "18"
+          "value": "11"
         },
         {
           "name": "X_EQ_ChannelGain_dB[1]",
@@ -13838,7 +13910,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[20]",
-          "value": "18"
+          "value": "14"
         },
         {
           "name": "X_EQ_ChannelGain_dB[21]",
@@ -13866,7 +13938,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[27]",
-          "value": "18"
+          "value": "25"
         },
         {
           "name": "X_EQ_ChannelGain_dB[28]",
@@ -13874,7 +13946,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[29]",
-          "value": "18"
+          "value": "19"
         },
         {
           "name": "X_EQ_ChannelGain_dB[2]",
@@ -13890,7 +13962,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[32]",
-          "value": "18"
+          "value": "19"
         },
         {
           "name": "X_EQ_ChannelGain_dB[33]",
@@ -13934,7 +14006,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[42]",
-          "value": "18"
+          "value": "10"
         },
         {
           "name": "X_EQ_ChannelGain_dB[43]",
@@ -13950,7 +14022,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[46]",
-          "value": "18"
+          "value": "14"
         },
         {
           "name": "X_EQ_ChannelGain_dB[47]",
@@ -13958,7 +14030,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[48]",
-          "value": "18"
+          "value": "19"
         },
         {
           "name": "X_EQ_ChannelGain_dB[4]",
@@ -14178,7 +14250,7 @@
         },
         {
           "name": "X_EQ_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_EQ_NumberOfChannels",
@@ -14383,7 +14455,7 @@
         },
         {
           "name": "X_WDRC_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_WDRC_ExpansionAttackTime[0]",
@@ -15287,7 +15359,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[10]",
-          "value": "30"
+          "value": "38"
         },
         {
           "name": "X_WDRC_LowLevelGain[11]",
@@ -15311,7 +15383,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[1]",
-          "value": "30"
+          "value": "39"
         },
         {
           "name": "X_WDRC_LowLevelGain[2]",
@@ -15391,7 +15463,7 @@
         },
         {
           "name": "X_WDRC_LowLevelThreshold[5]",
-          "value": "30"
+          "value": "36"
         },
         {
           "name": "X_WDRC_LowLevelThreshold[6]",
@@ -15554,8 +15626,16 @@
           "value": "14"
         },
         {
+          "name": "X_FBC_Decorrelation_Enable",
+          "value": "0"
+        },
+        {
           "name": "X_FBC_Enable",
           "value": "0"
+        },
+        {
+          "name": "X_FBC_FStartBin",
+          "value": "3"
         },
         {
           "name": "X_FBC_GainManagementEnable",
@@ -15760,6 +15840,10 @@
         {
           "name": "X_FBC_IdleSpeed",
           "value": "6"
+        },
+        {
+          "name": "X_FBC_LUTIndex",
+          "value": "15"
         },
         {
           "name": "X_FBC_LeakFast",
@@ -16199,7 +16283,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[18]",
-          "value": "18"
+          "value": "25"
         },
         {
           "name": "X_EQ_ChannelGain_dB[19]",
@@ -16215,11 +16299,11 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[21]",
-          "value": "18"
+          "value": "19"
         },
         {
           "name": "X_EQ_ChannelGain_dB[22]",
-          "value": "18"
+          "value": "27"
         },
         {
           "name": "X_EQ_ChannelGain_dB[23]",
@@ -16235,7 +16319,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[26]",
-          "value": "18"
+          "value": "9"
         },
         {
           "name": "X_EQ_ChannelGain_dB[27]",
@@ -16263,7 +16347,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[32]",
-          "value": "18"
+          "value": "19"
         },
         {
           "name": "X_EQ_ChannelGain_dB[33]",
@@ -16295,7 +16379,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[3]",
-          "value": "18"
+          "value": "23"
         },
         {
           "name": "X_EQ_ChannelGain_dB[40]",
@@ -16339,7 +16423,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[5]",
-          "value": "18"
+          "value": "11"
         },
         {
           "name": "X_EQ_ChannelGain_dB[6]",
@@ -16347,7 +16431,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[7]",
-          "value": "18"
+          "value": "26"
         },
         {
           "name": "X_EQ_ChannelGain_dB[8]",
@@ -16551,7 +16635,7 @@
         },
         {
           "name": "X_EQ_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_EQ_NumberOfChannels",
@@ -16756,7 +16840,7 @@
         },
         {
           "name": "X_WDRC_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_WDRC_ExpansionAttackTime[0]",
@@ -17656,11 +17740,11 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[0]",
-          "value": "30"
+          "value": "35"
         },
         {
           "name": "X_WDRC_LowLevelGain[10]",
-          "value": "30"
+          "value": "45"
         },
         {
           "name": "X_WDRC_LowLevelGain[11]",
@@ -17692,7 +17776,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[3]",
-          "value": "30"
+          "value": "38"
         },
         {
           "name": "X_WDRC_LowLevelGain[4]",
@@ -17700,7 +17784,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[5]",
-          "value": "30"
+          "value": "65"
         },
         {
           "name": "X_WDRC_LowLevelGain[6]",
@@ -17708,7 +17792,7 @@
         },
         {
           "name": "X_WDRC_LowLevelGain[7]",
-          "value": "30"
+          "value": "35"
         },
         {
           "name": "X_WDRC_LowLevelGain[8]",
@@ -17927,8 +18011,16 @@
           "value": "14"
         },
         {
+          "name": "X_FBC_Decorrelation_Enable",
+          "value": "0"
+        },
+        {
           "name": "X_FBC_Enable",
           "value": "0"
+        },
+        {
+          "name": "X_FBC_FStartBin",
+          "value": "3"
         },
         {
           "name": "X_FBC_GainManagementEnable",
@@ -18133,6 +18225,10 @@
         {
           "name": "X_FBC_IdleSpeed",
           "value": "6"
+        },
+        {
+          "name": "X_FBC_LUTIndex",
+          "value": "15"
         },
         {
           "name": "X_FBC_LeakFast",
@@ -18540,7 +18636,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[10]",
-          "value": "18"
+          "value": "24"
         },
         {
           "name": "X_EQ_ChannelGain_dB[11]",
@@ -18552,7 +18648,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[13]",
-          "value": "18"
+          "value": "23"
         },
         {
           "name": "X_EQ_ChannelGain_dB[14]",
@@ -18592,7 +18688,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[22]",
-          "value": "18"
+          "value": "24"
         },
         {
           "name": "X_EQ_ChannelGain_dB[23]",
@@ -18604,7 +18700,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[25]",
-          "value": "18"
+          "value": "15"
         },
         {
           "name": "X_EQ_ChannelGain_dB[26]",
@@ -18612,7 +18708,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[27]",
-          "value": "18"
+          "value": "21"
         },
         {
           "name": "X_EQ_ChannelGain_dB[28]",
@@ -18712,11 +18808,11 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[5]",
-          "value": "18"
+          "value": "27"
         },
         {
           "name": "X_EQ_ChannelGain_dB[6]",
-          "value": "18"
+          "value": "10"
         },
         {
           "name": "X_EQ_ChannelGain_dB[7]",
@@ -18728,7 +18824,7 @@
         },
         {
           "name": "X_EQ_ChannelGain_dB[9]",
-          "value": "18"
+          "value": "23"
         },
         {
           "name": "X_EQ_CrossoverFrequency[0]",
@@ -18924,7 +19020,7 @@
         },
         {
           "name": "X_EQ_Enable",
-          "value": "0"
+          "value": "1"
         },
         {
           "name": "X_EQ_NumberOfChannels",
@@ -19889,7 +19985,7 @@
       },
       {
         "name": "X_RF_Enable",
-        "value": "0"
+        "value": "1"
       },
       {
         "name": "X_RF_Enable_CoBLE",
@@ -20353,7 +20449,7 @@
       },
       {
         "name": "X_RF_WirelessDisableTimeout",
-        "value": "0"
+        "value": "3"
       },
       {
         "name": "X_RF_XTAL32K_CTRL",

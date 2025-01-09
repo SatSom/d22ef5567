@@ -2,4 +2,95 @@
     <string name="app_name">Cubes</string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
+
+
+    <string name="action_settings">Settings</string>
+
+    <string name="navigation_drawer_open">Open navigation drawer</string>
+    <string name="navigation_drawer_close">Close navigation drawer</string>
+    <string name="coble">COBLE</string>
+    <string name="settings">Settings</string>
+    <string name="params">Params</string>
+    <string name="_name">Name: </string>
+    <string name="name">name</string>
+    <string name="Rssi">RSSI:</string>
+    <string name="rssi">rssi</string>
+    <string name="Address_">Address:</string>
+    <string name="address">address</string>
+    <string name="popup_yes">YES</string>
+    <string name="channel_name">CHANNEL</string>
+    <string name="channel_description">description</string>
+
+
+    <!-- Content Description -->
+    <string name="zero">0</string>
+    <string name="gps_enabled">GPS is enabled !</string>
+    <string name="bluetooth_enabled">Bluetooth is now enabled</string>
+    <string name="bluetooth_disabled">Bluetooth not enabled, exiting</string>
+    <string name="gps_exiting">GPS needs to be enabled, for scanning to work!</string>
+    <string name="volume_limit">limit</string>
+    <string name="left_ha_name">ha_l_name</string>
+    <string name="right_ha_name">ha_r_name</string>
+    <string name="left_ha_address">ha_l_address</string>
+    <string name="right_ha_address">ha_r_address</string>
+    <string name="left_ha_friendly_name">ha_l_friendly</string>
+    <string name="right_ha_friendly_name">ha_r_friendly</string>
+    <string name="left_ha_volume">ha_l_volume</string>
+    <string name="right_ha_volume">ha_r_volume</string>
+    <string name="view_currentMemory">view_currentMemory</string>
+    <!-- Nav Drawer Menu Items -->
+    <string-array name="fragments_names">
+        <item>VOLUME_FRAGMENT</item>
+        <item>BATTERY_FRAGMENT</item>
+        <item>MEMORY_FRAGMENT</item>
+        <item>Settings</item>
+    </string-array>
+
+    <string-array name="connection_state">
+        <item>Disconnecting</item>
+        <item>Disconnected</item>
+        <item>Connecting</item>
+        <item>Connected</item>
+        <item>ErrorState</item>
+    </string-array>
+
+    <string name="left_ha_manu_data">ha_l_manu_data</string>
+    <string name="right_ha_manu_data">ha_r_manu_data</string>
+    <string name="popup_cancel">Cancel</string>
+    <string name="Left_ha_currentMemory">ha_l_currentMemory</string>
+    <string name="Right_ha_currentMemory">ha_r_currentMemory</string>
+    <string name="connect">connect</string>
+    <string name="title_activity_scan">Scanning....</string>
+    <string name="title_activity_param">SDK Parameters</string>
+    <string name="device_name_json">DeviceName</string>
+    <string name="device_id_json">DeviceID</string>
+    <string name="device_rssi_json">RSSI</string>
+    <string name="HA_SIDE">HA_Side</string>
+    <string name="event_json_obj">Event</string>
+    <string name="device_manu_data_json">ManufacturingData</string>
+    <string name="connecting_textView_value">Connecting to : </string>
+    <string name="on_semi_companyID">0362</string>
+    <string name="left_advertising_data">00</string>
+    <string name="battery_percentage">%1$d %%</string>
+    <string name="pref_auto_conn_key" translatable="false">enable_auto_connect</string>
+    <string name="pref_enable_auto_conn_title">Enable Auto Connection</string>
+    <string name="sdk_enableEQ_param_id">X_EQ_Enable</string>
+    <string name="sdk_enableNR_param_id">X_NR_Enable</string>
+    <string name="sdk_mid_param_id">X_EQ_ChannelGain_dB[6]</string>
+    <string name="sdk_bass_param_id">X_EQ_ChannelGain_dB[0]</string>
+    <string name="sdk_treble_param_id">X_EQ_ChannelGain_dB[23]</string>
+    <string name="msg_param_progress_detect">Detecting Device For side </string>
+    <string name="msg_param_progress_init">Initializing Device....</string>
+    <string name="msg_param_progress_reading">Reading Device...</string>
+    <string name="msg_permission_granted">Permission granted !</string>
+    <string name="txt_param_treble">Treble</string>
+    <string name="txt_param_mid">Mid</string>
+    <string name="txt_param_bass">Bass</string>
+    <string name="txt_param_enable_eq">Enable EQ</string>
+    <string name="txt_param_enable_nr">Enable NR</string>
+    <string name="others">Others</string>
+    <string name="txt_conn_status">Connection Status:</string>
+    <string name="txt_dev_name">Device name:</string>
+    <string name="e7150sl_demo_app">E7150SL Demo App</string>
+    <string name="about">About</string>
 </resources>
