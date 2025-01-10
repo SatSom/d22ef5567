@@ -1,5 +1,6 @@
 package com.pec.cubes.HA;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
@@ -98,6 +99,7 @@ public class Configuration {
      * - Sends the request to the system to enable the Bluetooth adapter and watches for the result
      * to see if Bluetooth was successfully enabled.
      */
+    @SuppressLint("MissingPermission")
     public void enableBLE() {
         Intent enableIntent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
         activity.startActivityForResult(enableIntent, MainActivity.BLE_ENABLE_CODE);

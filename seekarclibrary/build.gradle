@@ -1,10 +1,10 @@
 apply plugin: 'com.android.library'
 
 android {
-    compileSdk 27
+    compileSdk 34
     namespace = "com.project.android.seekarclibrary"
     defaultConfig {
-        minSdkVersion 21
+        minSdkVersion 27
         //noinspection ExpiredTargetSdkVersion
         targetSdkVersion 27
 

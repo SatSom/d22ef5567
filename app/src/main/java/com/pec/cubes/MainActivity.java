@@ -6,6 +6,7 @@ import static android.Manifest.permission.BLUETOOTH_SCAN;
 
 import static java.security.AccessController.getContext;
 
+import android.annotation.SuppressLint;
 import android.app.ActionBar;
 import android.bluetooth.BluetoothDevice;
 import android.content.pm.PackageManager;
@@ -62,7 +63,9 @@ import com.ark.WirelessCommunicationAdaptorStateType;
 import com.ark.WirelessProgrammerType;
 import com.google.common.base.Strings;
 import com.onsemi.androidble.BleUtil;
+import com.pec.cubes.HA.Configuration;
 import com.pec.cubes.Utils.AdapterViewPager;
+import com.pec.cubes.Utils.BLESync;
 import com.pec.cubes.Utils.SDKSUtils;
 import com.pec.cubes.databinding.ActivityMainBinding;
 
@@ -74,6 +77,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
@@ -86,6 +90,8 @@ import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.view.KeyEvent;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.Toast;
@@ -96,16 +102,17 @@ import pub.devrel.easypermissions.EasyPermissions;
 public class MainActivity extends AppCompatActivity {
 
     public static final int BLE_ENABLE_CODE = 2;
+    private static final String TAG = "SDKSAMPLE";//MainActivity.class.getSimpleName();
     ActivityMainBinding binding;
-    MaterialTextView connectionTxet;
+//    MaterialTextView connectionTxet;
 
-    ViewPager2 viewPager2;
-    ArrayList<Fragment> fragmentArrayList = new ArrayList<>();
-    BottomNavigationView bottomNavigationView;
+//    ViewPager2 viewPager2;
+//    ArrayList<Fragment> fragmentArrayList = new ArrayList<>();
+//    BottomNavigationView bottomNavigationView;
 
 
     private String offlineDeviceAddress = "60:C0:BF:AF:17:79";
-    private String pairedDeviceName = "Cube Q-50T";
+    private String pairedDeviceName = "Ezairo 7160SL";
     private String deviceAddress = "60:C0:BF:AF:17:79";
     private String deviceName;
 
@@ -133,7 +140,6 @@ public class MainActivity extends AppCompatActivity {
 
     public static final String[] BLUETOOTH_PERMISSIONS_S = {Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT};
 
-    private String TAG = "SDKSamples";
     private Semaphore connected = new Semaphore(0);
     private Semaphore disconnected = new Semaphore(0);
     private Semaphore deviceFound = new Semaphore(0);
@@ -147,6 +153,8 @@ public class MainActivity extends AppCompatActivity {
             Manifest.permission.ACCESS_BACKGROUND_LOCATION,
             Manifest.permission.BLUETOOTH_ADMIN, BLUETOOTH
     };
+    private static final int INITIAL_REQUEST = 1337;
+    private static final int LOCATION_REQUEST = INITIAL_REQUEST + 3;
 
     @RequiresPermission
             (value = "android.permission.BLUETOOTH_CONNECT")
@@ -156,6 +164,47 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+/*
+        if (savedInstanceState == null && !getIntent().getAction().equals(Intent.ACTION_APPLICATION_PREFERENCES) && !getIntent().getAction().equals(Intent.ACTION_SHUTDOWN)) {
+            try {
+                Configuration.instance().initialiseConfiguration(this);
+            } catch (ArkException e) {
+                Log.i(TAG, Objects.requireNonNull(e.getMessage()));
+            }
+        }
+
+        if (!Configuration.instance().isSavedPreferenceConfigEmpty() && !Objects.equals(getIntent().getAction(), Intent.ACTION_APPLICATION_PREFERENCES))
+            Configuration.instance().load(this);
+*/
+        checkScanningPermissions();
+
+        /*if (getFragmentManager().getBackStackEntryCount() == 0) {
+
+//            // Add the COBLE as the first view
+//            if (Configuration.instance().isConfigEmpty()) {
+//                fragment = new ConnectFragment();
+//                fragmentTag = getString(R.string.connect);
+//                navigationView.setCheckedItem(R.id.nav_connect);
+//            } else {
+//                fragment = new CobleFragment();
+//                fragmentTag = getString(R.string.coble);
+//                navigationView.setCheckedItem(R.id.nav_coble);
+//            }
+
+//            getFragmentManager().beginTransaction().replace(R.id.Main_frame, fragment, fragmentTag).addToBackStack(fragmentTag).commit();
+
+            if (getIntent().getAction().equals(Intent.ACTION_APPLICATION_PREFERENCES)) {
+                createService(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            } else if (getIntent().getAction().equals(Intent.ACTION_MAIN)) {
+                createService(INITIAL_REQUEST);
+            } else if (getIntent().getAction().equals(Intent.ACTION_SHUTDOWN)) {
+
+                finishAndRemoveTask();
+            }
+        }*/
+
+
+//------------------------------------------------------------------============================================================================================================
 //        setContentView(R.layout.activity_main);
 
         /*viewPager2.findViewById(R.id.viewPager2);
@@ -212,12 +261,12 @@ public class MainActivity extends AppCompatActivity {
             }
         });*/
 
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_DENIED) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.BLUETOOTH_CONNECT}, 2);
-                return;
-            }
-        }
+//        if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_DENIED) {
+//            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+//                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.BLUETOOTH_CONNECT}, 2);
+//                return;
+//            }
+//        }
 
         requestPermissions();
 //        checkPermission(BLUETOOTH_ADMIN, Integer.parseInt(BLUETOOTH_SCAN));
@@ -232,16 +281,32 @@ public class MainActivity extends AppCompatActivity {
 
 
         try {
+//            TearDown();
+
             Setup();
+//            ConnectAndReconnect();
         } catch (Exception e) {
             Log.d(TAG, "have error");
             throw new RuntimeException(e);
         }
 
         MaterialButton tryBtn = findViewById(R.id.tryBtn);
+        MaterialButton helpNtn = findViewById(R.id.helpBtn);
+        helpNtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                CommunicationPort programmerPort = CommunicationPort.kLeft;
+                Log.d(TAG, "clicked! help btn");
+                try {
+                    EnableWirelessSettings(product, deviceName, programmerPort);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        });
 
-        IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
-        registerReceiver(receiver, filter);
+//        IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
+//        registerReceiver(receiver, filter);
 
         tryBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -255,7 +320,8 @@ public class MainActivity extends AppCompatActivity {
 //                     Register for broadcasts when a device is discovered.
 //                    bluetoothadd();
                 } catch (Exception e) {
-                    throw new RuntimeException(e);
+                    Log.d(TAG, e.toString());
+                    throw new RuntimeException(TAG + ": " + e);
                 }
             }
         });
@@ -263,12 +329,62 @@ public class MainActivity extends AppCompatActivity {
 
     }
 
+    public void createService(int flag) {
+        Intent intent = new Intent(this, BLESync.class);
+        intent.setFlags(flag);
+        startService(intent);
+    }
+
+
+    private void checkScanningPermissions() {
+        if (!canAccessLocation()) {
+            requestPermissions(LOCATION_PERMS, INITIAL_REQUEST);
+        }
+    }
 
     @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        EasyPermissions.onRequestPermissionsResult(requestCode, permissions, grantResults, this);
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        switch (requestCode) {
+            case BLE_ENABLE_CODE:
+                if (resultCode != RESULT_OK) {
+                    Configuration.instance().showMessage(getString(R.string.bluetooth_disabled), this);
+                    finish();
+                } else if (resultCode == RESULT_OK) {
+                    Configuration.instance().showMessage(getString(R.string.bluetooth_enabled), this);
+                }
+        }
     }
+
+
+    private boolean canAccessLocation() {
+        return (hasPermission(LOCATION_PERMS[0], LOCATION_PERMS[1]));
+    }
+
+    private boolean hasPermission(String perm, String perm2) {
+        return (PackageManager.PERMISSION_GRANTED == checkSelfPermission(perm)) && (PackageManager.PERMISSION_GRANTED == checkSelfPermission(perm2));
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        switch (requestCode) {
+            case LOCATION_REQUEST:
+                if (canAccessLocation()) {
+                    Configuration.instance().showMessage(getString(R.string.msg_permission_granted), this);
+                }
+                break;
+
+        }
+    }
+
+
+//    @Override
+//    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+//        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+//        EasyPermissions.onRequestPermissionsResult(requestCode, permissions, grantResults, this);
+//    }
 
     private void bluetoothadd() {
         Log.i(TAG, "Hi Hey");
@@ -408,7 +524,7 @@ public class MainActivity extends AppCompatActivity {
         // Load the library file which has been stored by the app developer in the assets
         // folder
         //String libraryPath = SDKSUtils.extractAsset(appContext, "E7150SL.library");
-        String libraryPath = SDKSUtils.extractAsset(this, "E7160SL_left.library");
+        String libraryPath = SDKSUtils.extractAsset(this, "E7160SL.library");
         library = productManager.loadLibraryFromFile(libraryPath);
 
         // Get a list of all products within the library
@@ -541,14 +657,35 @@ public class MainActivity extends AppCompatActivity {
         return isFinished;
     }
 
+    @SuppressLint("MissingPermission")
+    public void TearDown() throws Exception {
+        Log.i(TAG, "In TearDown " + Thread.currentThread().getId());
+
+        // Just incase a test fails without re-enabling bluetooth, do so here
+        int state = bluetoothAdapter.getState();
+        if (state == BluetoothAdapter.STATE_OFF) {
+            bluetoothAdapter.enable();
+        }
+
+        eventHandler.exit();
+        Thread.sleep(2000);
+
+        BleUtil.BleManager_DeInit();
+        Thread.sleep(3000);
+    }
+
 
     public void ConnectAndReconnect() throws Exception {
 
+//        Thread.sleep(7000);
+//        wait(7000);
 //        ScanForDevice();
         commAdaptor = productManager.createWirelessCommunicationInterface(deviceAddress);
         commAdaptor.setVerifyNvmWrites(false);
         commAdaptor.setEventHandler((eventHandler));
         boolean failed = false;
+
+//        product.setCurrentMemory(ParameterSpace.kNvmMemory2);
 
         commAdaptor.connect();
         if (!connected.tryAcquire(40L, TimeUnit.SECONDS)) {
@@ -556,34 +693,57 @@ public class MainActivity extends AppCompatActivity {
             failed = true;
         }
 
-        /*commAdaptor.detectDevice();
-        product.initializeDevice(commAdaptor);
-        product.readParameters(ParameterSpace.kNvmMemory0);*/
+        //commAdaptor.detectDevice();
+        //product.initializeDevice(commAdaptor);
+        //product.readParameters(ParameterSpace.kNvmMemory0);
         ParameterSpace memory = ParameterSpace.kActiveMemory;
-        ReadWriteMode mode = ReadWriteMode.NVM;
+        ReadWriteMode mode = ReadWriteMode.RAM;
         CommunicationPort programmerPort = CommunicationPort.kLeft;
 
-        commAdaptor.beginDetectDevice();
-        product.beginInitializeDevice(commAdaptor);
-        product.beginConfigureDevice();
-        product.beginReadParameters(ParameterSpace.kSystemNvmMemory);
+        AsyncResult asyncLeft = null;
+
+        asyncLeft = commAdaptor.beginDetectDevice();
+        TimeUnit.MINUTES.sleep(2);
+        Log.d(TAG, "beginDetectDevice: " + asyncLeft.isIsFinished());
+        asyncLeft = product.beginInitializeDevice(commAdaptor);
+        TimeUnit.MINUTES.sleep(3);
+        Log.d(TAG, "beginInitializeDevice: " + asyncLeft.isIsFinished());
+//        product.initializeDevice(commAdaptor);
+        asyncLeft = product.beginConfigureDevice();
+        TimeUnit.MINUTES.sleep(4);
+        Log.d(TAG, "beginConfigureDevice: " + asyncLeft.isIsFinished());
+
+//        commAdaptor.detectDevice();Thread.sleep(2000);
+//        product.initializeDevice(commAdaptor);Thread.sleep(2000);
+//        product.configureDevice();Thread.sleep(2000);
+
+//        product.beginReadParameters(ParameterSpace.kSystemActiveMemory);Thread.sleep(2000);Log.d(TAG, "kSystemActiveMemory: " + asyncLeft.isIsFinished());
 
         int numberOfMemories = productDefinition.getNumberOfMemories();
         ParameterSpace[] paramSpaceValues = ParameterSpace.values();
 
-        AsyncResult asyncLeft = null;
-        for (int i=4; i < numberOfMemories+4; i++) {
-             asyncLeft = product.beginReadParameters(paramSpaceValues[i]);
+        Log.d(TAG, "current memory name: " + product.getCurrentMemory().name() + ", value: " + product.getCurrentMemory().value() + ", numberOfMemories: " + numberOfMemories);
+
+
+        for (int i=0; i < numberOfMemories-1; i++) {
+            asyncLeft = product.beginReadParameters(paramSpaceValues[i]);
+//            Thread.sleep(2000);
+//            product.readParameters(paramSpaceValues[i]);
         }
 
-        if (!asyncLeft.isIsFinished()) Log.d(TAG, "lost");
+        TimeUnit.MINUTES.sleep(3);
 
-        Thread.sleep(2000);
+        assert asyncLeft != null;
         Log.d(TAG, asyncLeft.isIsFinished() + "");
 
         try
         {
-            EnableWirelessSettings(product, deviceName, programmerPort);
+            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 0));
+            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 1));
+            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 2));
+            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 3));
+
+//            EnableWirelessSettings(product, deviceName, programmerPort);
 //            write_param_file(productManager, "product", memory, mode, programmerPort);
 //            ReadParametersAsync(programmerPort, memory, mode);
         }
@@ -609,7 +769,7 @@ public class MainActivity extends AppCompatActivity {
         {
             case NVM:
                 // Restore Current Memory from NVM"
-                steplist.add((ParameterSpace) memory);
+                steplist.add(memory);
                 steplist.add(ParameterSpace.kSystemNvmMemory);
                 break;
             case RAM:
@@ -666,22 +826,25 @@ public class MainActivity extends AppCompatActivity {
         // burn all parameters in every memory to the device.  When this happens we want to ensure
         // that the sample code does not inadvertently disable wireless functionality on the device.
 
-        ParameterList params = product.getSystemMemory().getParameters();
+//        ParameterList params = product.getMemories().getItem(2).getParameters();
+
+//        Parameter wirelessEnable = params.getById("X_EQ_ChannelGain_dB[14]");
+        ParameterList params =  product.getSystemMemory().getParameters();
         Parameter wirelessEnable = params.getById("X_RF_Enable");
-        Log.d(TAG, wirelessEnable+"");
+        Log.d(TAG, "wirelessEnable: " + wirelessEnable.isBooleanValue() + ", " + wirelessEnable.getType() + ", " + wirelessEnable.getValue());
 //        wirelessEnable.setValue(1);
 
-        /*Parameter earParam = params.getById("X_FWK_Ear");
-        earParam.setValue( (port == CommunicationPort.kLeft) ? 0 : 1 );
-
-        String paddedName = Strings.padStart(deviceName,15,'\0');//padEnd(deviceName,15,'\0');
-
-        for(int i = 0; i < 5; i++) {
-            Parameter nameParam = params.getById("X_RF_DeviceName"+i);
-            nameParam.setValue(((((int) paddedName.charAt(i * 3)) << 16) & 0xFF0000) |
-                    ((((int) paddedName.charAt(i * 3 + 1)) << 8) & 0xFF00) |
-                    (((int) paddedName.charAt(i * 3 + 2)) & 0xFF));
-        }*/
+        //Parameter earParam = params.getById("X_FWK_Ear");
+//        earParam.setValue( (port == CommunicationPort.kLeft) ? 0 : 1 );
+//
+//        String paddedName = Strings.padStart(deviceName,15,'\0');//padEnd(deviceName,15,'\0');
+//
+//        for(int i = 0; i < 5; i++) {
+//            Parameter nameParam = params.getById("X_RF_DeviceName"+i);
+//            nameParam.setValue(((((int) paddedName.charAt(i * 3)) << 16) & 0xFF0000) |
+//                    ((((int) paddedName.charAt(i * 3 + 1)) << 8) & 0xFF00) |
+//                    (((int) paddedName.charAt(i * 3 + 2)) & 0xFF));
+        //}
     }
     public void write_param_file(ProductManager pm, String product, ParameterSpace memory, ReadWriteMode mode,
                                        CommunicationPort programmerPort) throws ArkException, InterruptedException {
@@ -695,16 +858,19 @@ public class MainActivity extends AppCompatActivity {
         WriteParametersAsync(programmerPort, memory, mode);
     }
 
-    public Parameter FindParameter(String name, int memory) throws ArkException {
-        if ( memory == -1 )
-            memory = product.getCurrentMemory().value();
+    private Parameter FindParameter(String name, int memory) throws ArkException {
 
         try (ParameterMemory mems = GetMemory(memory)) {
             return mems.getParameters().getById(name);
         }
     }
     private ParameterMemory GetMemory (int mem) throws ArkException {
+//        Log.i(TAG, "all count memories: " + memories.getCount());
         return memories.getItem(mem);
+    }
+
+    private void getValue(Parameter param) throws ArkException {
+        Log.d(TAG, param.getValue() + ", " + param.getType() + ", " + param.getDescription() );
     }
 
     public Parameter FindSystemParameter(String name) throws ArkException {
@@ -898,10 +1064,6 @@ public class MainActivity extends AppCompatActivity {
                                 Log.i(TAG, event.getData());
                                 break;
                             case kVolumeEvent:
-                                Log.i(TAG, type.name());
-                                Log.i(TAG, event.getData());
-                                JSONObject volume = jsonEvent.getJSONObject(OBJTWO);
-                                break;
                             case kMemoryEvent:
                                 Log.i(TAG, type.name());
                                 Log.i(TAG, event.getData());
@@ -916,16 +1078,15 @@ public class MainActivity extends AppCompatActivity {
 
                     eventHandlerLock.unlock();
                     Log.i(TAG, "Exit Event Handler " + Thread.currentThread().getId());
-                } catch (ArkException e) {
-                    Log.e(TAG, e.getMessage());
-                } catch (JSONException e) {
-                    Log.e(TAG, e.getMessage());
+                } catch (ArkException | JSONException e) {
+                    Log.e(TAG, Objects.requireNonNull(e.getMessage()));
                 }
             }
         };
 
         AsyncTask.execute(runnable);
     }
+
 
     private void requestPermissions() {
         if (ContextCompat.checkSelfPermission(getApplicationContext(),
