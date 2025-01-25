@@ -18,7 +18,9 @@ import android.widget.Space;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.request.transition.DrawableCrossFadeFactory;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.imageview.ShapeableImageView;
+import com.pec.cubes.devices.BluetoothSettingsFragment;
 
 /**
  * A simple {@link Fragment} subclass.
@@ -97,6 +99,26 @@ public class DevicesFragment extends Fragment {
 //        imageView.setImage(ImageSource.resource(R.drawable.hearing_aid));
 
         imageView = rootView.findViewById(R.id.hearingAids);
+        MaterialButton pairBtn = rootView.findViewById(R.id.pairDeviceBtn);
+
+        pairBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FragmentTransaction transaction =getChildFragmentManager().beginTransaction();
+                transaction.setCustomAnimations(R.anim.enter_from_right, R.anim.exit_to_left, R.anim.enter_from_left, R.anim.exit_to_right);
+                transaction.replace(R.id.fragment, new BluetoothSettingsFragment(), "Bluetooth Setting");
+                transaction.addToBackStack("Bluetooth Setting");
+                transaction.commit();
+                /*
+                        getChildFragmentManager()
+                        .beginTransaction()
+                        .setCustomAnimations(R.anim.enter_from_right, R.anim.exit_to_left, R.anim.enter_from_left, R.anim.exit_to_right);
+                        .replace(R.id.fragment, new BluetoothSettingsFragment(), "Bluetooth Setting")
+                        .addToBackStack("Bluetooth Setting")
+                        .commit();
+                        */
+            }
+        });
 //        ImageLoader imageLoader = ImageLoader.getInstance(); // Get singleton instance
 //        imageLoader.displayImage("drawable://hearing_aid.png" , imageView);
 
@@ -138,10 +160,14 @@ public class DevicesFragment extends Fragment {
 
 
 
+
+
     private void setDimensions(Space view, int width, int height){
         android.view.ViewGroup.LayoutParams params = view.getLayoutParams();
         params.width = width;
         params.height = height;
         view.setLayoutParams(params);
     }
+
+
 }

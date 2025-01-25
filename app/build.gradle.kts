@@ -50,6 +50,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.lottie)
     implementation(libs.guava)
     implementation(libs.mpandroidchart)
     implementation(libs.easypermissions)

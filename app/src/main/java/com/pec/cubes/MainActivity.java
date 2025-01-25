@@ -68,6 +68,7 @@ import com.pec.cubes.Utils.AdapterViewPager;
 import com.pec.cubes.Utils.BLESync;
 import com.pec.cubes.Utils.SDKSUtils;
 import com.pec.cubes.databinding.ActivityMainBinding;
+import com.pec.cubes.devices.BluetoothSettingsFragment;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -94,6 +95,7 @@ import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.Toast;
 
 import pub.devrel.easypermissions.EasyPermissions;
@@ -164,6 +166,21 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+//        getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+
+        StrictMode.ThreadPolicy policy = new StrictMode.ThreadPolicy.Builder().permitAll().build();
+        StrictMode.setThreadPolicy(policy);
+//        StrictMode.setThreadPolicy(
+//                new StrictMode.ThreadPolicy.Builder()
+//                        .detectAll()
+//                        .build()
+//        );
+//        StrictMode.setVmPolicy(
+//                new StrictMode.VmPolicy.Builder()
+//                        .detectAll()
+//                        .build()
+//        );
 /*
         if (savedInstanceState == null && !getIntent().getAction().equals(Intent.ACTION_APPLICATION_PREFERENCES) && !getIntent().getAction().equals(Intent.ACTION_SHUTDOWN)) {
             try {
@@ -280,15 +297,27 @@ public class MainActivity extends AppCompatActivity {
 //        }
 
 
-        try {
+        /*try {
 //            TearDown();
 
-            Setup();
+            Thread t = new Thread(){
+                public void run(){
+                    try {
+                        Setup();
+                        ConnectAndReconnect();
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+
+                }
+            };
+            t.start();
+
 //            ConnectAndReconnect();
         } catch (Exception e) {
             Log.d(TAG, "have error");
             throw new RuntimeException(e);
-        }
+        }*/
 
         MaterialButton tryBtn = findViewById(R.id.tryBtn);
         MaterialButton helpNtn = findViewById(R.id.helpBtn);
@@ -677,8 +706,6 @@ public class MainActivity extends AppCompatActivity {
 
     public void ConnectAndReconnect() throws Exception {
 
-//        Thread.sleep(7000);
-//        wait(7000);
 //        ScanForDevice();
         commAdaptor = productManager.createWirelessCommunicationInterface(deviceAddress);
         commAdaptor.setVerifyNvmWrites(false);
@@ -701,23 +728,30 @@ public class MainActivity extends AppCompatActivity {
         CommunicationPort programmerPort = CommunicationPort.kLeft;
 
         AsyncResult asyncLeft = null;
-
+/*
         asyncLeft = commAdaptor.beginDetectDevice();
-        TimeUnit.MINUTES.sleep(2);
+        WaitUntilFinished(asyncLeft);
         Log.d(TAG, "beginDetectDevice: " + asyncLeft.isIsFinished());
+
         asyncLeft = product.beginInitializeDevice(commAdaptor);
-        TimeUnit.MINUTES.sleep(3);
+        WaitUntilFinished(asyncLeft);
         Log.d(TAG, "beginInitializeDevice: " + asyncLeft.isIsFinished());
-//        product.initializeDevice(commAdaptor);
-        asyncLeft = product.beginConfigureDevice();
-        TimeUnit.MINUTES.sleep(4);
-        Log.d(TAG, "beginConfigureDevice: " + asyncLeft.isIsFinished());
 
-//        commAdaptor.detectDevice();Thread.sleep(2000);
-//        product.initializeDevice(commAdaptor);Thread.sleep(2000);
-//        product.configureDevice();Thread.sleep(2000);
+//        asyncLeft = product.beginConfigureDevice();
+//        WaitUntilFinished(asyncLeft);
+//        Log.d(TAG, "beginConfigureDevice: " + asyncLeft.isIsFinished());
+        product.configureDevice();
 
-//        product.beginReadParameters(ParameterSpace.kSystemActiveMemory);Thread.sleep(2000);Log.d(TAG, "kSystemActiveMemory: " + asyncLeft.isIsFinished());
+
+*/
+
+
+
+
+        commAdaptor.detectDevice();//Thread.sleep(2000);
+        product.initializeDevice(commAdaptor);//Thread.sleep(2000);
+//        product.configureDevice();//Thread.sleep(2000);
+
 
         int numberOfMemories = productDefinition.getNumberOfMemories();
         ParameterSpace[] paramSpaceValues = ParameterSpace.values();
@@ -725,16 +759,31 @@ public class MainActivity extends AppCompatActivity {
         Log.d(TAG, "current memory name: " + product.getCurrentMemory().name() + ", value: " + product.getCurrentMemory().value() + ", numberOfMemories: " + numberOfMemories);
 
 
-        for (int i=0; i < numberOfMemories-1; i++) {
-            asyncLeft = product.beginReadParameters(paramSpaceValues[i]);
-//            Thread.sleep(2000);
-//            product.readParameters(paramSpaceValues[i]);
-        }
+//        for (int i=0; i < numberOfMemories; i++) {
+//            asyncLeft = product.beginReadParameters(paramSpaceValues[i]);
+////            WaitUntilFinished(asyncLeft);
+////            product.readParameters(paramSpaceValues[i]);
+//        }
 
-        TimeUnit.MINUTES.sleep(3);
+//        WaitUntilFinished(asyncLeft);
 
-        assert asyncLeft != null;
-        Log.d(TAG, asyncLeft.isIsFinished() + "");
+//        Log.d(TAG, "reads " + asyncLeft.isIsFinished());
+
+        asyncLeft = product.beginReadParameters(ParameterSpace.kSystemActiveMemory);
+        WaitUntilFinished(asyncLeft);
+        Log.d(TAG, "kSystemActiveMemory: " + asyncLeft.isIsFinished());
+        asyncLeft = product.beginReadParameters(ParameterSpace.kActiveMemory);
+        WaitUntilFinished(asyncLeft);
+        Log.d(TAG, "kActiveMemory: " + asyncLeft.isIsFinished());
+        asyncLeft = product.beginReadParameters(ParameterSpace.kNvmMemory1);
+        WaitUntilFinished(asyncLeft);
+        Log.d(TAG, "kNvmMemory1: " + asyncLeft.isIsFinished());
+        asyncLeft = product.beginReadParameters(ParameterSpace.kNvmMemory2);
+        WaitUntilFinished(asyncLeft);
+        Log.d(TAG, "kNvmMemory2: " + asyncLeft.isIsFinished());
+        asyncLeft = product.beginReadParameters(ParameterSpace.kNvmMemory3);
+        WaitUntilFinished(asyncLeft);
+        Log.d(TAG, "kNvmMemory3: " + asyncLeft.isIsFinished());
 
         try
         {
@@ -742,6 +791,19 @@ public class MainActivity extends AppCompatActivity {
             getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 1));
             getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 2));
             getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 3));
+
+            write_param_file(productManager, ParameterSpace.kNvmMemory3, ReadWriteMode.NVM,
+                    CommunicationPort.kLeft, 28);
+
+//            ParameterList params =  product.getMemories().getItem(0).getParameters();
+//            Parameter wirelessEnable = params.getById("X_EQ_ChannelGain_dB[7]");
+////            Log.d(TAG, "0 - wirelessEnable: " + wirelessEnable.isBooleanValue() + ", " + wirelessEnable.getType() + ", " + wirelessEnable.getValue());
+//            wirelessEnable.setValue(17);
+//            ParameterSpace p = ParameterSpace.kNvmMemory0;
+//
+//            product.beginWriteParameters();
+//            Log.d(TAG, "wirelessEnable: " + wirelessEnable.isBooleanValue() + ", " + wirelessEnable.getType() + ", " + wirelessEnable.getValue());
+
 
 //            EnableWirelessSettings(product, deviceName, programmerPort);
 //            write_param_file(productManager, "product", memory, mode, programmerPort);
@@ -846,14 +908,17 @@ public class MainActivity extends AppCompatActivity {
 //                    (((int) paddedName.charAt(i * 3 + 2)) & 0xFF));
         //}
     }
-    public void write_param_file(ProductManager pm, String product, ParameterSpace memory, ReadWriteMode mode,
-                                       CommunicationPort programmerPort) throws ArkException, InterruptedException {
+    public void write_param_file(ProductManager pm, /*String product,*/ ParameterSpace memory, ReadWriteMode mode,
+                                       CommunicationPort programmerPort, int value) throws Exception {
         //var lib = product + ".library";
 
         //pm.Initialize(lib, memory, programmer: programmer);
 
-        SetValueFromFile(FindParameter("X_EQ_ChannelGain_dB[0]", 0), "30");
+        SetValueFromFile(FindParameter("X_EQ_ChannelGain_dB[7]", memory.value()), value+"");
+//        product.setCurrentMemory(ParameterSpace.kNvmMemory1);
         //await pm.ConnectAsync(programmerPort);
+
+
 
         WriteParametersAsync(programmerPort, memory, mode);
     }
@@ -881,7 +946,7 @@ public class MainActivity extends AppCompatActivity {
     /// Async Write operation
     /// </summary>
     /// <param name="param"></param>
-    public void WriteParametersAsync(CommunicationPort port, ParameterSpace memory, ReadWriteMode mode) throws ArkException, InterruptedException {
+    public void WriteParametersAsync(CommunicationPort port, ParameterSpace memory, ReadWriteMode mode) throws Exception {
 //        if (!_connectionmanager.StillThere(port))
 //        {
 //            throw new RuntimeException("Check device failed");
@@ -915,6 +980,13 @@ public class MainActivity extends AppCompatActivity {
                 throw new RuntimeException();
         }
 
+//        AsyncResult monitor = null;
+//        for (int i = 0; i < steplist.size(); i++)
+//        {
+//            ParameterSpace step = steplist.get(i);
+//            monitor = product.beginWriteParameters(step);
+//        }
+//        WaitUntilFinished(monitor);
         WriteParametersBlocking(steplist);
     }
 
@@ -928,18 +1000,21 @@ public class MainActivity extends AppCompatActivity {
     /// <param name="steplist"></param>
     /// <param name="progress"></param>
     /// <returns></returns>
-    private void WriteParametersBlocking(List<ParameterSpace> steplist) throws ArkException, InterruptedException {
+    private void WriteParametersBlocking(List<ParameterSpace> steplist) throws Exception {
         for (int i = 0; i < steplist.size(); i++)
         {
             ParameterSpace step = steplist.get(i);
-            var monitor = product.beginWriteParameters(step);
+            AsyncResult monitor = product.beginWriteParameters(step);
             bwpstarted = true;
             int lastreportedpr = 0;
+
+            Log.d(TAG, "first");
+//            WaitUntilFinished(monitor);
 
             while (!monitor.isIsFinished())
             {
                 // wait
-                wait(50);
+//                Thread.sleep(500);
                 int maxsteps = monitor.getProgressMaximum();
                 int pr = monitor.getProgressValue();
                 if (maxsteps > 0)
@@ -998,7 +1073,8 @@ public class MainActivity extends AppCompatActivity {
         final int DEVICE_NAME = 0;
         final int OBJTWO = 1;
 
-        Runnable runnable = new Runnable() {
+//        Runnable runnable = new Runnable() {
+        Thread thread = new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -1082,9 +1158,10 @@ public class MainActivity extends AppCompatActivity {
                     Log.e(TAG, Objects.requireNonNull(e.getMessage()));
                 }
             }
-        };
+        });
 
-        AsyncTask.execute(runnable);
+//        AsyncTask.execute(runnable);
+        thread.start();
     }
 
 
@@ -1118,7 +1195,7 @@ public class MainActivity extends AppCompatActivity {
                 case R.id.devicesScreen:
 
                     Fragment devices = new DevicesFragment();
-
+//                    Fragment devices = new BluetoothSettingsFragment();
 
 
                     replaceFragment(devices);
