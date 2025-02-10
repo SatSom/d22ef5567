@@ -1,33 +1,23 @@
 package com.pec.cubes;
 
 import static android.Manifest.permission.BLUETOOTH;
-import static android.Manifest.permission.BLUETOOTH_ADMIN;
 import static android.Manifest.permission.BLUETOOTH_SCAN;
 
-import static java.security.AccessController.getContext;
-
 import android.annotation.SuppressLint;
-import android.app.ActionBar;
 import android.bluetooth.BluetoothDevice;
+import android.content.ComponentName;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
 import androidx.annotation.RequiresPermission;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.*;
-import androidx.viewpager2.widget.ViewPager2;
 
-import com.bumptech.glide.Glide;
-import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.navigation.NavigationBarView;
-import com.google.android.material.textview.MaterialTextView;
 
 import android.Manifest;
 import android.content.Context;
@@ -39,36 +29,29 @@ import com.ark.AsyncResult;
 import com.ark.CommunicationAdaptor;
 import com.ark.CommunicationPort;
 import com.ark.ConnectedDeviceList;
-import com.ark.DeviceInfo;
 import com.ark.Event;
 import com.ark.EventHandler;
 import com.ark.EventType;
 import com.ark.Library;
-import com.ark.LiveDisplay;
-import com.ark.LiveDisplayList;
-import com.ark.LiveDisplayType;
-import com.ark.Manufacturing;
 import com.ark.Parameter;
 import com.ark.ParameterList;
 import com.ark.ParameterMemory;
 import com.ark.ParameterMemoryList;
 import com.ark.ParameterSpace;
-import com.ark.ParameterType;
 import com.ark.Product;
 import com.ark.ProductDefinition;
 import com.ark.ProductDefinitionList;
 import com.ark.ProductManager;
-import com.ark.TransducerPort;
 import com.ark.WirelessCommunicationAdaptorStateType;
 import com.ark.WirelessProgrammerType;
-import com.google.common.base.Strings;
 import com.onsemi.androidble.BleUtil;
 import com.pec.cubes.HA.Configuration;
-import com.pec.cubes.Utils.AdapterViewPager;
 import com.pec.cubes.Utils.BLESync;
+import com.pec.cubes.Utils.Events.ScanEvent;
+import com.pec.cubes.Utils.EventsHadlers.EventBus;
+import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
 import com.pec.cubes.Utils.SDKSUtils;
 import com.pec.cubes.databinding.ActivityMainBinding;
-import com.pec.cubes.devices.BluetoothSettingsFragment;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -76,34 +59,26 @@ import org.json.JSONObject;
 
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
-import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 
 
-import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.view.KeyEvent;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
-import android.view.WindowManager;
 import android.widget.Toast;
-
-import pub.devrel.easypermissions.EasyPermissions;
 
 
 public class MainActivity extends AppCompatActivity {
 
     public static final int BLE_ENABLE_CODE = 2;
+    private static final int REQUEST_BLUETOOTH_SCAN = 1;
     private static final String TAG = "SDKSAMPLE";//MainActivity.class.getSimpleName();
     ActivityMainBinding binding;
 //    MaterialTextView connectionTxet;
@@ -140,7 +115,7 @@ public class MainActivity extends AppCompatActivity {
         CANCELLED
     };
 
-    public static final String[] BLUETOOTH_PERMISSIONS_S = {Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT};
+    public static final String[] BLUETOOTH_PERMISSIONS_S = {BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT};
 
     private Semaphore connected = new Semaphore(0);
     private Semaphore disconnected = new Semaphore(0);
@@ -158,6 +133,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int INITIAL_REQUEST = 1337;
     private static final int LOCATION_REQUEST = INITIAL_REQUEST + 3;
 
+    @RequiresApi(api = Build.VERSION_CODES.S)
     @RequiresPermission
             (value = "android.permission.BLUETOOTH_CONNECT")
 
@@ -285,7 +261,7 @@ public class MainActivity extends AppCompatActivity {
 //            }
 //        }
 
-        requestPermissions();
+
 //        checkPermission(BLUETOOTH_ADMIN, Integer.parseInt(BLUETOOTH_SCAN));
 //        bluetoothadd();
         initialActionNvaigationBar();
@@ -296,6 +272,47 @@ public class MainActivity extends AppCompatActivity {
 //            }
 //        }
 
+        BluetoothAdapter mBluetoothAdapter;
+        mBluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+
+        if (ActivityCompat.checkSelfPermission(this, BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
+            // TODO: Consider calling
+            //    ActivityCompat#requestPermissions
+            // here to request the missing permissions, and then overriding
+            //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
+            //                                          int[] grantResults)
+
+            Log.d(TAG, "0 not return");
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.BLUETOOTH_SCAN}, REQUEST_BLUETOOTH_SCAN);
+            // to handle the case where the user grants the permission. See the documentation
+            // for ActivityCompat#requestPermissions for more details.
+            Log.d(TAG, "not return");
+            return;
+        }
+//        mBluetoothAdapter.startDiscovery();
+//        var pairedDevices = mBluetoothAdapter.getBondedDevices();
+        /*if (pairedDevices.size() > 0) {
+
+            for (var device: pairedDevices) {
+
+                var deviceName = device.getName();
+                var macAddress = device.getAddress();
+                var aliasing = device.getAlias();
+
+                Log.i(
+                        TAG+" pairedDevices ",
+                        "paired device: deviceName " + deviceName +" ," +macAddress + ","  + aliasing
+
+                );
+            }
+
+        }*/
+
+//        IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
+//        registerReceiver(mReceiver, filter);
+
+
+
 
         /*try {
 //            TearDown();
@@ -304,9 +321,15 @@ public class MainActivity extends AppCompatActivity {
                 public void run(){
                     try {
                         Setup();
-                        ConnectAndReconnect();
+//                        ConnectAndReconnect();
+
+                        Log.i(TAG, "Enter Event");
+
+//                        EventBus.registerReceiver(scanEventEventReceiver, ScanEvent.class.getSimpleName());
+//                        startScanning();
                     } catch (Exception e) {
-                        throw new RuntimeException(e);
+                        Log.e(TAG, e.toString());
+//                        throw new RuntimeException(e);
                     }
 
                 }
@@ -315,8 +338,8 @@ public class MainActivity extends AppCompatActivity {
 
 //            ConnectAndReconnect();
         } catch (Exception e) {
-            Log.d(TAG, "have error");
-            throw new RuntimeException(e);
+            Log.d(TAG, "you have error as " + e.toString());
+//            throw new RuntimeException(e);
         }*/
 
         MaterialButton tryBtn = findViewById(R.id.tryBtn);
@@ -334,14 +357,14 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-//        IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
-//        registerReceiver(receiver, filter);
+//        IntentFilter filter1 = new IntentFilter(BluetoothDevice.ACTION_FOUND);
+//        registerReceiver(receiver, filter1);
 
         tryBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 try {
-                    ConnectAndReconnect();
+//                    ConnectAndReconnect();
                     //ScanConnectReadDisconnectScanTest();
 //                    DisconnectWhileConnecting();
 //                    myCjeck();
@@ -356,7 +379,25 @@ public class MainActivity extends AppCompatActivity {
         });
 
 
+        binding.bottomNavigationView.setSelectedItemId(R.id.devicesScreen);
     }
+
+    @Override
+    protected void onDestroy() {
+        unregisterReceiver(mReceiver);
+        super.onDestroy();
+    }
+
+    private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
+        public void onReceive(Context context, Intent intent) {
+            String action = intent.getAction();
+            if (BluetoothDevice.ACTION_FOUND.equals(action)) {
+                BluetoothDevice device = intent
+                        .getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+                Log.i(TAG+" BT", device.getName() + "\n" + device.getAddress());
+            }
+        }
+    };
 
     public void createService(int flag) {
         Intent intent = new Intent(this, BLESync.class);
@@ -398,6 +439,8 @@ public class MainActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
 
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        Log.d(TAG, "requestCode: " + requestCode);
+
         switch (requestCode) {
             case LOCATION_REQUEST:
                 if (canAccessLocation()) {
@@ -500,12 +543,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    protected void onDestroy() {
-        super.onDestroy();
-        // Don't forget to unregister the ACTION_FOUND receiver.
-        unregisterReceiver(receiver);
-    }
-
     void myCjeck() throws Exception {
         deviceName = pairedDeviceName;
         ConnectedDeviceList deviceList =  productManager.wirelessGetConnectedDevices();
@@ -594,6 +631,11 @@ public class MainActivity extends AppCompatActivity {
 
         // Get Bluetooth Adapter so we can turn Bluetooth off and on in tests
         bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+
+        commAdaptor = productManager.createWirelessCommunicationInterface(deviceAddress);
+        commAdaptor.setVerifyNvmWrites(false);
+        commAdaptor.setEventHandler((eventHandler));
+        commAdaptor.connect();
     }
 
     public void ScanForDevice() throws Exception {
@@ -704,6 +746,92 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
+    private static final int DEVICE_NAME = 0;
+    private static final int DEVICE_MAC = 1;
+    private static final int DEVICE_RSSI = 2;
+    private static final int MANUFACTURING_DATA = 3;
+
+    private AsyncResult asyncResult;
+    private EventReceiver<ScanEvent> scanEventEventReceiver = new EventReceiver<ScanEvent>() {
+        @Override
+        public void onEvent(String name, ScanEvent data) throws JSONException {
+
+            try {
+                JSONObject jsonObject = new JSONObject(data.data);
+                JSONArray scanEvent = jsonObject.getJSONArray(getString(R.string.event_json_obj));
+                JSONObject manufacturingData = scanEvent.getJSONObject(MANUFACTURING_DATA);
+
+                String manuData = manufacturingData.getString(getString(R.string.device_manu_data_json));
+
+                Log.d(TAG, "0scanEvent: " + scanEvent + ", manufacturingData: " + manuData );
+                parseJsonData(data);
+                /*try {
+//                    HearingAidModel.Side advertisingSide = (manuData.substring(4, 6).equals(getString(R.string.left_advertising_data))) ? HearingAidModel.Side.Left : HearingAidModel.Side.Right;
+                    if (advertisingSide == side) {
+                        BLEDeviceWrapper deviceWrapper = parseJsonData(data);
+
+                        if (!isDuplicate(deviceWrapper)) {
+                            bleDeviceList.add(deviceWrapper);
+                            bleAdaptor.notifyDataSetChanged();
+                        }
+                    }
+                } catch (StringIndexOutOfBoundsException e) {
+                    Log.e(TAG, e.getMessage());
+                }*/
+
+            } catch (JSONException e) {
+                Log.e(TAG, e.getMessage());
+            }
+        }
+    };
+
+    private void parseJsonData(ScanEvent data) throws JSONException {
+        JSONObject jsonObject = new JSONObject(data.data);
+        JSONArray scanEvent = jsonObject.getJSONArray(getString(R.string.event_json_obj));
+        JSONObject deviceName = scanEvent.getJSONObject(DEVICE_NAME);
+        JSONObject deviceMAC = scanEvent.getJSONObject(DEVICE_MAC);
+        JSONObject deviceRSSI = scanEvent.getJSONObject(DEVICE_RSSI);
+        JSONObject manufacturingData = scanEvent.getJSONObject(MANUFACTURING_DATA);
+
+        Log.d(TAG, "0deviceName: " + deviceName + ", deviceMAC: " + deviceMAC + ", deviceRSSI: " + deviceRSSI + ", manufacturingData: " + manufacturingData);
+        Log.d(TAG, "1deviceName: " + deviceName.getString(getString(R.string.device_name_json)) + ", deviceMAC: " + deviceMAC.getString(getString(R.string.device_id_json))
+                + ", deviceRSSI: " + deviceRSSI.getInt(getString(R.string.device_rssi_json)) + ", manufacturingData: " + manufacturingData.getString(getString(R.string.device_manu_data_json)));
+//        return new BLEDeviceWrapper(deviceMAC.getString(getString(R.string.device_id_json)), deviceName.getString(getString(R.string.device_name_json)), deviceRSSI.getInt(getString(R.string.device_rssi_json)), manufacturingData.getString(getString(R.string.device_manu_data_json)), side);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+
+//        Thread t = new Thread(){
+//            public void run(){
+//                try {
+//                    EventBus.registerReceiver(scanEventEventReceiver, ScanEvent.class.getSimpleName());
+//                    startScanning();
+//                } catch (Exception e ) {
+//                    Log.e(TAG, "kherror " + e.getMessage());
+//                }
+//
+//            }
+//        };
+//        t.start();
+
+    }
+
+    private void startScanning() {
+        try {
+            Log.e(TAG, "ooooooi");
+//            asyncResult = Configuration.getProductManager().beginScanForWirelessDevices(WirelessProgrammerType.kPlatformDefault, "", Configuration.instance().communicationPort, "", false);
+            productManager.beginScanForWirelessDevices(WirelessProgrammerType.kPlatformDefault, "", CommunicationPort.kLeft, "", false);
+            Log.e(TAG, "iiioooooooooo");
+        } catch (ArkException e) {
+            Log.e(TAG, "1- kherrror + " + e.getMessage());
+        } catch (Exception e) {
+            Log.e(TAG, "2 - kherrror + " + e.getMessage());
+        }
+    }
+
+
     public void ConnectAndReconnect() throws Exception {
 
 //        ScanForDevice();
@@ -715,6 +843,7 @@ public class MainActivity extends AppCompatActivity {
 //        product.setCurrentMemory(ParameterSpace.kNvmMemory2);
 
         commAdaptor.connect();
+
         if (!connected.tryAcquire(40L, TimeUnit.SECONDS)) {
             Log.e(TAG, "ConnectAndReconnect Connect "+0+" Failed: " + Thread.currentThread().getId());
             failed = true;
@@ -1165,7 +1294,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
-    private void requestPermissions() {
+    private void requestPermissions(String bluetoothScan, int requestCode) {
         if (ContextCompat.checkSelfPermission(getApplicationContext(),
                 Manifest.permission.ACCESS_COARSE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -1184,7 +1313,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void initialActionNvaigationBar() {
         replaceFragment(new DevicesFragment());
-        replaceFragment(new HomeFragment());
+//        replaceFragment(new MenuFragment());
 
         binding.bottomNavigationView.setOnItemSelectedListener(item -> {
 
@@ -1195,8 +1324,6 @@ public class MainActivity extends AppCompatActivity {
                 case R.id.devicesScreen:
 
                     Fragment devices = new DevicesFragment();
-//                    Fragment devices = new BluetoothSettingsFragment();
-
 
                     replaceFragment(devices);
 

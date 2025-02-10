@@ -22,7 +22,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:id="@+id/textHolder"
-        android:text="Open and close the battery drawer"
+        android:layout_marginTop="@dimen/_60sdp"
+        android:text="Open and close the battery drawer."
         android:layout_gravity="center_horizontal"
         android:textColor="@color/white"
         android:textSize="@dimen/_17sdp"/>

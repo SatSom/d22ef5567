@@ -31,6 +31,7 @@
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tab_layout"
         android:layout_width="match_parent"
+        android:layout_marginHorizontal="@dimen/_115sdp"
         app:tabBackground="@drawable/tab_selector"
         app:tabGravity="center"
         app:tabIndicatorHeight="0dp"
@@ -78,6 +79,42 @@
         app:iconGravity="textStart"
         android:backgroundTint="@color/backgroundColor"
         app:iconPadding="0dp" />
+
+
+    <com.airbnb.lottie.LottieAnimationView
+        android:id="@+id/lottieBluetooth"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:lottie_autoPlay="true"
+        app:lottie_loop="true"
+        app:lottie_rawRes="@raw/lottie1"/>
+
+    <TextView
+        android:id="@+id/titleBluetoothTextView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toBottomOf="@id/lottieBluetooth"
+        android:layout_marginTop="@dimen/_25sdp"
+        app:layout_constraintStart_toStartOf="parent"
+        android:layout_marginStart="@dimen/_15sdp"
+        android:text="Turn On Bluetooth"
+        android:textSize="@dimen/_13sdp"
+        android:textColor="@color/white"
+        android:textStyle="bold"/>
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:id="@+id/bluetoothDescriptionTextView"
+        app:layout_constraintStart_toStartOf="@id/titleBluetoothTextView"
+        app:layout_constraintTop_toBottomOf="@id/titleBluetoothTextView"
+        android:layout_marginTop="@dimen/_11sdp"
+        android:lines="2"
+        android:text="Go to the Bluetooth settings in your device \nto search for hearing aids."
+        android:textSize="@dimen/_13sdp"
+        android:textColor="@color/white"/>
 
 
 

@@ -1,18 +1,418 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+
     android:background="@color/backgroundColor"
+    android:id="@+id/fragmentMenu"
     tools:context=".MenuFragment">
 
-    <!-- TODO: Update blank fragment layout -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:textColor="@color/white"
-        android:textSize="26dp"
-        android:text="Menu Fragment" />
 
-</FrameLayout>
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingVertical="@dimen/_25sdp"
+    android:paddingHorizontal="@dimen/_10sdp"
+    android:divider="@drawable/shape_divider"
+    android:showDividers="middle">
+
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_45sdp"
+        app:cardBackgroundColor="@color/grey1"
+        app:strokeColor="@color/grey1"
+        app:cardCornerRadius="@dimen/_5sdp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/_10sdp">
+            <ImageView
+                android:layout_width="@dimen/_20sdp"
+                android:layout_height="match_parent"
+                android:layout_gravity="center_vertical"
+                android:src="@drawable/airplane"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:text="   Airplane Mode"
+                android:gravity="center_vertical"
+                android:textSize="@dimen/_15sdp"
+                android:textColor="@color/white"/>
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"/>
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/airplane_switchButton"
+                android:layout_height="wrap_content"
+                android:layout_width="wrap_content"
+                android:layout_gravity="center_vertical"
+                app:track="@drawable/track_menu"
+                android:thumb="@drawable/thumb_menu"/>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/mainCardView"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_210sdp"
+        app:cardBackgroundColor="@color/grey1"
+        app:strokeColor="@color/grey1"
+        android:clipToOutline="true"
+        android:animateLayoutChanges="true"
+        app:cardCornerRadius="@dimen/_5sdp">
+        
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingHorizontal="@dimen/_10sdp"
+            android:divider="@color/grey_font"
+            android:showDividers="middle"
+            android:orientation="vertical">
+            <!--                                                                       000000000-->
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_46sdp"
+                android:orientation="horizontal"
+                >
+                <ImageView
+                    android:layout_width="@dimen/_20sdp"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="center_vertical"
+                    android:src="@drawable/gossip"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:text="   Tinnitus"
+                    android:gravity="center_vertical"
+                    android:textSize="@dimen/_15sdp"
+                    android:layout_gravity="center_vertical"
+                    android:textColor="@color/white"/>
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"/>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/tinnitusBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:text="Dynamic "
+                    android:textSize="@dimen/_15sdp"
+                    android:padding="0dp"
+                    android:layout_gravity="center_vertical"
+                    android:gravity="center_vertical"
+                    android:textAllCaps="false"
+                    android:textColor="@color/sliderColor"
+                    app:icon="@drawable/round_arrow_forward_ios_24"
+                    app:iconTint="@color/sliderColor"
+                    app:iconPadding="0dp"
+                    app:iconSize="@dimen/_20sdp"
+                    android:stateListAnimator="@null"
+                    android:backgroundTint="@color/grey1"
+                    app:iconGravity="end"/>
+            </LinearLayout>
+            <!--                                                                               1-->
+
+
+
+****************************************************************************************************
+
+
+            <LinearLayout
+                android:id="@+id/tinnitusLinearlayout"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:paddingVertical="@dimen/_13sdp"
+                android:paddingHorizontal="@dimen/_8sdp"
+                android:showDividers="middle"
+                android:animateLayoutChanges="true"
+                android:divider="@drawable/shape_divider_column"
+                android:orientation="horizontal">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/disabledCardView"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="match_parent"
+                    app:cardCornerRadius="@dimen/_10sdp"
+                    app:strokeColor="@color/white"
+                    app:strokeWidth="2dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:checkable="true"
+                    android:backgroundTint="@color/grey1">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:paddingVertical="@dimen/_8sdp"
+                        android:paddingHorizontal="@dimen/_11sdp"
+                        android:orientation="vertical">
+
+                        <ImageView
+                            android:id="@+id/disabledImage"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:src="@drawable/disabled"
+                            app:tint="#9DA6C0" />
+
+                        <TextView
+                            android:id="@+id/disabledTextView"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:autoSizeTextType="uniform"
+                            android:text="Disabled"
+                            android:lines="1"
+                            android:gravity="center"
+                            android:textColor="@color/white"/>
+
+                        <ImageView
+                            android:id="@+id/disabledRB"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="0.5"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/checked_radiobutton"
+                            />
+
+                    </LinearLayout>
+
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/staticCardView"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="match_parent"
+                    app:cardCornerRadius="@dimen/_10sdp"
+                    app:strokeColor="@color/white"
+                    app:strokeWidth="2dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:checkable="true"
+                    android:backgroundTint="@color/grey1">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:paddingVertical="@dimen/_8sdp"
+                        android:paddingHorizontal="@dimen/_11sdp"
+                        android:orientation="vertical">
+
+                        <ImageView
+                            android:id="@+id/staticImage"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:paddingHorizontal="@dimen/_7sdp"
+                            android:src="@drawable/resource_static"
+                            app:tint="#9DA6C0" />
+
+                        <TextView
+                            android:id="@+id/staticTextView"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:autoSizeTextType="uniform"
+                            android:text="   Static   "
+                            android:lines="1"
+                            android:gravity="center"
+                            android:textColor="@color/white"/>
+
+                        <ImageView
+                            android:id="@+id/staticRB"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="0.5"
+                            android:src="@drawable/circle_outline" />
+
+                    </LinearLayout>
+
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/dynamicCardView"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="match_parent"
+                    app:cardCornerRadius="@dimen/_10sdp"
+                    app:strokeColor="@color/white"
+                    app:strokeWidth="2dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:checkable="true"
+                    android:backgroundTint="@color/grey1">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:paddingVertical="@dimen/_8sdp"
+                        android:paddingHorizontal="@dimen/_11sdp"
+                        android:orientation="vertical">
+
+                        <ImageView
+                            android:id="@+id/dynamicImage"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:src="@drawable/wave_sound"
+                            app:tint="#9DA6C0" />
+
+                        <TextView
+                            android:id="@+id/dynamicTextView"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:autoSizeTextType="uniform"
+                            android:text="Dynamic"
+                            android:lines="1"
+                            android:gravity="center"
+                            android:textColor="@color/white"/>
+
+                        <ImageView
+                            android:id="@+id/dynamicRB"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="0.5"
+                            android:src="@drawable/circle_outline" />
+
+                    </LinearLayout>
+
+
+                </com.google.android.material.card.MaterialCardView>
+
+
+
+            </LinearLayout>
+
+
+            ****************************************************************************************
+            <!--                                                                               2-->
+            <!--                                                                               2-->
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_46sdp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/volume_textview"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:text="Volume   "
+                    android:gravity="center_vertical"
+                    android:textSize="@dimen/_15sdp"
+                    android:textColor="@color/white"/>
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/volume_sliderTinnitus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    app:thumbRadius="@dimen/_30sdp"
+                    app:thumbColor="@color/blue2"
+                    app:thumbHeight="@dimen/_20sdp"
+                    app:thumbWidth="@dimen/_20sdp"
+                    app:trackHeight="@dimen/_3sdp"
+                    android:layout_gravity="center_vertical"
+                    app:trackColorActive="@color/blue2"
+                    android:valueFrom="2"
+                    android:valueTo="10"
+                    android:value="5"
+                    app:trackColorInactive="@color/sliderColor"
+                    android:stepSize="1"
+                    android:scrollIndicators="none"
+                    android:padding="0dp"
+                    app:tickVisible="false"/>
+            </LinearLayout>
+
+
+
+
+
+
+
+        </LinearLayout>
+
+
+    </com.google.android.material.card.MaterialCardView>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_45sdp"
+        app:cardBackgroundColor="@color/grey1"
+        app:strokeColor="@color/grey1"
+        app:cardCornerRadius="@dimen/_5sdp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/_10sdp">
+            <ImageView
+                android:layout_width="@dimen/_20sdp"
+                android:layout_height="match_parent"
+                android:layout_gravity="center_vertical"
+                android:src="@drawable/info_button"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:text="   About"
+                android:gravity="center_vertical"
+                android:textSize="@dimen/_15sdp"
+                android:textColor="@color/white"/>
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/aboutBtn"
+                android:layout_width="@dimen/_25sdp"
+                android:layout_height="@dimen/_25sdp"
+                android:padding="0dp"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:layout_margin="0dp"
+                app:iconGravity="end"
+                app:iconPadding="0dp"
+                app:icon="@drawable/round_arrow_forward_ios_24"
+                app:iconTint="@color/sliderColor"
+                app:iconSize="@dimen/_20sdp"
+                android:stateListAnimator="@null"
+                android:backgroundTint="@color/grey1"/>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+
+</LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

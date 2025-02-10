@@ -106,6 +106,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:text="try!"
+            android:visibility="gone"
             android:id="@+id/tryBtn"/>
 
     </FrameLayout>

@@ -1,7 +1,10 @@
 package com.pec.cubes;
 
+import static androidx.core.content.ContextCompat.registerReceiver;
 import static com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade;
 
+import android.bluetooth.BluetoothAdapter;
+import android.content.IntentFilter;
 import android.graphics.PointF;
 import android.os.Bundle;
 
@@ -9,7 +12,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.*;
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.util.Log;
+import android.bluetooth.BluetoothAdapter;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,6 +29,7 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.request.transition.DrawableCrossFadeFactory;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.imageview.ShapeableImageView;
+import com.pec.cubes.Utils.Events.BluetoothStateReceiver;
 import com.pec.cubes.devices.BluetoothSettingsFragment;
 
 /**
@@ -28,6 +38,8 @@ import com.pec.cubes.devices.BluetoothSettingsFragment;
  * create an instance of this fragment.
  */
 public class DevicesFragment extends Fragment {
+
+
 
     // TODO: Rename parameter arguments, choose names that match
     // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
@@ -106,22 +118,16 @@ public class DevicesFragment extends Fragment {
             public void onClick(View v) {
                 FragmentTransaction transaction =getChildFragmentManager().beginTransaction();
                 transaction.setCustomAnimations(R.anim.enter_from_right, R.anim.exit_to_left, R.anim.enter_from_left, R.anim.exit_to_right);
-                transaction.replace(R.id.fragment, new BluetoothSettingsFragment(), "Bluetooth Setting");
+                transaction.replace(R.id.fragmentPair, new BluetoothSettingsFragment(), "Bluetooth Setting");
                 transaction.addToBackStack("Bluetooth Setting");
                 transaction.commit();
-                /*
-                        getChildFragmentManager()
-                        .beginTransaction()
-                        .setCustomAnimations(R.anim.enter_from_right, R.anim.exit_to_left, R.anim.enter_from_left, R.anim.exit_to_right);
-                        .replace(R.id.fragment, new BluetoothSettingsFragment(), "Bluetooth Setting")
-                        .addToBackStack("Bluetooth Setting")
-                        .commit();
-                        */
             }
         });
 //        ImageLoader imageLoader = ImageLoader.getInstance(); // Get singleton instance
 //        imageLoader.displayImage("drawable://hearing_aid.png" , imageView);
 
+        /*
+        //! load image
         DrawableCrossFadeFactory factory =
                 new DrawableCrossFadeFactory.Builder().setCrossFadeEnabled(true).build();
 
@@ -132,6 +138,7 @@ public class DevicesFragment extends Fragment {
                 .skipMemoryCache( false )
                 .placeholder(R.color.backgroundColor)
                 .into(imageView);
+        */
 
 
 
@@ -155,12 +162,6 @@ public class DevicesFragment extends Fragment {
 
         return rootView;
     }
-
-
-
-
-
-
 
     private void setDimensions(Space view, int width, int height){
         android.view.ViewGroup.LayoutParams params = view.getLayoutParams();

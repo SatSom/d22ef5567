@@ -1,6 +1,13 @@
 package com.pec.cubes.devices;
 
+import static android.view.View.GONE;
+import static android.view.View.VISIBLE;
+
+import android.animation.ObjectAnimator;
+import android.bluetooth.BluetoothAdapter;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
@@ -9,73 +16,48 @@ import androidx.fragment.app.Fragment;
 import androidx.viewpager.widget.ViewPager;
 import androidx.viewpager2.widget.ViewPager2;
 
+import android.transition.Visibility;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Adapter;
+import android.widget.TextView;
+import android.widget.Toast;
 
+import com.airbnb.lottie.LottieAnimationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.pec.cubes.R;
+import com.pec.cubes.Utils.Events.BluetoothStateReceiver;
 import com.pec.cubes.databinding.FragmentBluetoothSettingsBinding;
 
-/**
- * A simple {@link Fragment} subclass.
- * Use the {@link BluetoothSettingsFragment#newInstance} factory method to
- * create an instance of this fragment.
- */
-public class BluetoothSettingsFragment extends Fragment {
 
-    FragmentBluetoothSettingsBinding binding;
-    // TODO: Rename parameter arguments, choose names that match
-    // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
-    private static final String ARG_PARAM1 = "param1";
-    private static final String ARG_PARAM2 = "param2";
+public class BluetoothSettingsFragment extends Fragment implements BluetoothStateReceiver.BluetoothStateListener {
 
-    // TODO: Rename and change types of parameters
-    private String mParam1;
-    private String mParam2;
+    private BluetoothStateReceiver bluetoothStateReceiver;
 
-    public BluetoothSettingsFragment() {
-        // Required empty public constructor
-    }
+    TabLayout tabLayout;
+    ViewPager2 viewPager;
+    TextView titleBluetooth, bluetoothDescription;
+    LottieAnimationView bluetoothLottie;
+    MaterialButton bluetoothSettings;
 
-    /**
-     * Use this factory method to create a new instance of
-     * this fragment using the provided parameters.
-     *
-     * @param param1 Parameter 1.
-     * @param param2 Parameter 2.
-     * @return A new instance of fragment BluetoothSettingsFragment.
-     */
-    // TODO: Rename and change types and number of parameters
-    public static BluetoothSettingsFragment newInstance(String param1, String param2) {
-        BluetoothSettingsFragment fragment = new BluetoothSettingsFragment();
-        Bundle args = new Bundle();
-        args.putString(ARG_PARAM1, param1);
-        args.putString(ARG_PARAM2, param2);
-        fragment.setArguments(args);
-        return fragment;
-    }
-
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        if (getArguments() != null) {
-            mParam1 = getArguments().getString(ARG_PARAM1);
-            mParam2 = getArguments().getString(ARG_PARAM2);
-        }
-    }
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 
-//        binding = FragmentBluetoothSettingsBinding.inflate(inflater, container, false);
         View rootView = inflater.inflate(R.layout.fragment_bluetooth_settings, container, false);
 
-        TabLayout tabLayout = rootView.findViewById(R.id.tab_layout);
-        ViewPager2 viewPager = rootView.findViewById(R.id.viewpager);
+        bluetoothStateReceiver = new BluetoothStateReceiver(this);
+        IntentFilter filter = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
+        getContext().registerReceiver(bluetoothStateReceiver, filter);
+
+        tabLayout = rootView.findViewById(R.id.tab_layout);
+        viewPager = rootView.findViewById(R.id.viewpager);
+        titleBluetooth = rootView.findViewById(R.id.titleBluetoothTextView);
+        bluetoothDescription = rootView.findViewById(R.id.bluetoothDescriptionTextView);
+        bluetoothLottie = rootView.findViewById(R.id.lottieBluetooth);
 
         viewPager.setAdapter(new ViewPager_bluetoothSettingAdaptor(getActivity()));
 
@@ -87,34 +69,116 @@ public class BluetoothSettingsFragment extends Fragment {
             }
         });
 
+        bluetoothSettings = rootView.findViewById(R.id.settingsBtn);
+        bluetoothSettings.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent intentOpenBluetoothSettings = new Intent();
+                intentOpenBluetoothSettings.setAction(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS);
+                startActivity(intentOpenBluetoothSettings);
+            }
+        });
+
         new TabLayoutMediator(tabLayout, viewPager,
                 (tab, position) -> tab.setText("Item " + (position + 1))
         ).attach();
 
+        //-----------------------------------------------------------------------------
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         return rootView;
     }
 
-//    @Override
-//    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-//        super.onViewCreated(view, savedInstanceState);
-//
-//        binding.backBtn.setOnClickListener(new View.OnClickListener() {
-//            @Override
-//            public void onClick(View v) {
-//                mListener.goBackToDevicesFragment();
-//            }
-//        });
-//    }
 
-//    BluetoothSettingListener mListener;
-//
-//    @Override
-//    public void onAttach(@NonNull Context context) {
-//        super.onAttach(context);
-//        mListener = (BluetoothSettingListener) context;
-//    }
-//
-//    public interface BluetoothSettingListener {
-//        void goBackToDevicesFragment();
-//    }
+    @Override
+    public void onStart() {
+        super.onStart();
+
+        BluetoothAdapter mBluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+        if (mBluetoothAdapter == null) {
+            Toast.makeText(getContext(), "Device does not support Bluetooth", Toast.LENGTH_SHORT).show();
+        } else if (!mBluetoothAdapter.isEnabled()) {
+
+//            if (viewPager.getVisibility() == GONE) return;
+
+            viewPager.setVisibility(GONE);
+            tabLayout.setVisibility(GONE);
+            changeButtonTextSmoothly(bluetoothSettings, "Bluetooth Settings");
+            titleBluetooth.setVisibility(VISIBLE);
+            bluetoothDescription.setVisibility(VISIBLE);
+            bluetoothLottie.setVisibility(VISIBLE);
+        } else {
+
+//            if (titleBluetooth.getVisibility() == GONE) return;
+
+            viewPager.setVisibility(VISIBLE);
+            tabLayout.setVisibility(VISIBLE);
+            changeButtonTextSmoothly(bluetoothSettings, "Go to Settings");
+            titleBluetooth.setVisibility(GONE);
+            bluetoothDescription.setVisibility(GONE);
+            bluetoothLottie.setVisibility(GONE);
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (bluetoothStateReceiver != null) {
+            getContext().unregisterReceiver(bluetoothStateReceiver);
+            bluetoothStateReceiver = null;
+        }
+        super.onDestroy();
+    }
+
+    private void changeButtonTextSmoothly(MaterialButton button, String newText) {
+        ObjectAnimator fadeOut = ObjectAnimator.ofFloat(button, "alpha", 1f, 0f);
+        fadeOut.setDuration(300); // Duration for fade out
+        fadeOut.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                button.setText(newText); // Set the new text after fade out
+                ObjectAnimator fadeIn = ObjectAnimator.ofFloat(button, "alpha", 0f, 1f);
+                fadeIn.setDuration(300); // Duration for fade in
+                fadeIn.start();
+            }
+        });
+        fadeOut.start();
+    }
+
+    @Override
+    public void onBluetoothStateChange(BluetoothStateReceiver.BluetoothState state) {
+        if (state == BluetoothStateReceiver.BluetoothState.ON)
+        {
+            if (titleBluetooth.getVisibility() == GONE) return;
+
+            viewPager.setVisibility(VISIBLE);
+            tabLayout.setVisibility(VISIBLE);
+            changeButtonTextSmoothly(bluetoothSettings, "Go to Settings");
+            titleBluetooth.setVisibility(GONE);
+            bluetoothDescription.setVisibility(GONE);
+            bluetoothLottie.setVisibility(GONE);
+        }
+        else {
+
+            if (viewPager.getVisibility() == GONE) return;
+
+            viewPager.setVisibility(GONE);
+            tabLayout.setVisibility(GONE);
+            changeButtonTextSmoothly(bluetoothSettings, "Bluetooth Settings");
+            titleBluetooth.setVisibility(VISIBLE);
+            bluetoothDescription.setVisibility(VISIBLE);
+            bluetoothLottie.setVisibility(VISIBLE);
+        }
+    }
 }

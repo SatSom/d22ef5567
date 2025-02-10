@@ -1,8 +1,10 @@
 <resources>
-    <string name="app_name">Cubes</string>
+    <string name="app_name">Cube</string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
 
+    <dimen name="mainCardView90">@dimen/_90sdp</dimen>
+    <dimen name="mainCardView210">@dimen/_210sdp</dimen>
 
     <string name="action_settings">Settings</string>
 

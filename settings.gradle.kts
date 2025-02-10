@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Cubes"
+rootProject.name = "Cube"
 include(":app")
 include(":SD")
 include(":seekarclibrary")
