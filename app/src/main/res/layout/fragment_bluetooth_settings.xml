@@ -61,6 +61,7 @@
         app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Button.10"
         app:backgroundTint="@color/activeColor"
         app:rippleColor="@color/colorPrimary"
+        android:letterSpacing="0"
         />
 
     <com.google.android.material.button.MaterialButton

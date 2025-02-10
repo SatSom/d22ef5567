@@ -120,6 +120,7 @@
         app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Button.10"
         app:backgroundTint="@color/activeColor"
         android:translationZ="-1dp"
+        android:letterSpacing="0"
         />
 
 

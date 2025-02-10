@@ -10,7 +10,6 @@
     </style>
 
 
-
     <style name="AppTheme" parent="Theme.MaterialComponents.DayNight">
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
@@ -28,7 +27,7 @@
     </style>
 
     <style name="ShapeAppearanceOverlay.MyApp.Button.Oval" parent="">
-        <item name="cornerFamily"> rounded</item>
+        <item name="cornerFamily">rounded</item>
         <item name="cornerSize">35%</item>
     </style>
 
@@ -44,4 +43,15 @@
     <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.AppCompat.Light" />
 
     <style name="Theme.Cubes" parent="Base.Theme.Cubes" />
+
+    <style name="AppTheme.Fullscreen" parent="AppTheme">
+        <item name="android:actionBarStyle">@style/Widget.AppTheme.ActionBar.Fullscreen</item>
+        <item name="android:windowActionBarOverlay">true</item>
+        <item name="android:windowBackground">@null</item>
+    </style>
+
+    <style name="ThemeOverlay.Cube.FullscreenContainer" parent="">
+        <item name="fullscreenBackgroundColor">@color/light_blue_600</item>
+        <item name="fullscreenTextColor">@color/light_blue_A200</item>
+    </style>
 </resources>

@@ -95,4 +95,7 @@
     <string name="txt_dev_name">Device name:</string>
     <string name="e7150sl_demo_app">E7150SL Demo App</string>
     <string name="about">About</string>
+    <string name="title_activity_fullscreen">FullscreenActivity</string>
+    <string name="dummy_button">Dummy Button</string>
+    <string name="dummy_content">DUMMY\nCONTENT</string>
 </resources>

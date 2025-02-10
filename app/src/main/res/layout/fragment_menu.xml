@@ -117,6 +117,7 @@
                     app:iconSize="@dimen/_20sdp"
                     android:stateListAnimator="@null"
                     android:backgroundTint="@color/grey1"
+                    android:letterSpacing="0"
                     app:iconGravity="end"/>
             </LinearLayout>
             <!--                                                                               1-->
