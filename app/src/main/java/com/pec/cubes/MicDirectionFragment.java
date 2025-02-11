@@ -61,9 +61,13 @@ public class MicDirectionFragment extends Fragment {
 //            setTranslation(circleBtn2, angle2);
 
         updateCanvas();*/
-        if(open)
-        canvasView.centerY -= 40;
-        else canvasView.centerY += 40;
+//        if(open)
+//        {
+//            Toast.makeText(getContext(), "open", Toast.LENGTH_SHORT);
+//            canvasView.centerY -= 40;
+//        }
+//        else canvasView.centerY += 40;
+
     }
 
     private CanvasView canvasView;

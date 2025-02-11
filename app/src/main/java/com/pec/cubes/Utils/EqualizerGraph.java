@@ -150,6 +150,8 @@ public class EqualizerGraph extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+
+        path.rewind();
         mPaintColumn.setStyle(Paint.Style.STROKE);
         mPaintColumn.setStrokeCap(Paint.Cap.ROUND);
         mPaintColumn.setStrokeWidth(strockWidth*2);
@@ -252,10 +254,44 @@ public class EqualizerGraph extends View {
         public boolean onScroll(@Nullable MotionEvent e1, @NonNull MotionEvent e2, float distanceX, float distanceY) {
             if (target == null) return false;
 
-            if(e2.getY() > boundY.y || e2.getY() < boundY.x)
-                return false;
+            float height = boundY.y - boundY.x - RADIUS;  // ارتفاع قابل حرکت
+            float rawY = e2.getY(); // مقدار لمس شده
+            int value;
 
-            target.offset(-distanceX, -distanceY);
+            // **تنظیم مقدار نهایی با کنترل محدوده**
+            if (rawY > boundY.y) {
+                value = 10;  // حداقل مقدار اکولایزر
+            } else if (rawY < boundY.x) {
+                value = 0;  // حداکثر مقدار اکولایزر
+            } else {
+                value = (int) (10 * (rawY - RADIUS) / height);
+            }
+
+            int yPosition = (int) (value * height / 9 + RADIUS);
+
+            if (target == ctrl1) {
+                ctrl1.set(c1X, yPosition);
+                pointStart2.y = yPosition;
+                if (listenerY != null) {
+                    listenerY.onYChanged(0, -value);
+                }
+            } else if (target == ctrl2) {
+                ctrl2.set(c2X, yPosition);
+                if (listenerY != null) {
+                    listenerY.onYChanged(1, -value);
+                }
+            } else if (target == ctrl3) {
+                ctrl3.set(c3X, yPosition);
+                pointEnd1.y = yPosition;
+                if (listenerY != null) {
+                    listenerY.onYChanged(2, -value);
+                }
+            }
+
+//            if(e2.getY() > boundY.y || e2.getY() < boundY.x)
+//                return false;
+
+            /*target.offset(-distanceX, -distanceY);
             if (target == ctrl1 ||target == ctrl2 || target == ctrl3) {
                 float height = boundY.y - boundY.x  - RADIUS;
 
@@ -295,7 +331,7 @@ public class EqualizerGraph extends View {
                     }
                 }
 
-            }
+            }*/
 
             invalidate();
             return true;
