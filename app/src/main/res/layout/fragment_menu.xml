@@ -48,13 +48,21 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"/>
-            <androidx.appcompat.widget.SwitchCompat
+<!--            <androidx.appcompat.widget.SwitchCompat-->
+<!--                android:id="@+id/airplane_switchButton"-->
+<!--                android:layout_height="wrap_content"-->
+<!--                android:layout_width="wrap_content"-->
+<!--                android:layout_gravity="center_vertical"-->
+<!--                app:track="@drawable/track_menu"-->
+<!--                android:thumb="@drawable/thumb_menu"/>-->
+            <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/airplane_switchButton"
-                android:layout_height="wrap_content"
                 android:layout_width="wrap_content"
-                android:layout_gravity="center_vertical"
-                app:track="@drawable/track_menu"
-                android:thumb="@drawable/thumb_menu"/>
+                android:layout_height="match_parent"
+                style="@style/Widget.App.Switch"
+                app:thumbTint="@color/white"
+                app:trackTint="@color/switch_thumb"
+                android:text=""/>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -96,27 +104,29 @@
                     android:textSize="@dimen/_15sdp"
                     android:layout_gravity="center_vertical"
                     android:textColor="@color/white"/>
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"/>
+
                 <com.google.android.material.button.MaterialButton
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    app:rippleColor="@color/back_ha_list"
+                    android:layout_weight="1"
                     android:id="@+id/tinnitusBtn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_46sdp"
                     android:text="Dynamic "
+                    android:textAlignment="textEnd"
                     android:textSize="@dimen/_15sdp"
                     android:padding="0dp"
                     android:layout_gravity="center_vertical"
                     android:gravity="center_vertical"
                     android:textAllCaps="false"
-                    android:textColor="@color/sliderColor"
+                    android:textColor="@color/button_sn_selector2"
                     app:icon="@drawable/round_arrow_forward_ios_24"
-                    app:iconTint="@color/sliderColor"
+                    app:iconTint="@color/button_sn_selector2"
                     app:iconPadding="0dp"
                     app:iconSize="@dimen/_20sdp"
                     android:stateListAnimator="@null"
-                    android:backgroundTint="@color/grey1"
+                    android:backgroundTint="@android:color/transparent"
+
                     android:letterSpacing="0"
                     app:iconGravity="end"/>
             </LinearLayout>
@@ -227,8 +237,9 @@
                             android:layout_height="0dp"
                             android:layout_weight="1"
                             android:autoSizeTextType="uniform"
-                            android:text="   Static   "
+                            android:text="Static"
                             android:lines="1"
+                            android:layout_marginHorizontal="@dimen/_5sdp"
                             android:gravity="center"
                             android:textColor="@color/white"/>
 
@@ -372,6 +383,23 @@
         app:cardBackgroundColor="@color/grey1"
         app:strokeColor="@color/grey1"
         app:cardCornerRadius="@dimen/_5sdp">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/aboutBtn"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="0dp"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            app:iconGravity="end"
+            app:iconPadding="0dp"
+            android:paddingEnd="@dimen/_5sdp"
+            app:icon="@drawable/round_arrow_forward_ios_24"
+            app:iconTint="@color/sliderColor"
+            app:iconSize="@dimen/_20sdp"
+            android:stateListAnimator="@null"
+            android:backgroundTint="@color/grey1"/>
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -393,24 +421,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"/>
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/aboutBtn"
-                android:layout_width="@dimen/_25sdp"
-                android:layout_height="@dimen/_25sdp"
-                android:padding="0dp"
-                android:insetLeft="0dp"
-                android:insetTop="0dp"
-                android:insetRight="0dp"
-                android:insetBottom="0dp"
-                android:layout_margin="0dp"
-                app:iconGravity="end"
-                app:iconPadding="0dp"
-                app:icon="@drawable/round_arrow_forward_ios_24"
-                app:iconTint="@color/sliderColor"
-                app:iconSize="@dimen/_20sdp"
-                android:stateListAnimator="@null"
-                android:backgroundTint="@color/grey1"/>
+
         </LinearLayout>
+
     </com.google.android.material.card.MaterialCardView>
 
 

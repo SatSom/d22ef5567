@@ -5,9 +5,7 @@ import static android.Manifest.permission.BLUETOOTH_SCAN;
 
 import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothDevice;
-import android.content.ComponentName;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Bundle;
 
 import androidx.annotation.RequiresApi;
@@ -16,8 +14,10 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.*;
-
-import com.google.android.material.button.MaterialButton;
+import androidx.navigation.NavController;
+import androidx.navigation.Navigation;
+import androidx.navigation.fragment.NavHostFragment;
+import androidx.navigation.ui.NavigationUI;
 
 import android.Manifest;
 import android.content.Context;
@@ -44,14 +44,16 @@ import com.ark.ProductDefinitionList;
 import com.ark.ProductManager;
 import com.ark.WirelessCommunicationAdaptorStateType;
 import com.ark.WirelessProgrammerType;
+import com.facebook.shimmer.ShimmerFrameLayout;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.onsemi.androidble.BleUtil;
 import com.pec.cubes.HA.Configuration;
-import com.pec.cubes.Utils.BLESync;
+import com.pec.cubes.HA.DeviceManager;
 import com.pec.cubes.Utils.Events.ScanEvent;
-import com.pec.cubes.Utils.EventsHadlers.EventBus;
 import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
 import com.pec.cubes.Utils.SDKSUtils;
 import com.pec.cubes.databinding.ActivityMainBinding;
+import com.pec.cubes.devices.DevicesFragment;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -61,7 +63,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
+import java.util.Random;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
@@ -70,8 +72,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
 import android.content.Intent;
-import android.content.IntentFilter;
-import android.view.View;
+import android.view.WindowManager;
 import android.widget.Toast;
 
 
@@ -137,250 +138,132 @@ public class MainActivity extends AppCompatActivity {
     @RequiresPermission
             (value = "android.permission.BLUETOOTH_CONNECT")
 
+    private static final int REQUEST_ENABLE_BT = 1;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        binding = ActivityMainBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
+//        binding = ActivityMainBinding.inflate(getLayoutInflater());
+//        setContentView(binding.getRoot());
+        setContentView(R.layout.activity_main);
 
-//        getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+//        window.setFlags(
+//                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+//                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+//        )
+
+        getWindow().addFlags(
+//                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+        );
 
         StrictMode.ThreadPolicy policy = new StrictMode.ThreadPolicy.Builder().permitAll().build();
         StrictMode.setThreadPolicy(policy);
-//        StrictMode.setThreadPolicy(
-//                new StrictMode.ThreadPolicy.Builder()
-//                        .detectAll()
-//                        .build()
-//        );
-//        StrictMode.setVmPolicy(
-//                new StrictMode.VmPolicy.Builder()
-//                        .detectAll()
-//                        .build()
-//        );
-/*
-        if (savedInstanceState == null && !getIntent().getAction().equals(Intent.ACTION_APPLICATION_PREFERENCES) && !getIntent().getAction().equals(Intent.ACTION_SHUTDOWN)) {
-            try {
-                Configuration.instance().initialiseConfiguration(this);
-            } catch (ArkException e) {
-                Log.i(TAG, Objects.requireNonNull(e.getMessage()));
+
+        ShimmerFrameLayout shimmerTitle = findViewById(R.id.shimmerImageTitle);
+        shimmerTitle.stopShimmer();
+        shimmerTitle.hideShimmer();
+//        NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
+//                .findFragmentById(R.id.nav_graph_devices);
+//        NavController navController = navHostFragment.getNavController();
+
+//        initialActionNvaigationBar();
+//        binding.bottomNavigationView.setSelectedItemId(R.id.devicesScreen);
+
+//        NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment);
+//        BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
+//        NavigationUI.setupWithNavController(bottomNavigationView, navController);
+
+        NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
+                .findFragmentById(R.id.nav_host_fragment);
+        NavController navController = navHostFragment.getNavController();
+        BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
+        NavigationUI.setupWithNavController(bottomNavigationView, navController);
+
+        /*
+        boolean aa = false;
+        if (savedInstanceState == null) { // فقط بار اول بررسی کند
+            if (aa) {
+                navController.navigate(R.id.homeFragment);
+                bottomNavigationView.setSelectedItemId(R.id.homeFragment);
+            } else {
+                navController.navigate(R.id.supportFragment);
+                bottomNavigationView.setSelectedItemId(R.id.supportFragment);
             }
         }
+        */
 
-        if (!Configuration.instance().isSavedPreferenceConfigEmpty() && !Objects.equals(getIntent().getAction(), Intent.ACTION_APPLICATION_PREFERENCES))
-            Configuration.instance().load(this);
-*/
-        checkScanningPermissions();
+        /*
+        bottomNavigationView.setOnItemSelectedListener(item -> {
+            boolean condition = false; // بررسی شرط
 
-        /*if (getFragmentManager().getBackStackEntryCount() == 0) {
-
-//            // Add the COBLE as the first view
-//            if (Configuration.instance().isConfigEmpty()) {
-//                fragment = new ConnectFragment();
-//                fragmentTag = getString(R.string.connect);
-//                navigationView.setCheckedItem(R.id.nav_connect);
-//            } else {
-//                fragment = new CobleFragment();
-//                fragmentTag = getString(R.string.coble);
-//                navigationView.setCheckedItem(R.id.nav_coble);
-//            }
-
-//            getFragmentManager().beginTransaction().replace(R.id.Main_frame, fragment, fragmentTag).addToBackStack(fragmentTag).commit();
-
-            if (getIntent().getAction().equals(Intent.ACTION_APPLICATION_PREFERENCES)) {
-                createService(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            } else if (getIntent().getAction().equals(Intent.ACTION_MAIN)) {
-                createService(INITIAL_REQUEST);
-            } else if (getIntent().getAction().equals(Intent.ACTION_SHUTDOWN)) {
-
-                finishAndRemoveTask();
+            if (item.getItemId() == R.id.homeFragment && !condition) {
+                // اگر شرط برقرار نبود، در `secondFragment` باقی بماند
+                return false;
             }
-        }*/
 
-
-//------------------------------------------------------------------============================================================================================================
-//        setContentView(R.layout.activity_main);
-
-        /*viewPager2.findViewById(R.id.viewPager2);
-        bottomNavigationView.findViewById(R.id.bottomNavigationHomeView);
-
-        fragmentArrayList.add(new HomeFragment());
-        fragmentArrayList.add(new DevicesFragment());
-        fragmentArrayList.add(new SupportFragment());
-        fragmentArrayList.add(new MenuFragment());
-
-        AdapterViewPager adapterViewPager = new AdapterViewPager(this, fragmentArrayList);
-        viewPager2.setAdapter(adapterViewPager);
-
-        viewPager2.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
-            @Override
-            public void onPageSelected(int position) {
-                switch (position){
-                    case 0:
-                        bottomNavigationView.setSelectedItemId(R.id.homeScreen);
-                        break;
-                    case 1:
-                        bottomNavigationView.setSelectedItemId(R.id.devicesScreen);
-                        break;
-                    case 2:
-                        bottomNavigationView.setSelectedItemId(R.id.supportScreen);
-                        break;
-                    case 3:
-                        bottomNavigationView.setSelectedItemId(R.id.menuScreen);
-                        break;
-                }
-
-                super.onPageSelected(position);
-            }
+            NavigationUI.onNavDestinationSelected(item, navController);
+            return true;
         });
+        */
 
-        bottomNavigationView.setOnItemSelectedListener(new NavigationBarView.OnItemSelectedListener() {
-            @Override
-            public boolean onNavigationItemSelected(@NonNull MenuItem menuItem) {
-                switch (menuItem.getItemId()){
-                    case R.id.homeScreen:
-                        viewPager2.setCurrentItem(0);
-                        break;
-                    case R.id.devicesScreen:
-                        viewPager2.setCurrentItem(1);
-                        break;
-                    case R.id.supportScreen:
-                        viewPager2.setCurrentItem(2);
-                        break;
-                    case R.id.menuScreen:
-                        viewPager2.setCurrentItem(3);
-                        break;
-                }
-                return true;
-            }
-        });*/
+        // مدیریت کلیک‌های `BottomNavigationView`
+        /*bottomNavigationView.setOnItemSelectedListener(item -> {
+            boolean condition = DeviceManager.getInstance().getDevices(this).isEmpty(); // بررسی شرط
+            int currentDestinationId = navController.getCurrentDestination().getId(); // دریافت فرگمنت فعلی
 
-//        if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_DENIED) {
-//            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-//                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.BLUETOOTH_CONNECT}, 2);
-//                return;
-//            }
-//        }
-
-
-//        checkPermission(BLUETOOTH_ADMIN, Integer.parseInt(BLUETOOTH_SCAN));
-//        bluetoothadd();
-        initialActionNvaigationBar();
-
-//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-//            if (!EasyPermissions.hasPermissions(this, BLUETOOTH_PERMISSIONS_S)) {
-//                EasyPermissions.requestPermissions(this, "message", yourRequestCode, BLUETOOTH_PERMISSIONS_S);
-//            }
-//        }
-
-        BluetoothAdapter mBluetoothAdapter;
-        mBluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-
-        if (ActivityCompat.checkSelfPermission(this, BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
-            // TODO: Consider calling
-            //    ActivityCompat#requestPermissions
-            // here to request the missing permissions, and then overriding
-            //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
-            //                                          int[] grantResults)
-
-            Log.d(TAG, "0 not return");
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.BLUETOOTH_SCAN}, REQUEST_BLUETOOTH_SCAN);
-            // to handle the case where the user grants the permission. See the documentation
-            // for ActivityCompat#requestPermissions for more details.
-            Log.d(TAG, "not return");
-            return;
-        }
-//        mBluetoothAdapter.startDiscovery();
-//        var pairedDevices = mBluetoothAdapter.getBondedDevices();
-        /*if (pairedDevices.size() > 0) {
-
-            for (var device: pairedDevices) {
-
-                var deviceName = device.getName();
-                var macAddress = device.getAddress();
-                var aliasing = device.getAlias();
-
-                Log.i(
-                        TAG+" pairedDevices ",
-                        "paired device: deviceName " + deviceName +" ," +macAddress + ","  + aliasing
-
-                );
-            }
-
-        }*/
-
-//        IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
-//        registerReceiver(mReceiver, filter);
-
-
-
-
-        /*try {
-//            TearDown();
-
-            Thread t = new Thread(){
-                public void run(){
-                    try {
-                        Setup();
-//                        ConnectAndReconnect();
-
-                        Log.i(TAG, "Enter Event");
-
-//                        EventBus.registerReceiver(scanEventEventReceiver, ScanEvent.class.getSimpleName());
-//                        startScanning();
-                    } catch (Exception e) {
-                        Log.e(TAG, e.toString());
-//                        throw new RuntimeException(e);
+            if (item.getItemId() == R.id.homeFragment) {
+                if (!condition) {
+                    // اگر شرط برقرار نبود و کاربر در `thirdFragment` بود، به `secondFragment` برود
+                    if (currentDestinationId != R.id.devicesFragment) {
+                        navController.navigate(R.id.devicesFragment);
                     }
-
-                }
-            };
-            t.start();
-
-//            ConnectAndReconnect();
-        } catch (Exception e) {
-            Log.d(TAG, "you have error as " + e.toString());
-//            throw new RuntimeException(e);
-        }*/
-
-        MaterialButton tryBtn = findViewById(R.id.tryBtn);
-        MaterialButton helpNtn = findViewById(R.id.helpBtn);
-        helpNtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                CommunicationPort programmerPort = CommunicationPort.kLeft;
-                Log.d(TAG, "clicked! help btn");
-                try {
-                    EnableWirelessSettings(product, deviceName, programmerPort);
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
+                    return false; // `BottomNavigationView` تغییر نکند
                 }
             }
-        });
-
-//        IntentFilter filter1 = new IntentFilter(BluetoothDevice.ACTION_FOUND);
-//        registerReceiver(receiver, filter1);
-
-        tryBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                try {
-//                    ConnectAndReconnect();
-                    //ScanConnectReadDisconnectScanTest();
-//                    DisconnectWhileConnecting();
-//                    myCjeck();
-//                    checkPermission(BLUETOOTH_ADMIN, Integer.parseInt(BLUETOOTH_SCAN));
-//                     Register for broadcasts when a device is discovered.
-//                    bluetoothadd();
-                } catch (Exception e) {
-                    Log.d(TAG, e.toString());
-                    throw new RuntimeException(TAG + ": " + e);
-                }
+            else if (item.getItemId() == R.id.devicesFragment) {
+                navController.navigate(R.id.devicesFragment);
+                return false;
             }
-        });
 
 
-        binding.bottomNavigationView.setSelectedItemId(R.id.devicesScreen);
+            return NavigationUI.onNavDestinationSelected(item, navController);
+        });*/
     }
+
+
+
+    private BroadcastReceiver mBroadCastReceiverPair = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            final String action = intent.getAction();
+
+            if (action.equals(BluetoothDevice.ACTION_BOND_STATE_CHANGED)) {
+                BluetoothDevice mDevice = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+
+                if (ActivityCompat.checkSelfPermission(getApplicationContext(), Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                    // TODO: Consider calling
+                    //    ActivityCompat#requestPermissions
+                    // here to request the missing permissions, and then overriding
+                    //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                    //                                          int[] grantResults)
+                    // to handle the case where the user grants the permission. See the documentation
+                    // for ActivityCompat#requestPermissions for more details.
+                    return;
+                }
+                if (mDevice.getBondState() == BluetoothDevice.BOND_BONDED) {
+                    Log.d("MYBLUETOOTH", "BroadcastReceiver : BOND_BONDED.");
+                 }
+                if (mDevice.getBondState() == BluetoothDevice.BOND_BONDING) {
+                    Log.d("MYBLUETOOTH", "BroadcastReceiver : BOND_BONDING.");
+                }
+
+                if (mDevice.getBondState() == BluetoothDevice.BOND_NONE) {
+                    Log.d("MYBLUETOOTH", "BroadcastReceiver : BOND_NONE.");
+                }
+            }
+        }
+    };
 
     @Override
     protected void onDestroy() {
@@ -399,33 +282,22 @@ public class MainActivity extends AppCompatActivity {
         }
     };
 
-    public void createService(int flag) {
-        Intent intent = new Intent(this, BLESync.class);
-        intent.setFlags(flag);
-        startService(intent);
-    }
 
-
-    private void checkScanningPermissions() {
-        if (!canAccessLocation()) {
-            requestPermissions(LOCATION_PERMS, INITIAL_REQUEST);
-        }
-    }
-
+/*
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         switch (requestCode) {
             case BLE_ENABLE_CODE:
                 if (resultCode != RESULT_OK) {
-                    Configuration.instance().showMessage(getString(R.string.bluetooth_disabled), this);
+//                    Configuration.instance().showMessage(getString(R.string.bluetooth_disabled), this);
                     finish();
                 } else if (resultCode == RESULT_OK) {
-                    Configuration.instance().showMessage(getString(R.string.bluetooth_enabled), this);
+//                    Configuration.instance().showMessage(getString(R.string.bluetooth_enabled), this);
                 }
         }
     }
-
+*/
 
     private boolean canAccessLocation() {
         return (hasPermission(LOCATION_PERMS[0], LOCATION_PERMS[1]));
@@ -452,50 +324,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
-//    @Override
-//    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-//        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-//        EasyPermissions.onRequestPermissionsResult(requestCode, permissions, grantResults, this);
-//    }
-
-    private void bluetoothadd() {
-        Log.i(TAG, "Hi Hey");
-        BluetoothAdapter mBluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-        if (mBluetoothAdapter == null) {
-            // Device does not support Bluetooth
-
-            Log.i(TAG, "not found");
-        }
-
-        if (mBluetoothAdapter.isEnabled()) {
-            Intent enableBtIntent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
-            startActivity(enableBtIntent);
-
-            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                // TODO: Consider calling
-                //    ActivityCompat#requestPermissions
-                // here to request the missing permissions, and then overriding
-                //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
-                //                                          int[] grantResults)
-                // to handle the case where the user grants the permission. See the documentation
-                // for ActivityCompat#requestPermissions for more details.
-                return;
-            }
-            Set<BluetoothDevice> pairedDevices = mBluetoothAdapter.getBondedDevices();
-            // If there are paired devices
-            if (pairedDevices.size() > 0) {
-                // Loop through paired devices
-                for (BluetoothDevice device : pairedDevices) {
-
-                    device = mBluetoothAdapter.getRemoteDevice(device.getAddress());
-
-                    Log.i(TAG, "are:  " + mBluetoothAdapter.getRemoteDevice(device.getAddress()));
-                }
-            }
-        }
-
-
-    }
 
 
     // Create a BroadcastReceiver for ACTION_FOUND.
@@ -1312,9 +1140,9 @@ public class MainActivity extends AppCompatActivity {
 
 
     private void initialActionNvaigationBar() {
-        replaceFragment(new DevicesFragment());
+//        replaceFragment(new DevicesFragment());
 //        replaceFragment(new MenuFragment());
-
+/*
         binding.bottomNavigationView.setOnItemSelectedListener(item -> {
 
             switch (item.getItemId()){
@@ -1323,9 +1151,11 @@ public class MainActivity extends AppCompatActivity {
                     break;
                 case R.id.devicesScreen:
 
-                    Fragment devices = new DevicesFragment();
+//                    Fragment devices = new DevicesFragment();
 
-                    replaceFragment(devices);
+//                    replaceFragment(devices);
+                    NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment);
+                    navController.navigate(R.id.devicesFragment);
 
                     break;
                 case R.id.supportScreen:
@@ -1337,14 +1167,14 @@ public class MainActivity extends AppCompatActivity {
             }
 
             return true;
-        });
+        });*/
     }
     private void replaceFragment(Fragment fragment){
-        FragmentManager fragmentManager = getSupportFragmentManager();
-        FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
+//        FragmentManager fragmentManager = getSupportFragmentManager();
+//        FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
 //        fragmentTransaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
-        fragmentTransaction.replace(R.id.frame_layout, fragment);
-        fragmentTransaction.commit();
+//        fragmentTransaction.replace(R.id.frame_layout, fragment);
+//        fragmentTransaction.commit();
     }
 }
 

@@ -3,27 +3,23 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:id="@+id/homeScreen"
+        android:id="@+id/homeFragment"
         android:title="Home"
         android:icon="@drawable/home_selector_icon"
-        app:showAsAction="ifRoom"
         />
     <item
-        android:id="@+id/devicesScreen"
+        android:id="@+id/devicesFragment"
         android:title="Devices"
         android:icon="@drawable/devices_selector_icon"
-        app:showAsAction="ifRoom"
         />
     <item
-        android:id="@+id/supportScreen"
+        android:id="@+id/supportFragment"
         android:title="Support"
         android:icon="@drawable/support_selector_icon"
-        app:showAsAction="ifRoom"
         />
     <item
-        android:id="@+id/menuScreen"
+        android:id="@+id/menuFragment"
         android:title="Menu"
         android:icon="@drawable/menu"
-        app:showAsAction="ifRoom"
         />
 </menu>

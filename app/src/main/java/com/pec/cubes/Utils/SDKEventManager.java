@@ -100,35 +100,35 @@ public class SDKEventManager {
                             case kActiveEvent:
                                 JSONObject bleAdaptorEventJSONObject = jsonEvent.getJSONObject(OBJ_ONE);
                                 EventBus.postEvent(BLEAdapterEvent.class.getName(), new BLEAdapterEvent(bleAdaptorEventJSONObject.getInt("IsActive")));
-                                //Log.i(TAG, type.name());
-                                //Log.i(TAG, event.getData());
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
                                 break;
                             case kScanEvent:
-                                //Log.i(TAG, type.name());
-                                //Log.i(TAG, event.getData());
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
                                 EventBus.postEvent(ScanEvent.class.getSimpleName(), new ScanEvent(event.getData()));
                                 break;
                             case kConnectionEvent:
                                 JSONObject deviceConnStat = jsonEvent.getJSONObject(OBJ_TWO);
                                 EventBus.postEvent(ConnectionStateChangedEvent.class.getName(), new ConnectionStateChangedEvent(deviceMAC.getString("DeviceID"), deviceConnStat.getInt("ConnectionState")));
-                                //Log.i(TAG, type.name());
-                                //Log.i(TAG, event.getData());
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
                                 break;
                             case kBatteryEvent:
                                 JSONObject deviceBatteryLevel = jsonEvent.getJSONObject(OBJ_TWO);
 //                                EventBus.postEvent(BatteryStateChangedEvent.class.getName(), new BatteryStateChangedEvent(deviceMAC.getString("DeviceID"), deviceBatteryLevel.getInt("BatteryLevel")));
-                                //Log.i(TAG, type.name());
-                                //Log.i(TAG, event.getData());
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
                                 break;
                             case kVolumeEvent:
-                                //Log.i(TAG, type.name());
-                                //Log.i(TAG, event.getData());
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
                                 JSONObject volume = jsonEvent.getJSONObject(OBJ_TWO);
                                 EventBus.postEvent(VolumeChangeEvent.class.getName(), new VolumeChangeEvent(deviceMAC.getString("DeviceID"), (byte) volume.getInt("VolumeLevel")));
                                 break;
                             case kMemoryEvent:
-                                //Log.i(TAG, type.name());
-                                //Log.i(TAG, event.getData());
+                                Log.i(TAG, type.name());
+                                Log.i(TAG, event.getData());
                                 JSONObject memory = jsonEvent.getJSONObject(OBJ_TWO);
                                 EventBus.postEvent(CurrentMemoryCharacteristicChangedEvent.class.getName(), new CurrentMemoryCharacteristicChangedEvent(deviceMAC.getString("DeviceID"), (byte) memory.getInt("CurrentMemory")));
                                 break;

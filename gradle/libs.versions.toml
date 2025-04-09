@@ -1,8 +1,16 @@
 [versions]
 agp = "8.7.3"
+androidSweetalert2 = "2.0.2"
 appcompatV7 = "28.0.0"
+batterymeter = "2.0.0"
+batteryview = "0.6.1"
+cookiebar2 = "1.1.5"
+dialogx = "0.0.49"
 easypermissions = "3.0.0"
+easypops = "1.0.9"
+fastble = "2.4.0"
 glide = "4.16.0"
+gson = "2.12.1"
 guava = "33.4.0-jre"
 junit = "4.13.2"
 junitVersion = "1.2.1"
@@ -14,14 +22,26 @@ material = "1.12.0"
 activity = "1.9.3"
 constraintlayout = "2.2.0"
 mpandroidchart = "v3.1.0"
+navigationFragment = "2.8.9"
+navigationUi = "2.8.9"
 sdpAndroid = "1.1.1"
+shimmer = "0.5.0"
 sspAndroid = "1.1.1"
 rangeseekbar = "v3.0.0"
 
 [libraries]
+android-sweetalert2 = { module = "com.github.taimoorsultani:android-sweetalert2", version.ref = "androidSweetalert2" }
+androidx-navigation-ui = { module = "androidx.navigation:navigation-ui", version.ref = "navigationUi" }
 appcompat-v7 = { module = "com.android.support:appcompat-v7", version.ref = "appcompatV7" }
+batterymeter = { module = "eo.view:batterymeter", version.ref = "batterymeter" }
+batteryview = { module = "io.github.iamthevoid.batteryview:batteryview", version.ref = "batteryview" }
+cookiebar2 = { module = "org.aviran.cookiebar2:cookiebar2", version.ref = "cookiebar2" }
+dialogx = { module = "com.kongzue.dialogx:DialogX", version.ref = "dialogx" }
 easypermissions = { module = "pub.devrel:easypermissions", version.ref = "easypermissions" }
+easypops = { module = "com.github.doxart:EasyPops", version.ref = "easypops" }
+fastble = { module = "com.github.Jasonchenlijian:FastBle", version.ref = "fastble" }
 glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
@@ -30,7 +50,9 @@ appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "a
 #lint-tests = { module = "com.android.tools.lint:lint-tests", version.ref = "lintTests" }
 lottie = { module = "com.airbnb.android:lottie", version.ref = "lottie" }
 mpandroidchart = { module = "com.github.PhilJay:MPAndroidChart", version.ref = "mpandroidchart" }
+navigation-fragment = { module = "androidx.navigation:navigation-fragment", version.ref = "navigationFragment" }
 sdp-android = { module = "com.intuit.sdp:sdp-android", version.ref = "sdpAndroid" }
+shimmer = { module = "com.facebook.shimmer:shimmer", version.ref = "shimmer" }
 ssp-android = { module = "com.intuit.ssp:ssp-android", version.ref = "sspAndroid" }
 rangeseekbar = { module = "com.github.Jay-Goo:RangeSeekBar", version.ref = "rangeseekbar" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }

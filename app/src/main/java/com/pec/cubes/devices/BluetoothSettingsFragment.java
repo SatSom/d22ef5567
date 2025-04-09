@@ -135,7 +135,7 @@ public class BluetoothSettingsFragment extends Fragment implements BluetoothStat
     @Override
     public void onDestroy() {
         if (bluetoothStateReceiver != null) {
-            getContext().unregisterReceiver(bluetoothStateReceiver);
+            requireActivity().unregisterReceiver(bluetoothStateReceiver);
             bluetoothStateReceiver = null;
         }
         super.onDestroy();

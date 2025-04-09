@@ -50,6 +50,16 @@ android {
 }
 
 dependencies {
+    implementation(libs.navigation.fragment)
+    implementation(libs.androidx.navigation.ui)
+    implementation(libs.dialogx)
+    implementation(libs.cookiebar2)
+    implementation(libs.easypops)
+    implementation(libs.gson)
+    implementation(libs.android.sweetalert2)
+    implementation(libs.batteryview)
+    implementation(libs.shimmer)
+    implementation(libs.fastble)
     implementation(libs.lottie)
     implementation(libs.guava)
     implementation(libs.mpandroidchart)

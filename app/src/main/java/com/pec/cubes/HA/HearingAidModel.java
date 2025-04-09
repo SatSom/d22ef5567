@@ -1,22 +1,15 @@
-/*
-----------------------------------------------------------------------------
-Copyright (c) 2021 Semiconductor Components Industries, LLC
-(d/b/a onsemi). All Rights Reserved.
-
-This code is the property of onsemi and may not be redistributed
-in any form without prior written permission from onsemi. The
-terms of use and warranty for this code are covered by contractual
-agreements between onsemi and the licensee.
-----------------------------------------------------------------------------
-HearingAidModel.java
-- Hearing Aid Model used to support individual hearing aids
-----------------------------------------------------------------------------
-*/
 package com.pec.cubes.HA;
 
 
 import android.bluetooth.BluetoothDevice;
 import android.util.Log;
+
+import com.pec.cubes.Utils.Events.BatteryEvents.BatteryStateChangedEvent;
+import com.pec.cubes.Utils.Events.ConnectionEvents.ConnectionStateChangedEvent;
+import com.pec.cubes.Utils.Events.CurrentMemoryCharacteristicChangedEvent;
+import com.pec.cubes.Utils.Events.VolumeEvents.VolumeChangeEvent;
+import com.pec.cubes.Utils.EventsHadlers.EventBus;
+import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
 
 import com.ark.ArkException;
 import com.ark.CommunicationAdaptor;
@@ -29,15 +22,8 @@ import com.ark.ProductDefinition;
 import com.ark.ProductDefinitionList;
 import com.ark.WirelessCommunicationAdaptorStateType;
 import com.ark.WirelessControl;
-import com.pec.cubes.Utils.Events.BatteryEvents.BatteryStateChangedEvent;
-import com.pec.cubes.Utils.Events.ConnectionEvents.ConnectionStateChangedEvent;
-import com.pec.cubes.Utils.Events.CurrentMemoryCharacteristicChangedEvent;
-import com.pec.cubes.Utils.Events.VolumeEvents.VolumeChangeEvent;
-import com.pec.cubes.Utils.EventsHadlers.EventBus;
-import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
 
 import java.util.HashMap;
-
 
 /**
  * Data object defining the model of the data associated with a hearing aid.
@@ -182,7 +168,7 @@ public class HearingAidModel {
         Log.i(TAG, "instance count: " + instanceCount);
         setWirelessControlAndMemoryValues();
         initParameters();
-        registerReceiver();
+//        registerReceiver();
     }
 
     private void whenDisconnected() {
@@ -196,15 +182,15 @@ public class HearingAidModel {
         //         Log.e(TAG, e.getMessage());
         //     }
         // } else {
-            if (cleanUp) {
-                try {
-                    communicationAdaptor.closeDevice();
-                } catch (ArkException e) {
-                    Log.e(TAG, e.getMessage());
-                    e.printStackTrace();
-                }
-                unregisterReceivers();
+        if (cleanUp) {
+            try {
+                communicationAdaptor.closeDevice();
+            } catch (ArkException e) {
+                Log.e(TAG, e.getMessage());
+                e.printStackTrace();
             }
+            unregisterReceivers();
+        }
 
         // }
     }
@@ -330,5 +316,4 @@ public class HearingAidModel {
     public enum Side {
         Left, Right
     }
-
-}
+    }

@@ -5,6 +5,9 @@
     <color name="colorAccent">#54b948</color>
     <color name="fbutton_color_pomegranate">#c0392b</color>
 
+    <color name="ripple_color">#A3FFFFFF</color>
+
+
     <color name="activeTabColor">#129CE4</color>
     <color name="activeColor">#5194EA</color>
     <color name="deactiveColor">#919192</color>
@@ -27,6 +30,8 @@
 
     <color name="grey1">#27292F</color>
     <color name="blue2">#5195EC</color>
+
+    <color name="back_ha_list">#17181C</color>
 
     <color name="light_font">#FBFBFB</color>
     <color name="grey_font">#ff9e9e9e</color>

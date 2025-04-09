@@ -1,12 +1,16 @@
+
 package com.pec.cubes.HA;
 
-import android.annotation.SuppressLint;
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import android.preference.PreferenceManager;
@@ -14,14 +18,14 @@ import android.provider.Settings;
 import android.util.Log;
 import android.widget.Toast;
 
+import androidx.core.app.ActivityCompat;
+
 import com.ark.ArkException;
 import com.ark.CommunicationPort;
 import com.ark.Library;
 import com.ark.ProductManager;
 import com.ark.WirelessCommunicationAdaptorStateType;
 import com.onsemi.androidble.BleUtil;
-import com.pec.cubes.Connection.ScanningDevice.BLEDeviceWrapper;
-import com.pec.cubes.Connection.ScanningDevice.ScanActivity;
 import com.pec.cubes.MainActivity;
 import com.pec.cubes.R;
 import com.pec.cubes.Utils.Events.BLEAdapterEvent;
@@ -30,14 +34,18 @@ import com.pec.cubes.Utils.EventsHadlers.EventBus;
 import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
 import com.pec.cubes.Utils.SDKEventManager;
 import com.pec.cubes.Utils.SDKSUtils;
+import com.pec.cubes.Utils.BLEDeviceWrapper;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 
+import java.util.ArrayList;
 import java.util.concurrent.ConcurrentHashMap;
 
 
 public class Configuration {
 
+    public static final int GPS_ENABLE_CODE = 3;
     private static final String TAG = Configuration.class.getSimpleName();
     private static final int CONNECTING = 2;
     private static final int CONNECTED = 3;
@@ -99,15 +107,24 @@ public class Configuration {
      * - Sends the request to the system to enable the Bluetooth adapter and watches for the result
      * to see if Bluetooth was successfully enabled.
      */
-    @SuppressLint("MissingPermission")
     public void enableBLE() {
         Intent enableIntent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
+        if (ActivityCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            // TODO: Consider calling
+            //    ActivityCompat#requestPermissions
+            // here to request the missing permissions, and then overriding
+            //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
+            //                                          int[] grantResults)
+            // to handle the case where the user grants the permission. See the documentation
+            // for ActivityCompat#requestPermissions for more details.
+            return;
+        }
         activity.startActivityForResult(enableIntent, MainActivity.BLE_ENABLE_CODE);
     }
 
     public void enableGPS() {
         Intent enableIntent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
-        activity.startActivityForResult(enableIntent, ScanActivity.GPS_ENABLE_CODE);
+        activity.startActivityForResult(enableIntent, GPS_ENABLE_CODE);
     }
 
     /**
@@ -121,10 +138,12 @@ public class Configuration {
         Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
     }
 
-    public void alertDialog(String msg, Activity activity) {
-        final AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+    public AlertDialog.Builder alertDialog(String msg, Activity activity) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity, AlertDialog.THEME_HOLO_DARK);
+
         builder.setMessage(msg);
         builder.show();
+        return builder;
     }
 
     /**
@@ -459,5 +478,63 @@ public class Configuration {
 
     }
 
+
+    public static void removeFromIndex(String key, int index, Context context) {
+        String sharedPrefName = context.getString(R.string.mac_array_pref);
+        SharedPreferences sharedPreferences = context.getSharedPreferences(sharedPrefName, Context.MODE_PRIVATE);
+        String jsonString = sharedPreferences.getString(key, null); // دریافت داده JSON
+
+        if (jsonString != null) {
+            try {
+                JSONArray jsonArray = new JSONArray(jsonString);
+                JSONArray updatedArray = new JSONArray();
+
+                // کپی مقادیر تا ایندکس مشخص
+                for (int i = 0; i < index && i < jsonArray.length(); i++) {
+                    updatedArray.put(jsonArray.getString(i)); // فقط مقادیر قبل از ایندکس
+                }
+
+                // ذخیره آرایه جدید
+                SharedPreferences.Editor editor = sharedPreferences.edit();
+                editor.putString(key, updatedArray.toString()); // ذخیره آرایه به‌روزشده
+                editor.apply(); // ذخیره‌سازی غیرهمزمان
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    public static void saveArray(String key, ArrayList<String> array, Context context) {
+        String sharedPrefName = context.getString(R.string.mac_array_pref);
+        SharedPreferences sharedPreferences = context.getSharedPreferences(sharedPrefName, Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = sharedPreferences.edit();
+
+        JSONArray jsonArray = new JSONArray();
+        for (String item : array) {
+            jsonArray.put(item); // تبدیل آرایه به JSON
+        }
+
+        editor.putString(key, jsonArray.toString()); // ذخیره رشته JSON
+        editor.apply(); // ذخیره‌سازی غیرهمزمان
+    }
+
+    public static ArrayList<String> loadArray(String key, Context context) {
+        String sharedPrefName = context.getString(R.string.mac_array_pref);
+        SharedPreferences sharedPreferences = context.getSharedPreferences(sharedPrefName, Context.MODE_PRIVATE);
+        String jsonString = sharedPreferences.getString(key, null); // دریافت داده JSON
+
+        if (jsonString != null) {
+            try {
+                JSONArray jsonArray = new JSONArray(jsonString);
+                ArrayList<String> array = new ArrayList<>();
+                for (int i = 0; i < jsonArray.length(); i++)
+                    array.add(jsonArray.getString(i));// تبدیل JSON به آرایه
+                return array;
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+        return new ArrayList<String>(); // بازگرداندن آرایه خالی در صورت نبود داده
+    }
 
 }

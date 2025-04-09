@@ -3,6 +3,13 @@
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
 
+    <string name="ha_central_name">E7160C</string>
+    <string name="ha_peripheral_name">E7160P</string>
+    <string name="mac_central_array_key">macCentralArray</string>
+    <string name="mac_peripheral_array_key">macPeripheralArray</string>
+    <string name="mac_array_pref">macArray</string>
+
+
     <dimen name="mainCardView90">@dimen/_90sdp</dimen>
     <dimen name="mainCardView210">@dimen/_210sdp</dimen>
 
