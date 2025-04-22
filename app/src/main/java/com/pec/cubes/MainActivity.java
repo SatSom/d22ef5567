@@ -180,6 +180,8 @@ public class MainActivity extends AppCompatActivity {
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
         NavigationUI.setupWithNavController(bottomNavigationView, navController);
 
+
+
         /*
         boolean aa = false;
         if (savedInstanceState == null) { // فقط بار اول بررسی کند
@@ -413,12 +415,13 @@ public class MainActivity extends AppCompatActivity {
 
         // Check the Event Handler for events for our tests
         MonitorEventHandler();
-        Log.i(TAG, "then\n");
+
 
         // Load the library file which has been stored by the app developer in the assets
         // folder
         //String libraryPath = SDKSUtils.extractAsset(appContext, "E7150SL.library");
         String libraryPath = SDKSUtils.extractAsset(this, "E7160SL.library");
+        Log.i(TAG, libraryPath + " then\n");
         library = productManager.loadLibraryFromFile(libraryPath);
 
         // Get a list of all products within the library
