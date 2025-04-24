@@ -23,6 +23,7 @@ import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.pec.cubes.HA.ConnectionManager;
 import com.pec.cubes.HA.Device;
 import com.pec.cubes.HA.DeviceManager;
+import com.pec.cubes.Interfaces.ConnectionDeviceCallback;
 import com.pec.cubes.R;
 import com.pec.cubes.Utils.BasePermissionFragment;
 
@@ -56,6 +57,7 @@ public class DeviceListFragment extends BasePermissionFragment {
     private List<HA_ItemModel> ha_itemList;
     private View footerView;
     Sweetalert pDialog;
+    protected boolean readyPermissions = false;
 
 
 
@@ -106,6 +108,8 @@ public class DeviceListFragment extends BasePermissionFragment {
                              Bundle savedInstanceState) {
         View rootView = inflater.inflate(R.layout.fragment_device_list, container, false);
 
+//        ConnectionManager.getInstance().setBluetoothGpsReadyListener(this);
+
         searchBtn = rootView.findViewById(R.id.btnSearch);
         circularProgressIndicator = searchBtn.findViewById(R.id.progressSearch);
         availableDevices_search_tv = searchBtn.findViewById(R.id.deviceSearch_txt);
@@ -143,7 +147,36 @@ public class DeviceListFragment extends BasePermissionFragment {
         footerView.setVisibility(View.GONE);
         footerView.setOnClickListener(view -> search());
 
+        ConnectionManager.getInstance().initialize(requireActivity());
+        DeviceManager.getInstance().firstTimeInitialisation(requireActivity());
+
+        /*Device nd = new Device(targetMacAddress, Device.Side.CENTRAL_LEFT);
+        nd.setConnectionListener(new ConnectionDeviceCallback() {
+            @Override
+            public void onSuccess() {
+                requireActivity().runOnUiThread(() -> {
+//                    progressDialog.dismiss();
+                    Toast.makeText(getContext(), "اتصال برقرار شد!", Toast.LENGTH_SHORT).show();
+                });
+            }
+
+            @Override
+            public void onFailure(String errorMessage) {
+                requireActivity().runOnUiThread(() -> {
+//                    progressDialog.dismiss();
+                    Toast.makeText(getContext(), "اتصال ناموفق بود", Toast.LENGTH_SHORT).show();
+                });
+
+            }
+        });*/
+
         return rootView;
+    }
+
+
+    @Override
+    protected void onPermissionOrConnectivityChanged(boolean isReady) {
+
     }
 
     private void startSearch() {
@@ -195,7 +228,6 @@ public class DeviceListFragment extends BasePermissionFragment {
                     });
                 });
     }
-
 
     private void switchAvailableDeviceButton()
     {

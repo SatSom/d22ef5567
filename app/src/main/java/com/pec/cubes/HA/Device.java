@@ -18,6 +18,7 @@ import com.ark.ProductDefinitionList;
 import com.ark.ProductManager;
 import com.ark.WirelessCommunicationAdaptorStateType;
 import com.ark.WirelessControl;
+import com.pec.cubes.Interfaces.ConnectionDeviceCallback;
 import com.pec.cubes.Utils.Events.BatteryEvents.BatteryStateChangedEvent;
 import com.pec.cubes.Utils.Events.ConnectionEvents.ConnectionStateChangedEvent;
 import com.pec.cubes.Utils.Events.CurrentMemoryCharacteristicChangedEvent;
@@ -53,6 +54,10 @@ public class Device {
      */
     private boolean connected;
     public int connectionStatus = 1;
+    private ConnectionDeviceCallback connectionDeviceCallback;
+    public void setConnectionListener(ConnectionDeviceCallback listener) {
+        this.connectionDeviceCallback = listener;
+    }
     /**
      * The volume of the hearing aid, we expect this to be 5 by default
      */
@@ -122,15 +127,19 @@ public class Device {
     }
 
     private void setWirelessControlAndMemoryValues() {
-        try {
-            communicationAdaptor = DeviceManager.getProductManager().createWirelessCommunicationInterface(address);
-            communicationAdaptor.setEventHandler(DeviceManager.getProductManager().getEventHandler());
-            wirelessControl = DeviceManager.getProductManager().getWirelessControl();
-            wirelessControl.setCommunicationAdaptor(communicationAdaptor);
-            communicationAdaptor.connect();
-        } catch (ArkException e) {
-            Log.e(TAG, e.getMessage());
-        }
+        CompletableFuture.runAsync(() -> {
+            try {
+                communicationAdaptor = DeviceManager.getProductManager().createWirelessCommunicationInterface(address);
+                communicationAdaptor.setEventHandler(DeviceManager.getProductManager().getEventHandler());
+                wirelessControl = DeviceManager.getProductManager().getWirelessControl();
+                wirelessControl.setCommunicationAdaptor(communicationAdaptor);
+                communicationAdaptor.connect();
+                Log.e(TAG, "*********************************************");
+            } catch (ArkException e) {
+                Log.e(TAG, e.getMessage());
+            }
+            Log.e(TAG, "-------------------------");
+        });
     }
 
     private void whenDisconnected() {
@@ -158,6 +167,7 @@ public class Device {
     }
 
     private void whenConnected() {
+        Log.v(TAG, "++++++++++++++++++++++++++++++++++");
         try {
             batteryLevel = wirelessControl.getBatteryLevel();
 
@@ -219,8 +229,10 @@ public class Device {
 
             } catch (ArkException e) {
                 Log.e(TAG, "I Can't to detect device because " + e.getMessage());
+                connectionDeviceCallback.onFailure(e.getMessage());
                 return false;
             }
+            connectionDeviceCallback.onSuccess();
             return true;
         });
     }

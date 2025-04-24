@@ -7,8 +7,10 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
 import android.bluetooth.BluetoothManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
 import android.net.Uri;
@@ -49,6 +51,16 @@ public class ConnectionManager {
     private ActivityResultLauncher<String[]> permissionLauncher;
     private OnBluetoothGpsReadyListener bluetoothGpsReadyListener;
 
+    private boolean receiversRegistered = false;
+
+    private boolean lastGpsState = false; // وضعیت قبلی GPS
+    // برای جلوگیری از فراخوانی های مکرر
+    private long lastGpsStatusChangeTime = 0;
+    private static final long GPS_STATUS_THROTTLE_MS = 10; // حداقل یک ثانیه بین هر اعلان
+
+    private ConnectionState currentState = ConnectionState.CONNECTED;
+
+
     // Singleton pattern implementation
     private ConnectionManager() {
         // Private constructor to prevent instantiation
@@ -87,6 +99,9 @@ public class ConnectionManager {
 
         // Initialize permission launcher
         setupPermissionLauncher();
+
+        // ثبت BroadcastReceiver
+        registerReceivers();
     }
 
     // Setup permission launcher
@@ -313,7 +328,7 @@ public class ConnectionManager {
     }
 
     // Check Bluetooth and GPS state
-    private boolean checkBluetoothAndGPSState() {
+    public boolean checkBluetoothAndGPSState() {
         LocationManager locationManager = (LocationManager) activity.getSystemService(Context.LOCATION_SERVICE);
         boolean isBluetoothEnabled = bluetoothAdapter != null && bluetoothAdapter.isEnabled();
         boolean isGpsEnabled = locationManager != null && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
@@ -346,5 +361,132 @@ public class ConnectionManager {
     // Interface for Bluetooth and GPS ready status
     public interface OnBluetoothGpsReadyListener {
         void onBluetoothGpsReady();
+        void onBluetoothOrGpsDisconnected();
     }
+
+    public void clearBluetoothGpsReadyListener() {
+        this.bluetoothGpsReadyListener = null;
+    }
+
+    private final BroadcastReceiver bluetoothStateReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            final String action = intent.getAction();
+
+            if (action.equals(BluetoothAdapter.ACTION_STATE_CHANGED)) {
+                final int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+
+                switch (state) {
+                    case BluetoothAdapter.STATE_OFF:
+                        Log.d(TAG, "بلوتوث خاموش شد!");
+                        // قطع تمام اتصالات
+                        disconnect();
+                        // اطلاع رسانی به شنونده‌ها
+                        evaluateConnectionState();
+                        break;
+                    case BluetoothAdapter.STATE_TURNING_OFF:
+                        Log.d(TAG, "بلوتوث در حال خاموش شدن است...");
+                        break;
+                    case BluetoothAdapter.STATE_ON:
+                        Log.d(TAG, "بلوتوث روشن شد!");
+                        // بررسی مجدد وضعیت GPS
+                        checkBluetoothAndGPSState();
+                        break;
+                    case BluetoothAdapter.STATE_TURNING_ON:
+                        Log.d(TAG, "بلوتوث در حال روشن شدن است...");
+                        break;
+                }
+            }
+
+            // چک کردن تغییرات وضعیت GPS نیز اضافه شود
+            if (action.equals(LocationManager.PROVIDERS_CHANGED_ACTION)) {
+                LocationManager locationManager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+                boolean isGpsEnabled = locationManager != null && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+
+                if (!isGpsEnabled) {
+                    Log.d(TAG, "GPS خاموش شد!");
+                    evaluateConnectionState();
+                } else {
+                    Log.d(TAG, "GPS روشن شد!");
+                    checkBluetoothAndGPSState();
+                }
+            }
+        }
+    };
+
+    // اضافه کردن متد ثبت و حذف BroadcastReceiver
+    /*public void registerReceivers() {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
+        filter.addAction(LocationManager.PROVIDERS_CHANGED_ACTION);
+        activity.registerReceiver(bluetoothStateReceiver, filter);
+    }
+
+    public void unregisterReceivers() {
+        try {
+            activity.unregisterReceiver(bluetoothStateReceiver);
+        } catch (IllegalArgumentException e) {
+            // در صورتی که قبلاً لغو ثبت شده باشد
+            Log.e(TAG, "Error unregistering receiver", e);
+        }
+    }*/
+
+    public void registerReceivers() {
+        if (!receiversRegistered) {
+            IntentFilter filter = new IntentFilter();
+            filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
+            filter.addAction(LocationManager.PROVIDERS_CHANGED_ACTION);
+            activity.registerReceiver(bluetoothStateReceiver, filter);
+            receiversRegistered = true;
+        }
+    }
+
+    public void unregisterReceivers() {
+        if (receiversRegistered) {
+            try {
+                activity.unregisterReceiver(bluetoothStateReceiver);
+                receiversRegistered = false;
+            } catch (IllegalArgumentException e) {
+                Log.e(TAG, "Error unregistering receiver", e);
+            }
+        }
+    }
+
+
+    enum ConnectionState {
+        CONNECTED,
+        DISCONNECTED_GPS,
+        DISCONNECTED_BLUETOOTH,
+        DISCONNECTED_BOTH
+    }
+
+    private void evaluateConnectionState() {
+        LocationManager locationManager = (LocationManager) activity.getSystemService(Context.LOCATION_SERVICE);
+        boolean isBt = bluetoothAdapter != null && bluetoothAdapter.isEnabled();
+        boolean isGps = locationManager != null && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+
+
+        ConnectionState newState;
+
+        if (isGps && isBt) {
+            newState = ConnectionState.CONNECTED;
+        } else if (!isGps && isBt) {
+            newState = ConnectionState.DISCONNECTED_GPS;
+        } else if (isGps && !isBt) {
+            newState = ConnectionState.DISCONNECTED_BLUETOOTH;
+        } else {
+            newState = ConnectionState.DISCONNECTED_BOTH;
+        }
+
+        // فقط اگر وضعیت تغییر کرده
+        if (newState != currentState) {
+            currentState = newState;
+
+            if (newState != ConnectionState.CONNECTED && bluetoothGpsReadyListener != null) {
+                bluetoothGpsReadyListener.onBluetoothOrGpsDisconnected();
+            }
+        }
+    }
+
+
 }

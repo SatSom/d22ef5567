@@ -64,6 +64,7 @@ import com.onsemi.androidble.BleUtil;
 import com.pec.cubes.HA.ConnectionManager;
 import com.pec.cubes.HA.Device;
 import com.pec.cubes.HA.DeviceManager;
+import com.pec.cubes.Interfaces.ConnectionDeviceCallback;
 import com.pec.cubes.R;
 import com.pec.cubes.Utils.BasePermissionFragment;
 import com.pec.cubes.Utils.SDKSUtils;
@@ -80,6 +81,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * A simple {@link Fragment} subclass.
@@ -96,7 +98,7 @@ public class DevicesFragment extends BasePermissionFragment {
 
 
     private String knownSerialNumber = "14012402"; // سریال نامبر دستگاه که می‌دانید
-
+    private boolean readyPermissions = false;
 
     ShapeableImageView imageView;
 
@@ -108,11 +110,12 @@ public class DevicesFragment extends BasePermissionFragment {
         return drawableResourceId;
     }
 
+    View rootView;
 
     @Override
     public View onCreateFragmentView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        View rootView = inflater.inflate(R.layout.fragment_devices, container, false);
+        rootView = inflater.inflate(R.layout.fragment_devices, container, false);
 //        SubsamplingScaleImageView imageView = (SubsamplingScaleImageView) rootView.findViewById(R.id.hearingAids);
 //        imageView.setImage(ImageSource.resource(R.drawable.hearing_aid));
 //        rootView = ConnectionManager.getInstance().setupWithFragmentView(
@@ -123,6 +126,7 @@ public class DevicesFragment extends BasePermissionFragment {
         MaterialButton pairBtn = rootView.findViewById(R.id.pairDeviceBtn);
 
         pairBtn.setOnClickListener(v -> switchToNewFragment());
+
         /*
         //! load image
         DrawableCrossFadeFactory factory =
@@ -135,11 +139,6 @@ public class DevicesFragment extends BasePermissionFragment {
                 .placeholder(R.color.backgroundColor)
                 .into(imageView);
         */
-
-        ConnectionManager.getInstance().initialize(requireActivity());
-        DeviceManager.getInstance().firstTimeInitialisation(requireActivity());
-        Device nd = new Device(targetMacAddress, Device.Side.CENTRAL_LEFT);
-//        nd.getVerifyConnect();
 
         /*BleManager.getInstance().init(requireActivity().getApplication());
         BleManager.getInstance()
@@ -174,20 +173,18 @@ public class DevicesFragment extends BasePermissionFragment {
 
             }
         });*/
-
-//        try {
-//            Setup();
-//        } catch (Exception e) {
-//            throw new RuntimeException(e);
-//        }
-
         return rootView;
+    }
+
+    @Override
+    protected void onPermissionOrConnectivityChanged(boolean isReady) {
+
     }
 
     private void switchToNewFragment()
     {
-        if (!this.readyPermissions) return;
-        NavController navController = Navigation.findNavController(this.getView());
+//        if (!this.readyPermissions) return;
+        NavController navController = Navigation.findNavController(rootView);
         navController.navigate(R.id.action_devicesFragment_to_deviceListFragment);
     }
 
@@ -333,191 +330,43 @@ public class DevicesFragment extends BasePermissionFragment {
         }
     }
 
+    /**
+     * کلاس برای نمایش وضعیت اتصال به کاربر
+     */
+    private class ConnectionStatusCallback implements Device.DeviceStatusListener {
+        private AlertDialog progressDialog;
+        
+        public ConnectionStatusCallback() {
+            // ایجاد دیالوگ پیشرفت
+            progressDialog = new AlertDialog.Builder(requireActivity())
+                .setTitle("در حال اتصال")
+                .setMessage("لطفاً منتظر بمانید...")
+                .setCancelable(false)
+                .create();
+        }
+        
 
-    void Setup() throws Exception {
-
-        //----------------------------------------------------------------------
-        Log.i(TAG, "In Setup " + Thread.currentThread().getId());
-
-        BleUtil.BleManager_Init(requireActivity());
-
-        // Get an instance of the Product Manager
-        // This is where all interaction with the SDK starts
-        productManager = ProductManager.getInstance();
-
-        // Get an instance of the Event Handler
-        // The Event Handler will provide asynchronous events pushed from the device
-        eventHandler = productManager.getEventHandler();
-
-        // Check the Event Handler for events for our tests
-//        MonitorEventHandler();
-
-
-        // Load the library file which has been stored by the app developer in the assets
-        // folder
-
-        String libraryPath = SDKSUtils.extractAsset(requireActivity(), "E7160SL.library");
-        Log.i(TAG, libraryPath + " then\n");
-        library = productManager.loadLibraryFromFile(libraryPath);
-
-        // Get a list of all products within the library
-        productList = library.getProducts();
-
-//        Log.d(TAG, hearingAid_left.productList.getItem(0).getDescription());
-        // For the purposes of the sample code here just get the first product in the list
-        // There is only one product defined in the demo libary used here
-        productDefinition = productList.getItem(0);
-
-        // Create an instance of this product from its definition
-        product = productDefinition.createProduct();
-
-
-        // From the product get the parameter memory list
-        memories = product.getMemories();
-
-        // For the purposes of the sample code here just get the first memory in the list
-        memoryA = memories.getItem(0);
-
-        // From the product get the system memory
-        systemMemory = product.getSystemMemory();
-
-        // Get the parameter list from the first memory
-        parameters  = memoryA.getParameters();
-
-//        Log.d(TAG, "my value: " + hearingAid_left.parameters.getById("X_EQ_ChannelGain_dB[0]").getValue());
-
-        // Get the parameter list from system memory
-        systemParameters  = systemMemory.getParameters();
-
-        // Get Bluetooth Adapter so we can turn Bluetooth off and on in tests
-        bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-
-//        commAdaptor = productManager.createWirelessCommunicationInterface(targetMacAddress);
-//        commAdaptor.setVerifyNvmWrites(false);
-//        commAdaptor.setEventHandler((eventHandler));
-//        commAdaptor.connect();
-    }
-
-    private ProductManager productManager;
-    private EventHandler eventHandler;
-    private CommunicationAdaptor commAdaptor;
-    private Library library;
-    private ProductDefinitionList productList;
-    private ProductDefinition productDefinition;
-    private Product product;
-    private ParameterMemoryList memories;
-    private ParameterMemory memoryA;
-    private ParameterMemory systemMemory;
-    private ParameterList parameters;
-    private ParameterList systemParameters;
-    private BluetoothAdapter bluetoothAdapter;
-    private static ReentrantLock eventHandlerLock = new ReentrantLock();
-    private boolean testComplete = false;
-    private Semaphore bluetoothOff = new Semaphore(0);
-    private Semaphore bluetoothOn = new Semaphore(0);
-    private String deviceName;
-    private Semaphore connected = new Semaphore(0);
-    private Semaphore disconnected = new Semaphore(0);
-    private Semaphore deviceFound = new Semaphore(0);
-    private void MonitorEventHandler() {
-        // Events from the EventHandler instance obtained from the SDK must be checked for on a separate
-        // thread in a loop.  EventHandler.getEvent() will return an event if present, otherwise it
-        // will be a blocking call.  For this reason it is important to ensure that the work done here
-        // be on its own thread.
-        // Based on the event type appropriate action can be taken in your application.
-
-        final int DEVICE_NAME = 0;
-        final int OBJTWO = 1;
-
-//        Runnable runnable = new Runnable() {
-        Thread thread = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-
-                    eventHandlerLock.lock();
-                    Log.i(TAG, "Starting Event Handler " + Thread.currentThread().getId());
-                    while (!testComplete) {
-                        Event event = eventHandler.getEvent();
-                        EventType type = event.getType();
-
-                        JSONObject jsonObject = new JSONObject(event.getData());
-                        JSONArray jsonEvent = jsonObject.getJSONArray("Event");
-
-                        JSONObject device;
-                        JSONObject DeviceID;
-                        switch (type) {
-
-                            case kActiveEvent:
-                                Log.i(TAG, type.name());
-                                Log.i(TAG, event.getData());
-
-                                JSONObject active = jsonEvent.getJSONObject(0);
-                                Log.i(TAG, active.getString("IsActive"));
-
-                                if (active.getInt("IsActive") == 0) {
-                                    bluetoothOff.release();
-                                    bluetoothOn.drainPermits();
-                                }
-                                if (active.getInt("IsActive") == 1) {
-                                    bluetoothOn.release();
-                                }
-                                break;
-                            case kScanEvent:
-                                Log.i(TAG, type.name());
-                                Log.i(TAG, event.getData());
-
-                                device = jsonEvent.getJSONObject(DEVICE_NAME);
-                                DeviceID = jsonEvent.getJSONObject(1);
-
-                                if (device.getString("DeviceName").compareTo(deviceName) == 0) {
-                                    Log.i(TAG, "Device Found " + DeviceID.getString("DeviceID"));
-                                    String deviceAddress = DeviceID.getString("DeviceID");
-                                    Log.i(TAG, "my deviceID : " + deviceAddress + ", " + targetMacAddress);
-                                    deviceFound.release();
-                                }
-                                break;
-                            case kConnectionEvent:
-                                Log.i(TAG, type.name());
-                                Log.i(TAG, event.getData());
-                                JSONObject deviceConnStat = jsonEvent.getJSONObject(OBJTWO);
-                                int state = deviceConnStat.getInt("ConnectionState");
-
-                                if (state == WirelessCommunicationAdaptorStateType.kConnected.ordinal()) {
-                                    connected.release();
-                                    Log.i(TAG, "Received Connect " + Thread.currentThread().getId());
-                                }
-                                if (state == WirelessCommunicationAdaptorStateType.kDisconnected.ordinal()) {
-                                    disconnected.release();
-                                    Log.i(TAG, "Received Disconnect " + Thread.currentThread().getId());
-                                }
-                                break;
-                            case kBatteryEvent:
-                                Log.i(TAG, type.name());
-                                Log.i(TAG, event.getData());
-                                break;
-                            case kVolumeEvent:
-                            case kMemoryEvent:
-                                Log.i(TAG, type.name());
-                                Log.i(TAG, event.getData());
-                                JSONObject memory = jsonEvent.getJSONObject(OBJTWO);
-                                break;
-                            case kExitEvent:
-                                Log.i(TAG, type.name());
-                                testComplete = true;
-                        }
-
-                    }
-
-                    eventHandlerLock.unlock();
-                    Log.i(TAG, "Exit Event Handler " + Thread.currentThread().getId());
-                } catch (ArkException | JSONException e) {
-                    Log.e(TAG, Objects.requireNonNull(e.getMessage()));
+        @Override
+        public void onBatteryChanged(int newBattery) {
+            requireActivity().runOnUiThread(() -> 
+                Toast.makeText(requireActivity(), "سطح باتری: " + newBattery + "%", Toast.LENGTH_SHORT).show()
+            );
+        }
+        
+        @Override
+        public void onConnectionChanged(boolean isConnected) {
+            requireActivity().runOnUiThread(() -> {
+                progressDialog.dismiss();
+                
+                if (isConnected) {
+                    Toast.makeText(requireActivity(), "اتصال موفقیت‌آمیز بود!", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(requireActivity(), "اتصال ناموفق بود. لطفاً دوباره تلاش کنید.", Toast.LENGTH_SHORT).show();
                 }
-            }
-        });
-
-//        AsyncTask.execute(runnable);
-        thread.start();
+            });
+        }
     }
+    
+
+
 }

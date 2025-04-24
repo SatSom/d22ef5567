@@ -48,6 +48,7 @@ import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.onsemi.androidble.BleUtil;
 import com.pec.cubes.HA.Configuration;
+import com.pec.cubes.HA.ConnectionManager;
 import com.pec.cubes.HA.DeviceManager;
 import com.pec.cubes.Utils.Events.ScanEvent;
 import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
@@ -87,6 +88,7 @@ public class MainActivity extends AppCompatActivity {
 //    ViewPager2 viewPager2;
 //    ArrayList<Fragment> fragmentArrayList = new ArrayList<>();
 //    BottomNavigationView bottomNavigationView;
+    private ConnectionManager connectionManager;
 
 
     private String offlineDeviceAddress = "60:C0:BF:AF:17:79";
@@ -163,6 +165,11 @@ public class MainActivity extends AppCompatActivity {
         ShimmerFrameLayout shimmerTitle = findViewById(R.id.shimmerImageTitle);
         shimmerTitle.stopShimmer();
         shimmerTitle.hideShimmer();
+
+        // مقداردهی اولیه ConnectionManager
+        connectionManager = ConnectionManager.getInstance();
+        connectionManager.initialize(this);
+
 //        NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
 //                .findFragmentById(R.id.nav_graph_devices);
 //        NavController navController = navHostFragment.getNavController();
@@ -179,9 +186,6 @@ public class MainActivity extends AppCompatActivity {
         NavController navController = navHostFragment.getNavController();
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
         NavigationUI.setupWithNavController(bottomNavigationView, navController);
-
-
-
         /*
         boolean aa = false;
         if (savedInstanceState == null) { // فقط بار اول بررسی کند
@@ -233,7 +237,19 @@ public class MainActivity extends AppCompatActivity {
         });*/
     }
 
+    @Override
+    protected void onStart() {
+        super.onStart();
+        // ثبت BroadcastReceiver در onStart اکتیویتی
+        connectionManager.registerReceivers();
+    }
 
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // لغو ثبت BroadcastReceiver در onStop اکتیویتی
+        connectionManager.unregisterReceivers();
+    }
 
     private BroadcastReceiver mBroadCastReceiverPair = new BroadcastReceiver() {
         @Override
@@ -630,24 +646,7 @@ public class MainActivity extends AppCompatActivity {
 //        return new BLEDeviceWrapper(deviceMAC.getString(getString(R.string.device_id_json)), deviceName.getString(getString(R.string.device_name_json)), deviceRSSI.getInt(getString(R.string.device_rssi_json)), manufacturingData.getString(getString(R.string.device_manu_data_json)), side);
     }
 
-    @Override
-    protected void onStart() {
-        super.onStart();
 
-//        Thread t = new Thread(){
-//            public void run(){
-//                try {
-//                    EventBus.registerReceiver(scanEventEventReceiver, ScanEvent.class.getSimpleName());
-//                    startScanning();
-//                } catch (Exception e ) {
-//                    Log.e(TAG, "kherror " + e.getMessage());
-//                }
-//
-//            }
-//        };
-//        t.start();
-
-    }
 
     private void startScanning() {
         try {
