@@ -87,7 +87,7 @@ import java.util.concurrent.CompletableFuture;
  * A simple {@link Fragment} subclass.
  * create an instance of this fragment.
  */
-public class DevicesFragment extends BasePermissionFragment {
+public class DevicesFragment extends Fragment {
 
     private String TAG = DevicesFragment.class.getName();
     private String targetMacAddress = "60:C0:BF:AF:17:79"; // مک آدرس دستگاه خود را اینجا وارد کنید
@@ -113,7 +113,7 @@ public class DevicesFragment extends BasePermissionFragment {
     View rootView;
 
     @Override
-    public View onCreateFragmentView(LayoutInflater inflater, ViewGroup container,
+    public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         rootView = inflater.inflate(R.layout.fragment_devices, container, false);
 //        SubsamplingScaleImageView imageView = (SubsamplingScaleImageView) rootView.findViewById(R.id.hearingAids);
@@ -176,14 +176,15 @@ public class DevicesFragment extends BasePermissionFragment {
         return rootView;
     }
 
-    @Override
-    protected void onPermissionOrConnectivityChanged(boolean isReady) {
-
-    }
+//    @Override
+//    protected void onPermissionOrConnectivityChanged(boolean isReady) {
+//
+//    }
 
     private void switchToNewFragment()
     {
 //        if (!this.readyPermissions) return;
+//        connectionManager.unregisterReceivers();
         NavController navController = Navigation.findNavController(rootView);
         navController.navigate(R.id.action_devicesFragment_to_deviceListFragment);
     }
@@ -196,6 +197,29 @@ public class DevicesFragment extends BasePermissionFragment {
     }
 
 
+//    @Override
+//    public void onStart() {
+//        super.onStart();
+//        connectionManager.registerReceivers();
+//    }
+//
+//    @Override
+//    public void onStop() {
+//        super.onStop();
+//        connectionManager.unregisterReceivers();
+//    }
+//@Override
+//public void onResume() {
+//    super.onResume();
+//    // Check permissions, Bluetooth and GPS
+//    readyPermissions = connectionManager.check_Permissions_BluetoothAndGPS();
+//
+//    // If permissions were ready but now they're not, notify child classes
+//    if (wasConnected && !readyPermissions) {
+//        onPermissionOrConnectivityChanged(false);
+//        wasConnected = false;
+//    }
+//}
 
 
     private void collectAllCharacteristics(BluetoothGatt gatt) {

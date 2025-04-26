@@ -29,6 +29,8 @@ import com.pec.cubes.Utils.SDKSUtils;
 
 import java.io.IOException;
 import java.text.MessageFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 
@@ -79,6 +81,11 @@ public class Device {
     private boolean cleanUp = false;
     private boolean isConfigured = false;
     private String serialNumber;
+
+    public interface ParameterListener {
+        void onSuccess();
+        void onFailed();
+    }
 
     /**
      * Constructor for a hearing aid.
@@ -133,12 +140,33 @@ public class Device {
                 communicationAdaptor.setEventHandler(DeviceManager.getProductManager().getEventHandler());
                 wirelessControl = DeviceManager.getProductManager().getWirelessControl();
                 wirelessControl.setCommunicationAdaptor(communicationAdaptor);
-                communicationAdaptor.connect();
                 Log.e(TAG, "*********************************************");
             } catch (ArkException e) {
                 Log.e(TAG, e.getMessage());
             }
             Log.e(TAG, "-------------------------");
+        });
+    }
+
+    public void toConnectDevice() {
+
+        CompletableFuture.runAsync(() -> {
+            try {
+                communicationAdaptor.connect();
+            } catch (ArkException e) {
+                Log.e(TAG, e.getMessage());
+            }
+        });
+    }
+
+    public void toDisconnectDevice() {
+
+        CompletableFuture.runAsync(() -> {
+            try {
+                communicationAdaptor.disconnect();
+            } catch (ArkException e) {
+                Log.e(TAG, e.getMessage());
+            }
         });
     }
 
@@ -462,6 +490,27 @@ public class Device {
         }
     }
 
+    private String decimalsToMac(int first, int last) {
+        String firstHex = String.format("%06X", first); // 6 رقم هگز
+        String lastHex = String.format("%06X", last);
 
+        String part1 = String.join(":", firstHex.split("(?<=\\G..)"));
+        String part2 = String.join(":", lastHex.split("(?<=\\G..)"));
+
+        return part1 + ":" + part2;
+    }
+
+    private ArrayList<Integer> macToDecimals(String mac) {
+        String[] parts = mac.split(":");
+        String firstThree = String.join("", Arrays.copyOfRange(parts, 0, 3));
+        String lastThree = String.join("", Arrays.copyOfRange(parts, 3, 6));
+
+        int firstDecimal = Integer.parseInt(firstThree, 16);
+        int lastDecimal = Integer.parseInt(lastThree, 16);
+
+        ArrayList<Integer> arrayList = new ArrayList<Integer>();
+        arrayList.add(firstDecimal); arrayList.add(lastDecimal);
+        return arrayList;
+    }
 
 }

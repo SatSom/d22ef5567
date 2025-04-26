@@ -42,7 +42,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class ConnectionManager {
     private static final String TAG = "ConnectionManager";
-    private static ConnectionManager instance;
+    private static volatile ConnectionManager instance;
 
     private FragmentActivity activity;
     private BluetoothAdapter bluetoothAdapter;
@@ -66,9 +66,19 @@ public class ConnectionManager {
         // Private constructor to prevent instantiation
     }
 
-    public static synchronized ConnectionManager getInstance() {
+    /*public static synchronized ConnectionManager getInstance() {
         if (instance == null) {
             instance = new ConnectionManager();
+        }
+        return instance;
+    }*/
+    public static synchronized ConnectionManager getInstance() {
+        if (instance == null) {
+            synchronized (ConnectionManager.class) {
+                if (instance == null) {
+                    instance = new ConnectionManager();
+                }
+            }
         }
         return instance;
     }
@@ -104,16 +114,13 @@ public class ConnectionManager {
         registerReceivers();
     }
 
+
     // Setup permission launcher
     private void setupPermissionLauncher() {
         permissionLauncher = activity.registerForActivityResult(
                 new ActivityResultContracts.RequestMultiplePermissions(),
                 this::handlePermissionsResult
         );
-//        permissionLauncher = activity.registerForActivityResult(
-//                new ActivityResultContracts.StartActivityForResult(),
-//        this::handlePermissionsResult
-//        );
     }
 
     // Set permission callback
@@ -205,15 +212,15 @@ public class ConnectionManager {
     private boolean hasAllPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { // Android 13+
             return ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED &&
-                    ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
-                    ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
-                    ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+                    ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED;// &&
+//                    ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
+//                    ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { // Android 12
             return ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED &&
-                    ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
-                    ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+                    ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED;// &&
+//                    ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         } else { // Below Android 12
-            return ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            return true;//ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         }
     }
 
@@ -229,15 +236,15 @@ public class ConnectionManager {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 permissions.add(Manifest.permission.BLUETOOTH_SCAN);
                 permissions.add(Manifest.permission.BLUETOOTH_CONNECT);
-                permissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
-                permissions.add(Manifest.permission.POST_NOTIFICATIONS);
+//                permissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
+//                permissions.add(Manifest.permission.POST_NOTIFICATIONS);
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 permissions.add(Manifest.permission.BLUETOOTH_SCAN);
                 permissions.add(Manifest.permission.BLUETOOTH_CONNECT);
+//                permissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            } /*else {
                 permissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
-            } else {
-                permissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
-            }
+            }*/
 
             permissionLauncher.launch(permissions.toArray(new String[0]));
         }
@@ -329,9 +336,9 @@ public class ConnectionManager {
 
     // Check Bluetooth and GPS state
     public boolean checkBluetoothAndGPSState() {
-        LocationManager locationManager = (LocationManager) activity.getSystemService(Context.LOCATION_SERVICE);
+//        LocationManager locationManager = (LocationManager) activity.getSystemService(Context.LOCATION_SERVICE);
         boolean isBluetoothEnabled = bluetoothAdapter != null && bluetoothAdapter.isEnabled();
-        boolean isGpsEnabled = locationManager != null && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+        boolean isGpsEnabled = true;//locationManager != null && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
 
         if (isGpsEnabled && isBluetoothEnabled) {
             // Both Bluetooth and GPS are enabled
@@ -399,7 +406,7 @@ public class ConnectionManager {
             }
 
             // چک کردن تغییرات وضعیت GPS نیز اضافه شود
-            if (action.equals(LocationManager.PROVIDERS_CHANGED_ACTION)) {
+            /*if (action.equals(LocationManager.PROVIDERS_CHANGED_ACTION)) {
                 LocationManager locationManager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
                 boolean isGpsEnabled = locationManager != null && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
 
@@ -410,7 +417,7 @@ public class ConnectionManager {
                     Log.d(TAG, "GPS روشن شد!");
                     checkBluetoothAndGPSState();
                 }
-            }
+            }*/
         }
     };
 
@@ -435,7 +442,7 @@ public class ConnectionManager {
         if (!receiversRegistered) {
             IntentFilter filter = new IntentFilter();
             filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
-            filter.addAction(LocationManager.PROVIDERS_CHANGED_ACTION);
+//            filter.addAction(LocationManager.PROVIDERS_CHANGED_ACTION);
             activity.registerReceiver(bluetoothStateReceiver, filter);
             receiversRegistered = true;
         }
@@ -463,7 +470,7 @@ public class ConnectionManager {
     private void evaluateConnectionState() {
         LocationManager locationManager = (LocationManager) activity.getSystemService(Context.LOCATION_SERVICE);
         boolean isBt = bluetoothAdapter != null && bluetoothAdapter.isEnabled();
-        boolean isGps = locationManager != null && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+        boolean isGps = true;//locationManager != null && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
 
 
         ConnectionState newState;

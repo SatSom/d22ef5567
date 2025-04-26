@@ -5,6 +5,8 @@ import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothDevice;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.Handler;
 import android.util.Log;
 
 import com.ark.ArkException;
@@ -19,6 +21,7 @@ import com.clj.fastble.scan.BleScanRuleConfig;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.onsemi.androidble.BleUtil;
+import com.pec.cubes.Interfaces.ConnectionDeviceCallback;
 import com.pec.cubes.MainActivity;
 import com.pec.cubes.R;
 import com.pec.cubes.Utils.Events.BLEAdapterEvent;
@@ -34,6 +37,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import android.bluetooth.BluetoothAdapter;
 
 @SuppressLint("MissingPermission")
@@ -199,9 +205,9 @@ public class DeviceManager {
         saveToPrefs(context); // ذخیره لیست خالی
     }
 
-    public CompletableFuture<String> getPairMacAddress_byParameter(String mainMac) {
+    public CompletableFuture<String> getPairMacAddress_byParameter(Device d) {
         return CompletableFuture.supplyAsync(() -> {
-            Log.d(TAG, "Searching for paired device of " + mainMac);
+            Log.d(TAG, "Searching for paired device of " );
 
             return "";
         });
@@ -332,7 +338,7 @@ public class DeviceManager {
 
             // جستجو برای دستگاه‌های جدید
             try {
-                ArrayList<String> foundMacs = getMacsOfDevicesScan(context).join();
+                ArrayList<String> foundMacs = getMacsOfDevicesScan(context).get(5, TimeUnit.SECONDS);
                 status = canConnect(context, foundMacs);
                 return status;
             } catch (Exception e) {
@@ -343,21 +349,34 @@ public class DeviceManager {
     }
 
     private ConnectionStatus canConnect(Context context, ArrayList<String> macAddresses) {
-        for (String mac : macAddresses) {
-            Device device = findDeviceModelByMac_fromSaveList(mac);
+        Device device1 = null, device2 = null;
+        AtomicBoolean deviceConnection = new AtomicBoolean(false);
 
+        for (String mac : macAddresses)
+        {
+            Device device = findDeviceModelByMac_fromSaveList(mac);
             try {
-                boolean isConnected = ConnectionManager.getInstance().toConnect(mac).join();
+                // مرحله اول: اتصال ساده از طریق toConnect (اولیه)
+                boolean isConnected = ConnectionManager.getInstance().toConnect(mac).get(5, TimeUnit.SECONDS);
                 if (!isConnected) continue;
 
-                if (device == null) {
-                    // دستگاه قبلاً ذخیره نشده است
-                    String pairedMac = getPairMacAddress_byParameter(mac).join();
+                // اگر ذخیره نبود
+                if (device == null)
+                {
+                    device1 = getNewDeviceFromMac(context, mac);
+                    // مرحله دوم: اتصال واقعی با onConnected و onConnectionFailed
+                    deviceConnection.set(waitForDeviceConnection(device1).get(5, TimeUnit.SECONDS));
+                    if (!deviceConnection.get()) continue; // اگر واقعی هم نشد، برو سراغ بعدی
+
+                    String pairedMac = getPairMacAddress_byParameter(device1).get(5, TimeUnit.SECONDS);
                     if (pairedMac != null && !pairedMac.isEmpty()) {
-                        boolean isPairedConnected = ConnectionManager.getInstance().toConnect(pairedMac).join();
-                        if (isPairedConnected) {
-                            Device device1 = getNewDeviceFromMac(context, mac);
-                            Device device2 = getNewDeviceFromMac(context, pairedMac);
+                        boolean isPairedConnected = ConnectionManager.getInstance().toConnect(pairedMac).get(5, TimeUnit.SECONDS);
+                        if (isPairedConnected)
+                        {
+                            device2 = getNewDeviceFromMac(context, pairedMac);
+                            deviceConnection.set(waitForDeviceConnection(device2).get(5, TimeUnit.SECONDS));
+                            if (!deviceConnection.get()) return ConnectionStatus.PARTIAL_SUCCESS;
+
                             HA_ItemModel newHA_model = new HA_ItemModel("Q10", device1, device2);
                             addDeviceModel(context, newHA_model);
                             return ConnectionStatus.CONNECTED;
@@ -365,31 +384,63 @@ public class DeviceManager {
                             return ConnectionStatus.PARTIAL_SUCCESS;
                         }
                     } else {
-                        return ConnectionStatus.PARTIAL_SUCCESS;
+                        device1.toDisconnectDevice();
+                        ConnectionManager.getInstance().disconnect();
+                        continue;//return ConnectionStatus.NOT_CONNECTED;
                     }
                 } else {
-                    // دستگاه از قبل در لیست وجود دارد
+                    // in saved data
+                    // مرحله دوم: اتصال واقعی با onConnected و onConnectionFailed
+                    deviceConnection.set(waitForDeviceConnection(device).get(5, TimeUnit.SECONDS));
+                    if (!deviceConnection.get()) continue; // اگر واقعی هم نشد، برو سراغ بعدی
+
                     String pairedMac = getPairMacAddress_bySaved(mac);
                     if (pairedMac != null && !pairedMac.isEmpty()) {
-                        boolean isPairedConnected = ConnectionManager.getInstance().toConnect(pairedMac).join();
+                        boolean isPairedConnected = ConnectionManager.getInstance().toConnect(pairedMac).get(5, TimeUnit.SECONDS);
                         if (isPairedConnected) {
+                            device2 = findDeviceModelByMac_fromSaveList(pairedMac);
+                            if (device2 == null) return ConnectionStatus.PARTIAL_SUCCESS;
+                            deviceConnection.set(waitForDeviceConnection(device2).get(5, TimeUnit.SECONDS));
+                            if (!deviceConnection.get()) return ConnectionStatus.PARTIAL_SUCCESS;
                             return ConnectionStatus.CONNECTED;
                         } else {
-                            //  ConnectionManager.getInstance().disconnect();
-                            //  return ConnectionStatus.PARTIAL_FAILURE;
                             return ConnectionStatus.PARTIAL_SUCCESS;
                         }
                     } else {
                         return ConnectionStatus.PARTIAL_SUCCESS;
                     }
                 }
+
             } catch (Exception e) {
+                if (device1 != null) device1.toDisconnectDevice();
+                if (device2 != null) device2.toDisconnectDevice();
+                ConnectionManager.getInstance().disconnect();
                 Log.e(TAG, "Error connecting to device " + mac + ": " + e.getMessage());
-                continue;
+                return ConnectionStatus.NOT_CONNECTED;
             }
         }
 
         return ConnectionStatus.NOT_CONNECTED;
+    }
+
+
+    private  CompletableFuture<Boolean> waitForDeviceConnection(Device device) {
+        CompletableFuture<Boolean> future = new CompletableFuture<>();
+
+        device.setConnectionListener(new ConnectionDeviceCallback() {
+            @Override
+            public void onSuccess() {
+                future.complete(true);
+            }
+
+            @Override
+            public void onFailure(String errorMessage) {
+                future.complete(false);
+            }
+        });
+
+        device.toConnectDevice(); // شروع اتصال واقعی
+        return future;
     }
 
 

@@ -19,7 +19,7 @@ public abstract class BasePermissionFragment extends Fragment
     protected boolean readyPermissions = false;
 
     // Flag to track if we were previously connected
-    private boolean wasConnected = false;
+    protected boolean wasConnected = false;
 
     @Nullable
     @Override
@@ -53,15 +53,6 @@ public abstract class BasePermissionFragment extends Fragment
 //                        "بلوتوث یا GPS خاموش شده است. لطفاً آن‌ها را روشن کنید.",
 //                        Toast.LENGTH_LONG).show());
         readyPermissions = connectionManager.check_Permissions_BluetoothAndGPS();
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-//        requireActivity().runOnUiThread(() ->
-//                Toast.makeText(requireContext(),
-//                        "بلوتوث یا********.",
-//                        Toast.LENGTH_LONG).show());
     }
 
     @Override

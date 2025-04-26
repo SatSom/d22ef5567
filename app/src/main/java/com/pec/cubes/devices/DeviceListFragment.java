@@ -42,7 +42,7 @@ import taimoor.sultani.sweetalert2.Sweetalert;
  */
 @SuppressLint("MissingPermission")
 
-public class DeviceListFragment extends BasePermissionFragment {
+public class DeviceListFragment extends Fragment {
 
     ShimmerFrameLayout shimmerTitle;
     private final String TAG = DeviceListFragment.class.getName();
@@ -104,7 +104,7 @@ public class DeviceListFragment extends BasePermissionFragment {
     }
 
     @Override
-    public View onCreateFragmentView(LayoutInflater inflater, ViewGroup container,
+    public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         View rootView = inflater.inflate(R.layout.fragment_device_list, container, false);
 
@@ -147,7 +147,7 @@ public class DeviceListFragment extends BasePermissionFragment {
         footerView.setVisibility(View.GONE);
         footerView.setOnClickListener(view -> search());
 
-        ConnectionManager.getInstance().initialize(requireActivity());
+//        ConnectionManager.getInstance().initialize(requireActivity());
         DeviceManager.getInstance().firstTimeInitialisation(requireActivity());
 
         /*Device nd = new Device(targetMacAddress, Device.Side.CENTRAL_LEFT);
@@ -174,10 +174,36 @@ public class DeviceListFragment extends BasePermissionFragment {
     }
 
 
-    @Override
-    protected void onPermissionOrConnectivityChanged(boolean isReady) {
+//    @Override
+//    protected void onPermissionOrConnectivityChanged(boolean isReady) {
+//
+//    }
 
-    }
+
+//    @Override
+//    public void onStart() {
+//        super.onStart();
+//        connectionManager.registerReceivers();
+//    }
+//
+//    @Override
+//    public void onStop() {
+//        super.onStop();
+//        connectionManager.unregisterReceivers();
+//    }
+
+//    @Override
+//    public void onResume() {
+//        super.onResume();
+//        // Check permissions, Bluetooth and GPS
+//        readyPermissions = connectionManager.check_Permissions_BluetoothAndGPS();
+//
+//        // If permissions were ready but now they're not, notify child classes
+//        if (wasConnected && !readyPermissions) {
+//            onPermissionOrConnectivityChanged(false);
+//            wasConnected = false;
+//        }
+//    }
 
     private void startSearch() {
 
@@ -195,11 +221,11 @@ public class DeviceListFragment extends BasePermissionFragment {
 //        resultConnectionMessage(status);
 
         // Show searching dialog
-//        pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
-//                .setTitleText("Searching for Hearing Aids")
-//                .setContentText("Please wait...");
-//        pDialog.show();
-//        pDialog.setCancelable(false);
+        pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
+                .setTitleText("Searching for Hearing Aids")
+                .setContentText("Please wait, this may take a time...");
+        pDialog.show();
+        pDialog.setCancelable(false);
 
         Toast.makeText(getContext(),
                 "This may take several seconds! \uD83D\uDE2E\u200D\uD83D\uDCA8", Toast.LENGTH_LONG);

@@ -23,7 +23,7 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:navigationBarColor">@color/bottomBarColor</item>
-        <item name="itemShapeFillColor">@color/red</item>
+        <item name="itemShapeFillColor">@color/blue2</item>
         <!--        <item name="android:focusable">true</item>-->
         <!--        <item name="android:clickable">true</item>-->
         <!--        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>-->

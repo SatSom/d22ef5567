@@ -77,7 +77,13 @@ import android.view.WindowManager;
 import android.widget.Toast;
 
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity
+        implements ConnectionManager.OnBluetoothGpsReadyListener, ConnectionManager.PermissionCallback {
+
+    private boolean readyPermissions = false;
+
+    // Flag to track if we were previously connected
+    private boolean wasConnected = false;
 
     public static final int BLE_ENABLE_CODE = 2;
     private static final int REQUEST_BLUETOOTH_SCAN = 1;
@@ -169,6 +175,8 @@ public class MainActivity extends AppCompatActivity {
         // مقداردهی اولیه ConnectionManager
         connectionManager = ConnectionManager.getInstance();
         connectionManager.initialize(this);
+        connectionManager.setBluetoothGpsReadyListener(this);
+        connectionManager.setPermissionCallback(this);
 
 //        NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
 //                .findFragmentById(R.id.nav_graph_devices);
@@ -250,6 +258,67 @@ public class MainActivity extends AppCompatActivity {
         // لغو ثبت BroadcastReceiver در onStop اکتیویتی
         connectionManager.unregisterReceivers();
     }
+    @Override
+    public void onBluetoothOrGpsDisconnected() {
+        readyPermissions = false;
+        wasConnected = false;
+//        onPermissionOrConnectivityChanged(false);
+
+        // نمایش پیام به کاربر
+//        requireActivity().runOnUiThread(() ->
+//                Toast.makeText(requireContext(),
+//                        "بلوتوث یا GPS خاموش شده است. لطفاً آن‌ها را روشن کنید.",
+//                        Toast.LENGTH_LONG).show());
+        readyPermissions = connectionManager.check_Permissions_BluetoothAndGPS();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Check permissions, Bluetooth and GPS
+        readyPermissions = connectionManager.check_Permissions_BluetoothAndGPS();
+
+        // If permissions were ready but now they're not, notify child classes
+        if (wasConnected && !readyPermissions) {
+//            onPermissionOrConnectivityChanged(false);
+            wasConnected = false;
+        }
+    }
+
+    @Override
+    public void onPermissionGranted() {
+//         Permission granted, now check if BT and GPS are also ready
+        connectionManager.check_Permissions_BluetoothAndGPS();
+        connectionManager.checkBluetoothAndGPSState();
+    }
+
+    @Override
+    public void onBluetoothGpsReady() {
+        // این متد در کلاس‌های فرزند پیاده‌سازی می‌شود
+        readyPermissions = true;
+        wasConnected = true;
+    }
+    @Override
+    public void onPause() {
+        super.onPause();
+        // Save current connectivity state
+        wasConnected = readyPermissions;
+    }
+
+    //    @Override
+    public void onPermissionDenied() {
+        readyPermissions = false;
+        wasConnected = false;
+//        onPermissionOrConnectivityChanged(false);
+//        Toast.makeText(requireContext(), "برای استفاده از اپلیکیشن CUBE، دسترسی‌های لازم باید فعال باشند", Toast.LENGTH_LONG).show();
+    }
+
+    // Helper method to check if we're ready to connect
+    protected boolean isReadyToConnect() {
+        return readyPermissions;
+    }
+
+
 
     private BroadcastReceiver mBroadCastReceiverPair = new BroadcastReceiver() {
         @Override
