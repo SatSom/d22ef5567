@@ -108,6 +108,7 @@ public class DeviceManager {
         SDKSUtils.instance().extractLib(context);
         productManager = SDKSUtils.instance().getProductManager();
         ezairoLib = SDKSUtils.instance().getLibrary();
+        Log.d(TAG, "Initialized device manager ");
         try {
 //            productManager = ProductManager.getInstance();
 //            String libraryPath = SDKSUtils.extractAsset(context, "E7160SL.library");
@@ -203,24 +204,6 @@ public class DeviceManager {
         loadFromPrefs(context); // بارگذاری لیست در صورت نیاز
         deviceModelList.clear();
         saveToPrefs(context); // ذخیره لیست خالی
-    }
-
-    public CompletableFuture<String> getPairMacAddress_byParameter(Device d) {
-        return CompletableFuture.supplyAsync(() -> {
-            Log.d(TAG, "Searching for paired device of " );
-
-            return "";
-        });
-    }
-
-    public String getPairMacAddress_bySaved(String mainMac) {
-        for (HA_ItemModel deviceModel : deviceModelList) {
-            if (deviceModel.getLeftDevice().getAddress().equals(mainMac))
-                return deviceModel.getRightDevice().getAddress();
-            if (deviceModel.getRightDevice().getAddress().equals(mainMac))
-                return deviceModel.getLeftDevice().getAddress();
-        }
-        return null;
     }
 
     // macAddress is for a device that around the mobile and pairedMacAddress maybe not!
@@ -330,15 +313,20 @@ public class DeviceManager {
             ArrayList<String> savedMacs = getSavedMacs(context);
             status = canConnect(context, savedMacs);
             if (status != ConnectionStatus.NOT_CONNECTED) return status;
+            Log.d(TAG, "not in saved");
 
             // بررسی دستگاه‌های جفت شده بلوتوث
             ArrayList<String> boundedDevicesMac = getMacsOfBounded_BTDevices(context);
+            Log.d(TAG, "boundedDevicesMac: " + boundedDevicesMac);
             status = canConnect(context, boundedDevicesMac);
             if (status != ConnectionStatus.NOT_CONNECTED) return status;
+
+            Log.d(TAG, "not in paired bt devices");
 
             // جستجو برای دستگاه‌های جدید
             try {
                 ArrayList<String> foundMacs = getMacsOfDevicesScan(context).get(5, TimeUnit.SECONDS);
+                Log.d(TAG, "scan bt devices");
                 status = canConnect(context, foundMacs);
                 return status;
             } catch (Exception e) {
@@ -357,28 +345,33 @@ public class DeviceManager {
             Device device = findDeviceModelByMac_fromSaveList(mac);
             try {
                 // مرحله اول: اتصال ساده از طریق toConnect (اولیه)
-                boolean isConnected = ConnectionManager.getInstance().toConnect(mac).get(5, TimeUnit.SECONDS);
+                boolean isConnected = ConnectionManager.getInstance().toConnect(mac).get(15, TimeUnit.SECONDS);
+                Log.v(TAG, "isConnected: " + isConnected + ", " + mac);
                 if (!isConnected) continue;
 
                 // اگر ذخیره نبود
                 if (device == null)
                 {
                     device1 = getNewDeviceFromMac(context, mac);
-                    // مرحله دوم: اتصال واقعی با onConnected و onConnectionFailed
-                    deviceConnection.set(waitForDeviceConnection(device1).get(5, TimeUnit.SECONDS));
+                    Log.v(TAG, "my device: " + device1);
+                            // مرحله دوم: اتصال واقعی با onConnected و onConnectionFailed
+                    deviceConnection.set(waitForDeviceConnection(device1).get(20, TimeUnit.SECONDS));
+                    Log.v(TAG, "deviceConnection.get(): " + deviceConnection.get() + ", " + mac);
                     if (!deviceConnection.get()) continue; // اگر واقعی هم نشد، برو سراغ بعدی
 
-                    String pairedMac = getPairMacAddress_byParameter(device1).get(5, TimeUnit.SECONDS);
-                    if (pairedMac != null && !pairedMac.isEmpty()) {
-                        boolean isPairedConnected = ConnectionManager.getInstance().toConnect(pairedMac).get(5, TimeUnit.SECONDS);
-                        if (isPairedConnected)
+                    String peerMac = device1.getBinauralPeerAddress();
+                    if (peerMac != null && !peerMac.isEmpty()) {
+                        boolean isPeerConnected = ConnectionManager.getInstance().toConnect(peerMac).get(15, TimeUnit.SECONDS);
+                        if (isPeerConnected)
                         {
-                            device2 = getNewDeviceFromMac(context, pairedMac);
-                            deviceConnection.set(waitForDeviceConnection(device2).get(5, TimeUnit.SECONDS));
+                            device2 = getNewDeviceFromMac(context, peerMac);
+                            deviceConnection.set(waitForDeviceConnection(device2).get(20, TimeUnit.SECONDS));
                             if (!deviceConnection.get()) return ConnectionStatus.PARTIAL_SUCCESS;
 
+                            Log.v(TAG, "main mac: " + mac + ", peer mac: " + peerMac);
                             HA_ItemModel newHA_model = new HA_ItemModel("Q10", device1, device2);
                             addDeviceModel(context, newHA_model);
+
                             return ConnectionStatus.CONNECTED;
                         } else {
                             return ConnectionStatus.PARTIAL_SUCCESS;
@@ -391,16 +384,16 @@ public class DeviceManager {
                 } else {
                     // in saved data
                     // مرحله دوم: اتصال واقعی با onConnected و onConnectionFailed
-                    deviceConnection.set(waitForDeviceConnection(device).get(5, TimeUnit.SECONDS));
+                    deviceConnection.set(waitForDeviceConnection(device).get(20, TimeUnit.SECONDS));
                     if (!deviceConnection.get()) continue; // اگر واقعی هم نشد، برو سراغ بعدی
 
-                    String pairedMac = getPairMacAddress_bySaved(mac);
-                    if (pairedMac != null && !pairedMac.isEmpty()) {
-                        boolean isPairedConnected = ConnectionManager.getInstance().toConnect(pairedMac).get(5, TimeUnit.SECONDS);
-                        if (isPairedConnected) {
-                            device2 = findDeviceModelByMac_fromSaveList(pairedMac);
+                    String peerMac = device.getBinauralPeerAddress();
+                    if (peerMac != null && !peerMac.isEmpty()) {
+                        boolean isPeerConnected = ConnectionManager.getInstance().toConnect(peerMac).get(15, TimeUnit.SECONDS);
+                        if (isPeerConnected) {
+                            device2 = findDeviceModelByMac_fromSaveList(peerMac);
                             if (device2 == null) return ConnectionStatus.PARTIAL_SUCCESS;
-                            deviceConnection.set(waitForDeviceConnection(device2).get(5, TimeUnit.SECONDS));
+                            deviceConnection.set(waitForDeviceConnection(device2).get(20, TimeUnit.SECONDS));
                             if (!deviceConnection.get()) return ConnectionStatus.PARTIAL_SUCCESS;
                             return ConnectionStatus.CONNECTED;
                         } else {

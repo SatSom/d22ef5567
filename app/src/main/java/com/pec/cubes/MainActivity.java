@@ -118,6 +118,13 @@ public class MainActivity extends AppCompatActivity
     private ParameterList parameters;
     private ParameterList systemParameters;
     private BluetoothAdapter bluetoothAdapter;
+
+    private static Boolean clickedAddDevices = false;
+    public static void clicked()
+    {
+        clickedAddDevices = true;
+    }
+//    public static Boolean
     public enum ReadWriteMode
     {
         NVM,
@@ -196,6 +203,52 @@ public class MainActivity extends AppCompatActivity
         NavController navController = navHostFragment.getNavController();
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
         NavigationUI.setupWithNavController(bottomNavigationView, navController);
+
+        bottomNavigationView.setOnItemSelectedListener(item -> {
+            switch (item.getItemId()) {
+                case R.id.homeFragment:
+                    navController.navigate(R.id.homeFragment);
+                    item.setChecked(true); // ← دستی تنظیم کن
+                    return true;
+                case R.id.devicesFragment:
+                    if (clickedAddDevices || !DeviceManager.getInstance().getDevices(this).isEmpty())
+                        navController.navigate(R.id.deviceListFragment);
+                    else navController.navigate(R.id.devicesFragment);
+                    item.setChecked(true);
+                    return true;
+                case R.id.supportFragment:
+                    navController.navigate(R.id.supportFragment);
+                    item.setChecked(true);
+                    return true;
+                case R.id.menuFragment:
+                    navController.navigate(R.id.menuFragment);
+                    item.setChecked(true);
+                    return true;
+            }
+            return false;
+        });
+
+
+//
+//        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+//            int destId = destination.getId();
+//
+//            Log.d(TAG, "destId: " + destId);
+//
+//            if (destId == R.id.homeFragment) {
+//                bottomNavigationView.getMenu().findItem(R.id.homeFragment).setChecked(true);
+//            } else if (destId == R.id.devicesFragment) {
+//                bottomNavigationView.getMenu().findItem(R.id.devicesFragment).setChecked(true);
+//            } else if (destId == R.id.supportFragment) {
+//                bottomNavigationView.getMenu().findItem(R.id.supportFragment).setChecked(true);
+//            } else if (destId == R.id.menuFragment) {
+//                bottomNavigationView.getMenu().findItem(R.id.menuFragment).setChecked(true);
+//            } else {
+//                // این قسمت برای فرگمنت‌های داخلی هست که نمی‌خوای bottomNavigationView چیزی رو نشون بده یا تغییر بده
+//            }
+//        });
+
+
         /*
         boolean aa = false;
         if (savedInstanceState == null) { // فقط بار اول بررسی کند

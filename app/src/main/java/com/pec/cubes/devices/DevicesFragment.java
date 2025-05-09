@@ -2,6 +2,8 @@ package com.pec.cubes.devices;
 
 import static androidx.core.content.ContextCompat.registerReceiver;
 import static com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade;
+import static com.pec.cubes.MainActivity.clicked;
+
 import android.Manifest;
 
 import android.annotation.SuppressLint;
@@ -79,7 +81,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.CompletableFuture;
 
@@ -96,6 +101,7 @@ public class DevicesFragment extends Fragment {
     private Handler handler = new Handler(Looper.getMainLooper());
     private BleDevice connectedDevice;
 
+    View rootView;
 
     private String knownSerialNumber = "14012402"; // سریال نامبر دستگاه که می‌دانید
     private boolean readyPermissions = false;
@@ -110,7 +116,6 @@ public class DevicesFragment extends Fragment {
         return drawableResourceId;
     }
 
-    View rootView;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -174,6 +179,11 @@ public class DevicesFragment extends Fragment {
             }
         });*/
 
+        rootView.post(() -> {
+            if (!DeviceManager.getInstance().getDevices(getContext()).isEmpty())
+                switchToNewFragment();
+        });
+
         return rootView;
     }
 
@@ -184,6 +194,8 @@ public class DevicesFragment extends Fragment {
 
     private void switchToNewFragment()
     {
+
+        clicked();
 //        if (!this.readyPermissions) return;
 //        connectionManager.unregisterReceivers();
         NavController navController = Navigation.findNavController(rootView);

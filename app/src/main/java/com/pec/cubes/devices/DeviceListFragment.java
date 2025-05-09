@@ -19,6 +19,7 @@ import android.widget.Toast;
 
 import com.clj.fastble.BleManager;
 import com.facebook.shimmer.ShimmerFrameLayout;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.pec.cubes.HA.ConnectionManager;
 import com.pec.cubes.HA.Device;
@@ -45,21 +46,21 @@ import taimoor.sultani.sweetalert2.Sweetalert;
 public class DeviceListFragment extends Fragment {
 
     ShimmerFrameLayout shimmerTitle;
+    BottomNavigationView bottomNavigationView;
     private final String TAG = DeviceListFragment.class.getName();
     ConstraintLayout searchBtn;
     CircularProgressIndicator circularProgressIndicator;
     TextView availableDevices_search_tv;
-    ConstraintLayout rootSearchLayout;
     boolean isAvailableDevice = false;
     private String targetMacAddress = "60:C0:BF:AF:17:79"; // مک آدرس دستگاه خود را اینجا وارد کنید
 
     private ListView ha_listView;
     private HA_ListAdapter ha_adapter;
-    private List<HA_ItemModel> ha_itemList;
+    private ArrayList<HA_ItemModel> ha_itemList = new ArrayList<>();
     private View footerView;
     Sweetalert pDialog;
     protected boolean readyPermissions = false;
-
+    long startTime;
 
 
     // TODO: Rename parameter arguments, choose names that match
@@ -107,22 +108,26 @@ public class DeviceListFragment extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
+
         View rootView = inflater.inflate(R.layout.fragment_device_list, container, false);
+        DeviceManager.getInstance().firstTimeInitialisation(requireActivity());
 
 //        ConnectionManager.getInstance().setBluetoothGpsReadyListener(this);
 
         searchBtn = rootView.findViewById(R.id.btnSearch);
         circularProgressIndicator = searchBtn.findViewById(R.id.progressSearch);
         availableDevices_search_tv = searchBtn.findViewById(R.id.deviceSearch_txt);
-        rootSearchLayout = searchBtn.findViewById(R.id.back_root_search);
 
         searchBtn.setOnClickListener(view -> startSearch());
 
         shimmerTitle = requireActivity().findViewById(R.id.shimmerImageTitle);
+        bottomNavigationView = requireActivity().findViewById(R.id.bottomNavigationView);
 
         ha_listView = rootView.findViewById(R.id.ha_listView);
 
-        List<HA_ItemModel> ha_itemList = DeviceManager.getInstance().getDevices(getContext());
+        Log.d(TAG, "count: " + DeviceManager.getInstance().getDevices(getContext()).stream().count());
+
+        ha_itemList = DeviceManager.getInstance().getDevices(getContext());
 
         ha_adapter = new HA_ListAdapter(getContext(), ha_itemList);
         ha_adapter.setOnItemClickListener(new HA_ListAdapter.OnItemClickListener() {
@@ -148,38 +153,43 @@ public class DeviceListFragment extends Fragment {
         footerView.setVisibility(View.GONE);
         footerView.setOnClickListener(view -> search());
 
+        if (!DeviceManager.getInstance().getDevices(getContext()).isEmpty())
+        {
+            isAvailableDevice = true;
+            availableDevice();
+        }
+
         // I think this is error: ;D ;D
 //        ConnectionManager.getInstance().initialize(requireActivity());
-        DeviceManager.getInstance().firstTimeInitialisation(requireActivity());
 
         // Show searching dialog
-        pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
+        /*DpDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
                 .setTitleText("Searching for Hearing Aids")
-                .setContentText("Please be patient as it may take some time....");
+                .setContentText("Please be patient and Don't exit app!");
         pDialog.show();
         pDialog.setCancelable(false);
 
+        startTime = System.currentTimeMillis();
 
-        Device nd = new Device(targetMacAddress, Device.Side.CENTRAL_LEFT, "");
+        evice nd = new Device(targetMacAddress, Device.Side.CENTRAL_LEFT, "");
         nd.setConnectionListener(new ConnectionDeviceCallback() {
             @Override
             public void onSuccess() {
                 requireActivity().runOnUiThread(() -> {
                     Log.v(TAG, "first peer find: " + nd.getBinauralPeerAddress());
-                    Toast.makeText(getContext(), "yes left " + nd.getBinauralPeerAddress(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(getContext(), "Connected to first device \n and try to another!", Toast.LENGTH_LONG).show();
                     try2ConnectPeer(targetMacAddress, nd.getBinauralPeerAddress(), Device.Side.PERIPHERAL_RIGHT);
-//                    pDialog.dismiss();
                 });
             }
 
             @Override
             public void onFailure(String errorMessage) {
                 requireActivity().runOnUiThread(() -> {
-                    pDialog.dismiss();
+                    pDialog.dismissWithAnimation();
                     Toast.makeText(getContext(), errorMessage, Toast.LENGTH_LONG).show();
                 });
             }
-        });
+        });*/
 
         return rootView;
     }
@@ -187,23 +197,25 @@ public class DeviceListFragment extends Fragment {
     private void try2ConnectPeer(String mainAddress, String peerAddress, Device.Side peerSide)
     {
         // Show searching dialog
-//        pDialog.setTitleText("Searching for Peer Hearing Aids");
+        pDialog.setTitleText("Searching for Peer Hearing Aid");
 
         Device nd = new Device(peerAddress, peerSide, mainAddress);
         nd.setConnectionListener(new ConnectionDeviceCallback() {
             @Override
             public void onSuccess() {
                 requireActivity().runOnUiThread(() -> {
-                    pDialog.dismiss();
+                    pDialog.dismissWithAnimation();
                     Log.v(TAG, "second peer find: " + nd.getBinauralPeerAddress());
-                    Toast.makeText(getContext(), "yes right " + nd.getBinauralPeerAddress(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(getContext(), "The search is completed.", Toast.LENGTH_SHORT).show();
+                    long estimatedTime = System.currentTimeMillis() - startTime;
+                    Log.e(TAG, "time elapsed: " + estimatedTime);
                 });
             }
 
             @Override
             public void onFailure(String errorMessage) {
                 requireActivity().runOnUiThread(() -> {
-                    pDialog.dismiss();
+                    pDialog.dismissWithAnimation();
                     Toast.makeText(getContext(), errorMessage, Toast.LENGTH_LONG).show();
                 });
             }
@@ -211,10 +223,12 @@ public class DeviceListFragment extends Fragment {
     }
 
     private void startSearch() {
+        for (int i = 0; i < bottomNavigationView.getMenu().size(); i++)
+            bottomNavigationView.getMenu().getItem(i).setEnabled(false);
 
         CookieBar.build(requireActivity())           // Provide activity, using this@MainActivity / getActivity() or otherwise
-                .setTitle("TITLE")         // String resources are also supported
-                .setMessage("MESSAGE")     // i.e. R.string.message
+                .setTitle("Start")         // String resources are also supported
+                .setMessage("The bottom navigation is disabled")     // i.e. R.string.message
                 .show();                    // Cookies are displayed at the top by default
 
         if (isAvailableDevice) return;
@@ -226,17 +240,17 @@ public class DeviceListFragment extends Fragment {
 //        resultConnectionMessage(status);
 
         // Show searching dialog
-        pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
-                .setTitleText("Searching for Hearing Aids")
-                .setContentText("Please be patient as it may take some time....");
-        pDialog.show();
-        pDialog.setCancelable(false);
+//        pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
+//                .setTitleText("Searching for Hearing Aids")
+//                .setContentText("Please be patient as it may take some time....");
+//        pDialog.show();
+//        pDialog.setCancelable(false);
 
         // Start the search process
         DeviceManager.getInstance().connectToHearingAids(requireActivity())
                 .thenAccept(status -> {
                     requireActivity().runOnUiThread(() -> {
-                        pDialog.dismissWithAnimation();
+//                        pDialog.dismissWithAnimation();
                         resultConnectionMessage(status);
                     });
                 });
@@ -259,37 +273,51 @@ public class DeviceListFragment extends Fragment {
 
     private void switchAvailableDeviceButton()
     {
+        CookieBar.build(requireActivity())           // Provide activity, using this@MainActivity / getActivity() or otherwise
+                .setTitle("Start")         // String resources are also supported
+                .setMessage("The bottom navigation is enabled")     // i.e. R.string.message
+                .show();
+        for (int i = 0; i < bottomNavigationView.getMenu().size(); i++)
+            bottomNavigationView.getMenu().getItem(i).setEnabled(true);
+
+        bottomNavigationView.setOnTouchListener(null);  // لمس‌ها آزاد می‌شن
+
         if (isAvailableDevice) return;
+        availableDevice();
+    }
+
+    private void availableDevice()
+    {
         isAvailableDevice = true;
         circularProgressIndicator.setVisibility(View.GONE);
         searchBtn.setEnabled(false);
         ObjectAnimator
                 .ofFloat(availableDevices_search_tv, "alpha", 0f, 1f)
                 .setDuration(500).start(); availableDevices_search_tv.setText(" My Hearing Aids");
-        rootSearchLayout.getBackground().setTint(Color.TRANSPARENT);
-
-        int initialPadding = rootSearchLayout.getPaddingStart();
+        searchBtn.getBackground().setTint(Color.TRANSPARENT);
+        int initialPadding = searchBtn.getPaddingStart();
         ValueAnimator animator = ValueAnimator.ofInt(initialPadding, 0);
         animator.setDuration(500);
         animator.addUpdateListener(animation -> {
             int currentPadding = (int) animation.getAnimatedValue();
-            rootSearchLayout.setPadding(currentPadding, rootSearchLayout.getPaddingTop(),
-                    currentPadding, rootSearchLayout.getPaddingBottom());
+            searchBtn.setPadding(currentPadding, searchBtn.getPaddingTop(),
+                    currentPadding, searchBtn.getPaddingBottom());
         });
         animator.start();
+
         // Make footer visible
         footerView.setVisibility(View.VISIBLE);
     }
 
-    /*private void updateDevicesList() {
+    private void updateDevicesList() {
         ha_itemList.clear();
         ArrayList<HA_ItemModel> models = DeviceManager.getInstance().getDevices(requireActivity());
 
         for (HA_ItemModel model : models) {
-            HA_ItemModel item = new HA_ItemModel(model);
+            HA_ItemModel item = new HA_ItemModel(model.getName(), model.getLeftDevice(), model.getRightDevice());
 
             // Check if devices are connected and set connection status
-            if (device.getAddress() != null && !device.getAddress().isEmpty()) {
+            /*if (device.getAddress() != null && !device.getAddress().isEmpty()) {
                 boolean isLeftConnected = BleManager.getInstance().isConnected(device.getAddress());
                 item.setLeftConnected(isLeftConnected);
 
@@ -306,21 +334,23 @@ public class DeviceListFragment extends Fragment {
                 if (isRightConnected) {
                     item.setRightBatteryLevel(getRandomBatteryLevel()); // Replace with actual battery reading
                 }
-            }
+            }*/
+//            item.getLeftBatteryLevel()
+//            item.getLeftDevice().getConnected()
 
             // تنظیم وضعیت کلی اتصال
-            item.setConnected(item.isLeftConnected() || item.isRightConnected());
+//            item.setConnected(item.isLeftConnected() || item.isRightConnected());
 
             // تنظیم وضعیت فعال برای اولین دستگاه متصل
-            if (item.isConnected() && !isActiveDeviceExists()) {
-                item.setActive(true);
-            }
+//            if (item.isConnected() && !isActiveDeviceExists()) {
+//                item.setActive(true);
+//            }
 
             ha_itemList.add(item);
         }
 
         ha_adapter.notifyDataSetChanged();
-    }*/
+    }
 
     // متد کمکی برای بررسی وجود دستگاه فعال
     private boolean isActiveDeviceExists() {
@@ -330,12 +360,6 @@ public class DeviceListFragment extends Fragment {
             }
         }
         return false;
-    }
-
-    // This is just for demonstration. In a real app, you'd read the actual battery level
-    private int getRandomBatteryLevel() {
-        Random random = new Random();
-        return random.nextInt(100) + 1; // 1-100
     }
 
     /*private void connectOnlyThisDevice(HA_ItemModel selectedItem, int position) {
@@ -440,27 +464,30 @@ public class DeviceListFragment extends Fragment {
                 break;
 
             case CONNECTED:
-                new Sweetalert(requireActivity(), Sweetalert.SUCCESS_TYPE)
+                /*new Sweetalert(requireActivity(), Sweetalert.SUCCESS_TYPE)
                         .setTitleText("Good job!")
                         .setContentText("I found pair hearing aids! 😀")
-                        .show();
+                        .show();*/
 //                updateDevicesList();
                 switchAvailableDeviceButton();
                 break;
 
             case PARTIAL_FAILURE:
-                new Sweetalert(requireActivity(), Sweetalert.WARNING_TYPE)
-                        .setTitleText("One HA!")
-                        .setContentText("You would need two paired hearing aids together! 🧐")
-                        .show();
+//                new Sweetalert(requireActivity(), Sweetalert.WARNING_TYPE)
+//                        .setTitleText("One HA!")
+//                        .setContentText("You would need two paired hearing aids together! 🧐")
+//                        .show();
+                Toast.makeText(getContext(), "One HA! \n You would need two paired hearing aids together! 🧐", Toast.LENGTH_LONG).show();
 //                updateDevicesList();
                 switchAvailableDeviceButton();
                 break;
 
             case PARTIAL_SUCCESS:
-                new Sweetalert(requireActivity())
-                        .setTitleText("I found only one hearing aid! 🙂")
-                        .show();
+//                new Sweetalert(requireActivity())
+//                        .setTitleText("I found only one hearing aid! 🙂")
+//                        .show();
+                Toast.makeText(getContext(), "One HA! \n You would need two hearing aids together! 🧐", Toast.LENGTH_LONG).show();
+
 //                updateDevicesList();
                 switchAvailableDeviceButton();
                 break;

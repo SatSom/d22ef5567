@@ -6,8 +6,8 @@
     android:backgroundTint="@color/back_ha_list"
     android:clipToOutline="true"
     android:id="@+id/root_haItem"
-    android:paddingHorizontal="@dimen/_13sdp"
-    android:paddingVertical="@dimen/_10sdp"
+    android:paddingHorizontal="@dimen/_15sdp"
+    android:paddingVertical="@dimen/_15sdp"
     android:orientation="horizontal"
     android:layout_height="@dimen/_155sdp">
 
@@ -27,7 +27,8 @@
                 android:id="@+id/q10Left_imageView"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_weight="0.8"
                 android:src="@drawable/q10_cic_left"/>
 
             <Space
@@ -38,6 +39,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
+                android:layout_weight="0.09"
                 android:orientation="horizontal">
 
                 <iam.thevoid.batteryview.BatteryView
@@ -46,6 +48,7 @@
                     android:layout_height="@dimen/_12sdp"
                     app:bv_borderColor="@color/white"
                     app:bv_infillColor="@color/white"
+                    android:layout_gravity="center"
                     app:bv_percent="35"/>
                 <Space
                     android:layout_width="@dimen/_5sdp"
@@ -79,7 +82,8 @@
                 android:id="@+id/q10Right_imageView"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1"
+                android:layout_weight="0.8"
+                android:layout_marginTop="@dimen/_10sdp"
                 android:src="@drawable/q10_cic_right"/>
 
             <Space
@@ -89,6 +93,7 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_weight="0.09"
                 android:layout_gravity="center"
                 android:orientation="horizontal">
 
@@ -109,6 +114,7 @@
                     android:id="@+id/rightBattery"
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/_12sdp"
+                    android:layout_gravity="center"
                     app:bv_borderColor="@color/white"
                     app:bv_infillColor="@color/white"
                     app:bv_percent="35"/>

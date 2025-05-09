@@ -11,7 +11,10 @@
         android:label="fragment_devices"
         tools:layout="@layout/fragment_devices" >
         <action
+            app:enterAnim="@anim/anim_dialogx_default_enter"
             android:id="@+id/action_devicesFragment_to_deviceListFragment"
+            app:popUpTo="@id/devicesFragment"
+            app:popUpToInclusive="true"
             app:destination="@id/deviceListFragment" />
     </fragment>
 

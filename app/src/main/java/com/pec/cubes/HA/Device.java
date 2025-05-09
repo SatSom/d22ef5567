@@ -29,6 +29,7 @@ import com.pec.cubes.Utils.Events.VolumeEvents.VolumeChangeEvent;
 import com.pec.cubes.Utils.EventsHadlers.EventBus;
 import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
 import com.pec.cubes.Utils.SDKSUtils;
+import com.pec.cubes.devices.DeviceData;
 
 import java.io.IOException;
 import java.text.MessageFormat;
@@ -54,7 +55,6 @@ public class Device {
     public ParameterList systemParameters;
     //---------------------------------------
     //----------------------------------------------------------- Lib Vars.
-
     /**
      * Variable indicating if this HA is connected or not
      */
@@ -92,6 +92,36 @@ public class Device {
         void onFailed();
     }
 
+    private DeviceData data; // ← داده اصلی
+    public DeviceData getData() {
+        return this.data;
+    }
+    public void setData(DeviceData data) {
+        this.data = data;
+    }
+//    private DeviceStatusListener statusListener;
+//    public void setStatusListener(DeviceStatusListener listener) {
+//        this.statusListener = listener;
+//    }
+
+    public void updateBattery(int batteryLevel) {
+        if (data.getBatteryLevel() != batteryLevel) {
+            data.setBatteryLevel(batteryLevel);
+            if (statusListener != null) {
+                statusListener.onBatteryChanged(batteryLevel);
+            }
+        }
+    }
+
+    public void updateConnection(boolean isConnected) {
+        if (data.isConnected() != isConnected) {
+            data.setConnected(isConnected);
+            if (statusListener != null) {
+                statusListener.onConnectionChanged(isConnected);
+            }
+        }
+    }
+
     /**
      * Constructor for a hearing aid.
      * This method saves the side locally that it represents and registers to receive all events that
@@ -105,7 +135,8 @@ public class Device {
         this.binauralPeerAddress = peerAddress;
         initParameters();
         setWirelessControlAndMemoryValues();
-        EventBus.registerReceiver(ConnectionStateChangedHandler, ConnectionStateChangedEvent.class.getName());
+
+        registerReceiver();
     }
 
     private void initParameters() {
@@ -291,8 +322,21 @@ public class Device {
                     Log.e(TAG, "peer mac: " + macPeer);
                     setBinauralPeerAddress(macPeer);
 
+
+
 //                    Device nd = new Device(macPeer, Device.Side.CENTRAL_LEFT, getAddress());
                 }
+
+                DeviceData _data = new DeviceData();
+                _data.setAddress(this.address);
+                _data.setPeerAddress(this.binauralPeerAddress);
+                _data.setSerialNumber(this.serialNumber);
+                _data.setBatteryLevel(this.batteryLevel);
+                _data.setConnected(true);
+                _data.setSide(this.side);
+                Log.i(TAG, "_data: " + _data);
+                setData(_data);
+                Log.i(TAG, "data: " + getData());
 
 
 //                Log.i(TAG, "info memory: " + wirelessControl.getCurrentMemory().name() +
