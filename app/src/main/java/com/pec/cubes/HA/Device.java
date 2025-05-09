@@ -4,7 +4,9 @@ import android.content.Context;
 import android.util.Log;
 
 import com.ark.ArkException;
+import com.ark.AsyncResult;
 import com.ark.CommunicationAdaptor;
+import com.ark.CommunicationPort;
 import com.ark.DeviceInfo;
 import com.ark.Library;
 import com.ark.Parameter;
@@ -19,6 +21,7 @@ import com.ark.ProductManager;
 import com.ark.WirelessCommunicationAdaptorStateType;
 import com.ark.WirelessControl;
 import com.pec.cubes.Interfaces.ConnectionDeviceCallback;
+import com.pec.cubes.MainActivity;
 import com.pec.cubes.Utils.Events.BatteryEvents.BatteryStateChangedEvent;
 import com.pec.cubes.Utils.Events.ConnectionEvents.ConnectionStateChangedEvent;
 import com.pec.cubes.Utils.Events.CurrentMemoryCharacteristicChangedEvent;
@@ -31,6 +34,7 @@ import java.io.IOException;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 
@@ -81,6 +85,7 @@ public class Device {
     private boolean cleanUp = false;
     private boolean isConfigured = false;
     private String serialNumber;
+    private String binauralPeerAddress;
 
     public interface ParameterListener {
         void onSuccess();
@@ -94,10 +99,10 @@ public class Device {
      *
      * @param side The side on which the hearing aid will be worn, this is immutable
      */
-    public Device(String macAddress, Side side) {
+    public Device(String macAddress, Side side, String peerAddress) {
         this.address = macAddress;
         this.side = side;
-
+        this.binauralPeerAddress = peerAddress;
         initParameters();
         setWirelessControlAndMemoryValues();
         EventBus.registerReceiver(ConnectionStateChangedHandler, ConnectionStateChangedEvent.class.getName());
@@ -141,6 +146,7 @@ public class Device {
                 wirelessControl = DeviceManager.getProductManager().getWirelessControl();
                 wirelessControl.setCommunicationAdaptor(communicationAdaptor);
                 Log.e(TAG, "*********************************************");
+                toConnectDevice();
             } catch (ArkException e) {
                 Log.e(TAG, e.getMessage());
             }
@@ -203,20 +209,23 @@ public class Device {
             if (volume != wirelessControl.getVolume())
                 wirelessControl.setVolume(volume);
 
-            if (currentMemory != wirelessControl.getCurrentMemory().ordinal() - 4)
-                wirelessControl.setCurrentMemory(ParameterSpace.values()[currentMemory + 4]);
+//            if (currentMemory != wirelessControl.getCurrentMemory().ordinal() - 4)
+//                wirelessControl.setCurrentMemory(ParameterSpace.values()[currentMemory + 4]);
 
         } catch (ArkException e) {
             Log.e(TAG, e.getMessage());
         }
 //        setNumberOfMemories();
 //        registerReceiver();
-        boolean connectDeviceState = getVerifyConnect().join();
-        setConnected(connectDeviceState);
-        Log.v(TAG, "Connect Device State: " + connectDeviceState);
+        verifyConnect().thenAccept(connectDeviceState ->
+                {
+                    Log.v(TAG, "Connect Device State: " + connectDeviceState);
+                    setConnected(connectDeviceState);
+                }
+        );
     }
 
-    public CompletableFuture<Boolean> getVerifyConnect()
+    public CompletableFuture<Boolean> verifyConnect()
     {
         return CompletableFuture.supplyAsync(() -> {
             try {
@@ -248,14 +257,48 @@ public class Device {
                 setSerial(cdi.getSerialId()+"");
                 setFirmwareVersion(cdi.getFirmwareVersion());
 
-                Parameter param = parameters.getItem(15);
-                Log.d(TAG, "parameter: " + param.getId() + ", " + param.getName()
-                        + ", " + param.getType() + ", " + param.getValue());
+                communicationAdaptor.setVerifyNvmWrites(false);
 
-                Log.i(TAG, "m: " + wirelessControl.getCurrentMemory().name() +
-                        ", " + wirelessControl.getCurrentMemory().value());
+//                wirelessControl.setCurrentMemory(ParameterSpace.kNvmMemory7);
 
-            } catch (ArkException e) {
+                if (getBinauralPeerAddress().length() < 5)
+                {
+                    AsyncResult asyncLeft = null;
+                    asyncLeft = product.beginReadParameters(ParameterSpace.kSystemActiveMemory);
+                    WaitUntilFinished(asyncLeft);
+                    Log.d(TAG, "kSystemActiveMemory: " + asyncLeft.isIsFinished());
+                /*asyncLeft = product.beginReadParameters(ParameterSpace.kActiveMemory);
+                WaitUntilFinished(asyncLeft);
+                Log.d(TAG, "kActiveMemory: " + asyncLeft.isIsFinished());
+                asyncLeft = product.beginReadParameters(ParameterSpace.kNvmMemory1);
+                WaitUntilFinished(asyncLeft);
+                Log.d(TAG, "kNvmMemory1: " + asyncLeft.isIsFinished());
+                asyncLeft = product.beginReadParameters(ParameterSpace.kNvmMemory2);
+                WaitUntilFinished(asyncLeft);
+                Log.d(TAG, "kNvmMemory2: " + asyncLeft.isIsFinished());
+                asyncLeft = product.beginReadParameters(ParameterSpace.kNvmMemory3);
+                WaitUntilFinished(asyncLeft);
+                Log.d(TAG, "kNvmMemory3: " + asyncLeft.isIsFinished());*/
+
+                    Parameter param1 = systemParameters.getById("X_RF_BinauralPeerAddress1");
+                    Log.d(TAG, "parameter1: " + param1.getId() + ", " + param1.getName()
+                            + ", " + param1.getType() + ", " +  param1.getValue());
+                    Parameter param2 = systemParameters.getById("X_RF_BinauralPeerAddress2");
+                    Log.d(TAG, "parameter2: " + param2.getId() + ", " + param2.getName()
+                            + ", " + param2.getType() + ", " + param2.getValue());
+
+                    String macPeer = decimalsToMac(param1.getValue(), param2.getValue());
+                    Log.e(TAG, "peer mac: " + macPeer);
+                    setBinauralPeerAddress(macPeer);
+
+//                    Device nd = new Device(macPeer, Device.Side.CENTRAL_LEFT, getAddress());
+                }
+
+
+//                Log.i(TAG, "info memory: " + wirelessControl.getCurrentMemory().name() +
+//                        ", " + wirelessControl.getCurrentMemory().value());
+
+            } catch (Exception e) {
                 Log.e(TAG, "I Can't to detect device because " + e.getMessage());
                 connectionDeviceCallback.onFailure(e.getMessage());
                 return false;
@@ -384,6 +427,12 @@ public class Device {
     }
 
 
+    public String getBinauralPeerAddress() {
+        return binauralPeerAddress;
+    }
+    private void setBinauralPeerAddress(String address) {
+        this.binauralPeerAddress = address;
+    }
 
     // Optional future support:
     // public boolean isConnected() { return isConnected; }
@@ -439,7 +488,7 @@ public class Device {
 
 
 
-    private  boolean validateHexString(String hexString, int lengthInBits) {
+    static private  boolean validateHexString(String hexString, int lengthInBits) {
         if (lengthInBits % 4 != 0) {
             return false;
         }
@@ -450,7 +499,7 @@ public class Device {
         return isHex && hexString.length() <= maxSize;
     }
 
-    private  String[] splitHexString(String hexString, int lengthInBits, int splitNumber) {
+    static private  String[] splitHexString(String hexString, int lengthInBits, int splitNumber) {
         int lengthInHexChars = lengthInBits / 4;
         int maxSizeInHexChars = lengthInHexChars / splitNumber;
         String[] splitString = new String[splitNumber];
@@ -471,7 +520,7 @@ public class Device {
         return splitString;
     }
 
-    private int[] convertHexStringToIntArray(String hexString, int lengthInBits, int splitNumber) {
+    static public int[] convertHexStringToIntArray(String hexString, int lengthInBits, int splitNumber) {
         if (hexString == null) {
             return null;
         }
@@ -491,13 +540,19 @@ public class Device {
     }
 
     private String decimalsToMac(int first, int last) {
-        String firstHex = String.format("%06X", first); // 6 رقم هگز
+        String firstHex = String.format("%06X", first);
         String lastHex = String.format("%06X", last);
 
-        String part1 = String.join(":", firstHex.split("(?<=\\G..)"));
-        String part2 = String.join(":", lastHex.split("(?<=\\G..)"));
+        String mac = "";
+        for (int i = 0; i < 6; i += 2) {
+            mac += firstHex.substring(i, i + 2) + ":";
+        }
+        for (int i = 0; i < 6; i += 2) {
+            mac += lastHex.substring(i, i + 2);
+            if (i < 4) mac += ":";
+        }
 
-        return part1 + ":" + part2;
+        return mac;
     }
 
     private ArrayList<Integer> macToDecimals(String mac) {
@@ -511,6 +566,115 @@ public class Device {
         ArrayList<Integer> arrayList = new ArrayList<Integer>();
         arrayList.add(firstDecimal); arrayList.add(lastDecimal);
         return arrayList;
+    }
+
+    //------------------------------------------------------------------------------------- SD func:
+    private void ReadParametersAsync(CommunicationPort port, ParameterSpace memory, MainActivity.ReadWriteMode mode) throws ArkException, InterruptedException {
+//        if (!_connectionmanager.StillThere(port))
+//        {
+//            throw new InvalidOperationException("Check device failed");
+//        }
+        ArrayList<ParameterSpace> steplist = new ArrayList<>();
+        switch (mode)
+        {
+            case NVM:
+                // Restore Current Memory from NVM"
+                steplist.add(memory);
+                steplist.add(ParameterSpace.kSystemNvmMemory);
+                break;
+            case RAM:
+                // Read RAM
+                steplist.add(ParameterSpace.kActiveMemory);
+                steplist.add(ParameterSpace.kSystemActiveMemory);
+                break;
+            default:
+                throw new RuntimeException();
+        }
+
+        ReadParametersBlocking(steplist);
+    }
+    /// <summary>
+    /// Read parameters
+    /// </summary>
+    /// <param name="steplist"></param>
+    /// <param name="progress"></param>
+    /// <returns></returns>
+    private void ReadParametersBlocking(List<ParameterSpace> steplist) throws ArkException, InterruptedException {
+        for (int i = 0; i < steplist.size(); i++)
+        {
+            var step = steplist.get(i);
+            var monitor = product.beginReadParameters(step);
+            int lastreportedpr = 0;
+
+            while (!monitor.isIsFinished())
+            {
+                // wait
+                wait(50);
+                var maxsteps = monitor.getProgressMaximum();
+                var pr = monitor.getProgressValue();
+                if (maxsteps > 0)
+                {
+                    if (lastreportedpr != pr)
+                    {
+                        var diff = pr - lastreportedpr;
+                        lastreportedpr = pr;
+                        int progress = (int)((((double)pr / maxsteps) * ((double)100 / steplist.size())) + ((double)i * 100 / steplist.size()));
+                        Log.d(TAG, "progress: " + progress);
+                    }
+                }
+            }
+            monitor.getResult(); // will throw error if needed
+        }
+    }
+
+    private boolean WaitUntilFinished(AsyncResult asyncResult) throws Exception {
+        // This helper function will monitor the AsyncResult instance returned by all
+        // SDK asynchronous API calls (ones that are prefixed with "begin"). It will wait
+        // until the AsyncResult indicates that the API call has completed and that the
+        // progress value increments.
+
+        int timeOut;
+        int sleep = 50; //ms
+        boolean isFinished = false;
+        int progress = 0;
+        int previous_progress = 0;
+        int print_progress = 0;
+        int initial_timeout = 60000; //ms -> 60 seconds
+
+        timeOut = initial_timeout;
+
+        Log.i(TAG, "WaitUntilFinished Async call started.  Waiting to finished...");
+        while (!isFinished && (timeOut > 0)) {
+            isFinished = asyncResult.isIsFinished();
+            progress = asyncResult.getProgressValue();
+            Thread.sleep(sleep);
+
+            if (progress >= print_progress + 5) {
+                Log.i(TAG, "WaitUntilFinished Progress: " + progress);
+                print_progress = progress;
+            }
+
+            // Decrement the timeout only if we are not making progress.
+            // If the progress bar is moving then reset the timeout.
+            // We need the way we handle the timeout to be a bit dynamic to account
+            // for some programmers that are much slower than others
+            timeOut = (progress > previous_progress) ? initial_timeout : timeOut - sleep;
+            previous_progress = progress;
+        }
+
+        // Once an asynchronous call has completed its progress value will always be 100
+        try {
+            asyncResult.getResult();
+        }
+        catch  ( ArkException e) {
+            Log.i(TAG, e.getMessage());
+            throw e;
+        }
+        progress = asyncResult.getProgressValue();
+
+
+        Log.i(TAG, "WaitUntilFinished Async call finished, " + progress);
+        return isFinished;
     }
 
 }

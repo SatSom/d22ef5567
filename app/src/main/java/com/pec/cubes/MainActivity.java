@@ -3,6 +3,8 @@ package com.pec.cubes;
 import static android.Manifest.permission.BLUETOOTH;
 import static android.Manifest.permission.BLUETOOTH_SCAN;
 
+import static com.pec.cubes.HA.Device.convertHexStringToIntArray;
+
 import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothDevice;
 import android.content.pm.PackageManager;
@@ -243,6 +245,25 @@ public class MainActivity extends AppCompatActivity
 
             return NavigationUI.onNavDestinationSelected(item, navController);
         });*/
+
+        /*Thread thread = new Thread(() -> {
+            try {
+                Setup();
+
+                ConnectAndReconnect();
+            } catch (Exception e) {
+                Log.v(TAG, "kharrrrrrrr ;D  " + e.getMessage());
+            }
+            // اینجا کد مورد نظر خودت را قرار بده
+            System.out.println("کد شما در یک thread دیگر اجرا شد!");
+        });
+
+        thread.start(); // اجرای thread جدید
+
+        System.out.println("کد اصلی در حال اجرا...");
+*/
+
+
     }
 
     @Override
@@ -731,17 +752,18 @@ public class MainActivity extends AppCompatActivity
     }
 
 
+    private final String password = "EF0FDB0C01E2B47132D1AED0";
     public void ConnectAndReconnect() throws Exception {
-
+        Thread.sleep(4000);
 //        ScanForDevice();
-        commAdaptor = productManager.createWirelessCommunicationInterface(deviceAddress);
-        commAdaptor.setVerifyNvmWrites(false);
-        commAdaptor.setEventHandler((eventHandler));
+//        commAdaptor = productManager.createWirelessCommunicationInterface(deviceAddress);
+//        commAdaptor.setVerifyNvmWrites(false);
+//        commAdaptor.setEventHandler((eventHandler));
         boolean failed = false;
 
 //        product.setCurrentMemory(ParameterSpace.kNvmMemory2);
 
-        commAdaptor.connect();
+//        commAdaptor.connect();
 
         if (!connected.tryAcquire(40L, TimeUnit.SECONDS)) {
             Log.e(TAG, "ConnectAndReconnect Connect "+0+" Failed: " + Thread.currentThread().getId());
@@ -777,6 +799,11 @@ public class MainActivity extends AppCompatActivity
 
 
         commAdaptor.detectDevice();//Thread.sleep(2000);
+        int[] keys = convertHexStringToIntArray(password, 96, 4);
+        commAdaptor.unlockParameterAccess(keys[0], keys[1], keys[2], keys[3]);
+
+        Log.v(TAG, " ;D ;D;D ;D;D ;D;D ;D");
+
         product.initializeDevice(commAdaptor);//Thread.sleep(2000);
 //        product.configureDevice();//Thread.sleep(2000);
 
@@ -815,13 +842,13 @@ public class MainActivity extends AppCompatActivity
 
         try
         {
-            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 0));
-            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 1));
-            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 2));
-            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 3));
-
-            write_param_file(productManager, ParameterSpace.kNvmMemory3, ReadWriteMode.NVM,
-                    CommunicationPort.kLeft, 28);
+//            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 0));
+//            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 1));
+//            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 2));
+//            getValue(FindParameter("X_EQ_ChannelGain_dB[7]", 3));
+//
+//            write_param_file(productManager, ParameterSpace.kNvmMemory3, ReadWriteMode.NVM,
+//                    CommunicationPort.kLeft, 28);
 
 //            ParameterList params =  product.getMemories().getItem(0).getParameters();
 //            Parameter wirelessEnable = params.getById("X_EQ_ChannelGain_dB[7]");
@@ -833,7 +860,7 @@ public class MainActivity extends AppCompatActivity
 //            Log.d(TAG, "wirelessEnable: " + wirelessEnable.isBooleanValue() + ", " + wirelessEnable.getType() + ", " + wirelessEnable.getValue());
 
 
-//            EnableWirelessSettings(product, deviceName, programmerPort);
+            EnableWirelessSettings(product, deviceName, programmerPort);
 //            write_param_file(productManager, "product", memory, mode, programmerPort);
 //            ReadParametersAsync(programmerPort, memory, mode);
         }
@@ -919,10 +946,40 @@ public class MainActivity extends AppCompatActivity
 //        ParameterList params = product.getMemories().getItem(2).getParameters();
 
 //        Parameter wirelessEnable = params.getById("X_EQ_ChannelGain_dB[14]");
-        ParameterList params =  product.getSystemMemory().getParameters();
-        Parameter wirelessEnable = params.getById("X_RF_Enable");
-        Log.d(TAG, "wirelessEnable: " + wirelessEnable.isBooleanValue() + ", " + wirelessEnable.getType() + ", " + wirelessEnable.getValue());
-//        wirelessEnable.setValue(1);
+        ParameterList params =  product.getMemories().getItem(0).getParameters();
+                //product.getSystemMemory().getParameters();
+        Parameter wirelessEnable = params.getById("X_EQ_ChannelGain_dB[1]");
+        Parameter wirelessEnable2 = params.getById("X_EQ_ChannelGain_dB[2]");
+        Parameter wirelessEnable3 = params.getById("X_EQ_ChannelGain_dB[3]");
+        Parameter wirelessEnable4 = params.getById("X_EQ_ChannelGain_dB[4]");
+        Parameter wirelessEnable5 = params.getById("X_EQ_ChannelGain_dB[5]");
+        Parameter wirelessEnable6 = params.getById("X_EQ_ChannelGain_dB[6]");
+        Parameter wirelessEnable7 = params.getById("X_EQ_ChannelGain_dB[7]");
+        Parameter wirelessEnable8 = params.getById("X_EQ_ChannelGain_dB[8]");
+        Parameter wirelessEnable9 = params.getById("X_EQ_ChannelGain_dB[9]");
+        Parameter wirelessEnable10 = params.getById("X_EQ_ChannelGain_dB[10]");
+        Parameter wirelessEnable11 = params.getById("X_EQ_ChannelGain_dB[11]");
+        Parameter wirelessEnable12 = params.getById("X_EQ_ChannelGain_dB[12]");
+        Log.d(TAG, "wirelessEnable: " + wirelessEnable.getUnits() + ", " + wirelessEnable.getType() + ", " + wirelessEnable.getValue());
+//        commAdaptor.lockParameterAccess();
+        wirelessEnable.setValue(19);
+        wirelessEnable2.setValue(19);
+        wirelessEnable3.setValue(19);
+//        wirelessEnable4.setValue(19);
+//        wirelessEnable5.setValue(19);
+//        wirelessEnable6.setValue(19);
+//        wirelessEnable7.setValue(19);
+//        wirelessEnable8.setValue(19);
+//        wirelessEnable9.setValue(11);
+//        wirelessEnable10.setValue(11);
+//        wirelessEnable11.setValue(11);
+//        wirelessEnable12.setValue(11);
+        long startTime = System.currentTimeMillis();
+        Log.e(TAG, "time startted");
+        write_param_file(productManager, wirelessEnable, ParameterSpace.kActiveMemory,
+                ReadWriteMode.RAM, CommunicationPort.kLeft, 15);
+        long estimatedTime = System.currentTimeMillis() - startTime;
+        Log.e(TAG, "time elapsed: " + estimatedTime + ", m: " + product.getCurrentMemory().name()+ ", " + wirelessEnable.getValue());
 
         //Parameter earParam = params.getById("X_FWK_Ear");
 //        earParam.setValue( (port == CommunicationPort.kLeft) ? 0 : 1 );
@@ -936,13 +993,13 @@ public class MainActivity extends AppCompatActivity
 //                    (((int) paddedName.charAt(i * 3 + 2)) & 0xFF));
         //}
     }
-    public void write_param_file(ProductManager pm, /*String product,*/ ParameterSpace memory, ReadWriteMode mode,
+    public void write_param_file(ProductManager pm, Parameter parameter, ParameterSpace memory, ReadWriteMode mode,
                                        CommunicationPort programmerPort, int value) throws Exception {
         //var lib = product + ".library";
 
         //pm.Initialize(lib, memory, programmer: programmer);
 
-        SetValueFromFile(FindParameter("X_EQ_ChannelGain_dB[7]", memory.value()), value+"");
+//        SetValueFromFile(parameter, value+"");
 //        product.setCurrentMemory(ParameterSpace.kNvmMemory1);
         //await pm.ConnectAsync(programmerPort);
 
@@ -954,7 +1011,13 @@ public class MainActivity extends AppCompatActivity
     private Parameter FindParameter(String name, int memory) throws ArkException {
 
         try (ParameterMemory mems = GetMemory(memory)) {
+            Log.e(TAG, "OOOKKK ");
             return mems.getParameters().getById(name);
+        }
+        catch (ArkException e)
+        {
+            Log.e(TAG, "my error : " + e.getMessage());
+            return null;
         }
     }
     private ParameterMemory GetMemory (int mem) throws ArkException {

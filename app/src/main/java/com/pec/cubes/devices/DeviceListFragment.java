@@ -51,6 +51,7 @@ public class DeviceListFragment extends Fragment {
     TextView availableDevices_search_tv;
     ConstraintLayout rootSearchLayout;
     boolean isAvailableDevice = false;
+    private String targetMacAddress = "60:C0:BF:AF:17:79"; // مک آدرس دستگاه خود را اینجا وارد کنید
 
     private ListView ha_listView;
     private HA_ListAdapter ha_adapter;
@@ -147,63 +148,67 @@ public class DeviceListFragment extends Fragment {
         footerView.setVisibility(View.GONE);
         footerView.setOnClickListener(view -> search());
 
+        // I think this is error: ;D ;D
 //        ConnectionManager.getInstance().initialize(requireActivity());
         DeviceManager.getInstance().firstTimeInitialisation(requireActivity());
 
-        /*Device nd = new Device(targetMacAddress, Device.Side.CENTRAL_LEFT);
+        // Show searching dialog
+        pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
+                .setTitleText("Searching for Hearing Aids")
+                .setContentText("Please be patient as it may take some time....");
+        pDialog.show();
+        pDialog.setCancelable(false);
+
+
+        Device nd = new Device(targetMacAddress, Device.Side.CENTRAL_LEFT, "");
         nd.setConnectionListener(new ConnectionDeviceCallback() {
             @Override
             public void onSuccess() {
                 requireActivity().runOnUiThread(() -> {
-//                    progressDialog.dismiss();
-                    Toast.makeText(getContext(), "اتصال برقرار شد!", Toast.LENGTH_SHORT).show();
+                    Log.v(TAG, "first peer find: " + nd.getBinauralPeerAddress());
+                    Toast.makeText(getContext(), "yes left " + nd.getBinauralPeerAddress(), Toast.LENGTH_LONG).show();
+                    try2ConnectPeer(targetMacAddress, nd.getBinauralPeerAddress(), Device.Side.PERIPHERAL_RIGHT);
+//                    pDialog.dismiss();
                 });
             }
 
             @Override
             public void onFailure(String errorMessage) {
                 requireActivity().runOnUiThread(() -> {
-//                    progressDialog.dismiss();
-                    Toast.makeText(getContext(), "اتصال ناموفق بود", Toast.LENGTH_SHORT).show();
+                    pDialog.dismiss();
+                    Toast.makeText(getContext(), errorMessage, Toast.LENGTH_LONG).show();
                 });
-
             }
-        });*/
+        });
 
         return rootView;
     }
 
+    private void try2ConnectPeer(String mainAddress, String peerAddress, Device.Side peerSide)
+    {
+        // Show searching dialog
+//        pDialog.setTitleText("Searching for Peer Hearing Aids");
 
-//    @Override
-//    protected void onPermissionOrConnectivityChanged(boolean isReady) {
-//
-//    }
+        Device nd = new Device(peerAddress, peerSide, mainAddress);
+        nd.setConnectionListener(new ConnectionDeviceCallback() {
+            @Override
+            public void onSuccess() {
+                requireActivity().runOnUiThread(() -> {
+                    pDialog.dismiss();
+                    Log.v(TAG, "second peer find: " + nd.getBinauralPeerAddress());
+                    Toast.makeText(getContext(), "yes right " + nd.getBinauralPeerAddress(), Toast.LENGTH_LONG).show();
+                });
+            }
 
-
-//    @Override
-//    public void onStart() {
-//        super.onStart();
-//        connectionManager.registerReceivers();
-//    }
-//
-//    @Override
-//    public void onStop() {
-//        super.onStop();
-//        connectionManager.unregisterReceivers();
-//    }
-
-//    @Override
-//    public void onResume() {
-//        super.onResume();
-//        // Check permissions, Bluetooth and GPS
-//        readyPermissions = connectionManager.check_Permissions_BluetoothAndGPS();
-//
-//        // If permissions were ready but now they're not, notify child classes
-//        if (wasConnected && !readyPermissions) {
-//            onPermissionOrConnectivityChanged(false);
-//            wasConnected = false;
-//        }
-//    }
+            @Override
+            public void onFailure(String errorMessage) {
+                requireActivity().runOnUiThread(() -> {
+                    pDialog.dismiss();
+                    Toast.makeText(getContext(), errorMessage, Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
 
     private void startSearch() {
 
@@ -223,12 +228,9 @@ public class DeviceListFragment extends Fragment {
         // Show searching dialog
         pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
                 .setTitleText("Searching for Hearing Aids")
-                .setContentText("Please wait, this may take a time...");
+                .setContentText("Please be patient as it may take some time....");
         pDialog.show();
         pDialog.setCancelable(false);
-
-        Toast.makeText(getContext(),
-                "This may take several seconds! \uD83D\uDE2E\u200D\uD83D\uDCA8", Toast.LENGTH_LONG);
 
         // Start the search process
         DeviceManager.getInstance().connectToHearingAids(requireActivity())

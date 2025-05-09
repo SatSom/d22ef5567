@@ -228,9 +228,9 @@ public class DeviceManager {
     {
         Device newDevice = null;
         if (isCentralDevice(context, macAddress))
-            newDevice = new Device(macAddress, Device.Side.CENTRAL_LEFT);
+            newDevice = new Device(macAddress, Device.Side.CENTRAL_LEFT, "");
         else
-            newDevice = new Device(macAddress, Device.Side.PERIPHERAL_RIGHT);
+            newDevice = new Device(macAddress, Device.Side.PERIPHERAL_RIGHT, "");
         return newDevice;
     }
     private boolean isCentralDevice(Context context, String macAddress)

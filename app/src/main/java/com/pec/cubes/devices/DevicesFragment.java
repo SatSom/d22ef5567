@@ -173,6 +173,7 @@ public class DevicesFragment extends Fragment {
 
             }
         });*/
+
         return rootView;
     }
 
