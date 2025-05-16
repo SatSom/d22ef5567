@@ -52,7 +52,7 @@ import java.util.List;
 
 public class EqulizerFragment extends Fragment {
     //get witdh screen
-    public static int getWidth(Context context){
+    public static int getWidth(Context context) {
         return context.getResources().getDisplayMetrics().widthPixels;
     }
 

@@ -3,7 +3,7 @@ package com.pec.cubes;
 import android.app.Application;
 
 public class GlobalClass extends Application {
-    private int numberEnvironment = 5;
+    private int numberEnvironment = 0;
     public int getNumberEnvironment() {
         return this.numberEnvironment;
     }

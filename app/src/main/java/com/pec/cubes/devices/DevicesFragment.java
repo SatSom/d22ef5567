@@ -58,6 +58,7 @@ import com.ark.WirelessCommunicationAdaptorStateType;
 import com.clj.fastble.BleManager;
 import com.clj.fastble.callback.BleGattCallback;
 import com.clj.fastble.callback.BleReadCallback;
+import com.clj.fastble.callback.BleWriteCallback;
 import com.clj.fastble.data.BleDevice;
 import com.clj.fastble.exception.BleException;
 import com.google.android.material.button.MaterialButton;
@@ -168,9 +169,11 @@ public class DevicesFragment extends Fragment {
             public void onConnectSuccess(BleDevice bleDevice, BluetoothGatt gatt, int status) {
 
                 Log.d(TAG, "اتصال موفقیت‌آمیز!");
-                connectedDevice = bleDevice;
-                collectAllCharacteristics(gatt);
-                handler.postDelayed(() -> startReadingValues(), 500);
+//                connectedDevice = bleDevice;
+//                collectAllCharacteristics(gatt);
+//                handler.postDelayed(() -> startReadingValues(), 500);
+                setMemory(bleDevice, 4);
+                setVolume(bleDevice, 45);
             }
 
             @Override
@@ -181,7 +184,13 @@ public class DevicesFragment extends Fragment {
 
         rootView.post(() -> {
             if (!DeviceManager.getInstance().getDevices(getContext()).isEmpty())
+            {
+                ConnectionManager.getInstance().toConnect(DeviceManager.getInstance().getDevices(getContext())
+                        .get(0).getLeftDeviceData().getAddress());
+                ConnectionManager.getInstance().toConnect(DeviceManager.getInstance().getDevices(getContext())
+                        .get(0).getRightDeviceData().getAddress());
                 switchToNewFragment();
+            }
         });
 
         return rootView;
@@ -370,7 +379,7 @@ public class DevicesFragment extends Fragment {
     /**
      * کلاس برای نمایش وضعیت اتصال به کاربر
      */
-    private class ConnectionStatusCallback implements Device.DeviceStatusListener {
+    /*private class ConnectionStatusCallback implements Device.DeviceStatusListener {
         private AlertDialog progressDialog;
         
         public ConnectionStatusCallback() {
@@ -402,8 +411,56 @@ public class DevicesFragment extends Fragment {
                 }
             });
         }
+    }*/
+
+
+
+    // تعریف UUID های مربوط به سرویس و خصوصیت‌ها
+    // این UUIDها باید با دستگاه بلوتوث شما مطابقت داشته باشند
+    private static final String SERVICE_UUID = "4F85A001-8262-11E5-84A0-0002A5D5C51B"; // UUID سرویس خود را اینجا وارد کنید
+    private static final String VOLUME_CHARACTERISTIC_UUID = "4F85A002-8262-11E5-84A0-0002A5D5C51B"; // UUID خصوصیت کنترل صدا
+    private static final String MEMORY_CHARACTERISTIC_UUID = "4F85A003-8262-11E5-84A0-0002A5D5C51B"; // UUID خصوصیت مموری
+    private void setVolume(BleDevice bleDevice, int value) {
+        byte[] data = new byte[]{(byte) value};
+        BleManager.getInstance().write(
+                bleDevice,
+                SERVICE_UUID,
+                VOLUME_CHARACTERISTIC_UUID,
+                data,
+                new BleWriteCallback() {
+                    @Override
+                    public void onWriteSuccess(int current, int total, byte[] justWrite) {
+                        Toast.makeText(requireActivity(), "مقدار صدا با موفقیت تنظیم شد", Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onWriteFailure(BleException exception) {
+                        Toast.makeText(requireActivity(), "خطا در تنظیم صدا: " + exception.getDescription(), Toast.LENGTH_SHORT).show();
+                    }
+                }
+        );
     }
-    
+
+    private void setMemory(BleDevice bleDevice, int value) {
+        byte[] data = new byte[]{(byte) value};
+        BleManager.getInstance().write(
+                bleDevice,
+                SERVICE_UUID,
+                MEMORY_CHARACTERISTIC_UUID,
+                data,
+                new BleWriteCallback() {
+                    @Override
+                    public void onWriteSuccess(int current, int total, byte[] justWrite) {
+                        Toast.makeText(requireActivity(), "مقدار مموری با موفقیت تنظیم شد", Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onWriteFailure(BleException exception) {
+                        Toast.makeText(requireActivity(), "خطا در تنظیم مموری: " + exception.getDescription(), Toast.LENGTH_SHORT).show();
+                    }
+                }
+        );
+    }
 
 
 }

@@ -52,7 +52,7 @@ public class DeviceListFragment extends Fragment {
     CircularProgressIndicator circularProgressIndicator;
     TextView availableDevices_search_tv;
     boolean isAvailableDevice = false;
-    private String targetMacAddress = "60:C0:BF:AF:17:79"; // مک آدرس دستگاه خود را اینجا وارد کنید
+//    private String targetMacAddress = "60:C0:BF:AF:17:79"; // مک آدرس دستگاه خود را اینجا وارد کنید
 
     private ListView ha_listView;
     private HA_ListAdapter ha_adapter;
@@ -105,6 +105,7 @@ public class DeviceListFragment extends Fragment {
         Sweetalert.DARK_STYLE = true;
     }
 
+
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
@@ -125,12 +126,13 @@ public class DeviceListFragment extends Fragment {
 
         ha_listView = rootView.findViewById(R.id.ha_listView);
 
-        Log.d(TAG, "count: " + DeviceManager.getInstance().getDevices(getContext()).stream().count());
+        Log.d(TAG, "size: " + DeviceManager.getInstance().getDevices(getContext()).size());
+        Log.d(TAG, "empty: " + DeviceManager.getInstance().getDevices(getContext()).isEmpty());
 
         ha_itemList = DeviceManager.getInstance().getDevices(getContext());
 
-        ha_adapter = new HA_ListAdapter(getContext(), ha_itemList);
-        ha_adapter.setOnItemClickListener(new HA_ListAdapter.OnItemClickListener() {
+        ha_adapter = new HA_ListAdapter(requireContext(), ha_itemList, getViewLifecycleOwner());
+        /*ha_adapter.setOnItemClickListener(new HA_ListAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(HA_ItemModel item, int position) {
                 // وقتی روی آیتم کلیک می‌شود، فقط همان آیتم را متصل کنید
@@ -145,7 +147,25 @@ public class DeviceListFragment extends Fragment {
                 item.setSerialVisible(!currentVisibility);  // تغییر وضعیت نمایش
                 ha_adapter.notifyDataSetChanged();          // به‌روزرسانی ویو
             }
-        });
+
+            @Override
+            public void onRequestDisconnectOthers(HA_ItemModel currentItem) {
+                for (HA_ItemModel item : ha_itemList) {
+                    if (!item.equals(currentItem)) {
+                        if (item.isLeftConnected()) {
+                            deviceManager.disconnect(item.getLeftDevice());
+                            item.setLeftConnected(false);
+                        }
+                        if (item.isRightConnected()) {
+                            deviceManager.disconnect(item.getRightDevice());
+                            item.setRightConnected(false);
+                        }
+                    }
+                }
+                ha_adapter.notifyDataSetChanged();
+            }
+
+        });*/
         ha_listView.setAdapter(ha_adapter);
 
         footerView = getLayoutInflater().inflate(R.layout.button_add_ha, ha_listView, false);
@@ -199,13 +219,13 @@ public class DeviceListFragment extends Fragment {
         // Show searching dialog
         pDialog.setTitleText("Searching for Peer Hearing Aid");
 
-        Device nd = new Device(peerAddress, peerSide, mainAddress);
+        Device nd = new Device(new DeviceData(mainAddress, peerAddress, peerSide, ""));
         nd.setConnectionListener(new ConnectionDeviceCallback() {
             @Override
             public void onSuccess() {
                 requireActivity().runOnUiThread(() -> {
                     pDialog.dismissWithAnimation();
-                    Log.v(TAG, "second peer find: " + nd.getBinauralPeerAddress());
+                    Log.v(TAG, "second peer find: " + nd.getDeviceData().getPeerAddress());
                     Toast.makeText(getContext(), "The search is completed.", Toast.LENGTH_SHORT).show();
                     long estimatedTime = System.currentTimeMillis() - startTime;
                     Log.e(TAG, "time elapsed: " + estimatedTime);

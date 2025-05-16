@@ -32,6 +32,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.google.android.material.textview.MaterialTextView;
+import com.pec.cubes.HA.DeviceManager;
 
 import androidx.transition.*;
 
@@ -150,30 +151,37 @@ public class HomeFragment extends Fragment {
             case 0:
                 environmentTitle.setText("Universal");
                 environmentImage.setImageResource(R.drawable.universal);
+                DeviceManager.getInstance().changeMemories(0);
                 break;
             case 1:
                 environmentTitle.setText("Restaurant");
                 environmentImage.setImageResource(R.drawable.restaurant);
+                DeviceManager.getInstance().changeMemories(3);
                 break;
             case 2:
                 environmentTitle.setText("Music");
                 environmentImage.setImageResource(R.drawable.music);
+                DeviceManager.getInstance().changeMemories(4);
                 break;
             case 3:
                 environmentTitle.setText("Quiet");
                 environmentImage.setImageResource(R.drawable.quiet);
+                DeviceManager.getInstance().changeMemories(0);
                 break;
             case 4:
                 environmentTitle.setText("Noisy");
                 environmentImage.setImageResource(R.drawable.noisy);
+                DeviceManager.getInstance().changeMemories(1);
                 break;
             case 5:
                 environmentTitle.setText("Speech");
                 environmentImage.setImageResource(R.drawable.speech);
+                DeviceManager.getInstance().changeMemories(2);
                 break;
             case 6:
                 environmentTitle.setText("Windy");
                 environmentImage.setImageResource(R.drawable.windy);
+                DeviceManager.getInstance().changeMemories(5);
                 break;
         }
     }
@@ -238,6 +246,11 @@ public class HomeFragment extends Fragment {
             }
 
             return true;
+        });
+
+        rootViewHome.post(() -> {
+            DeviceManager.getInstance().changeMemories(0);
+            DeviceManager.getInstance().changeVolumes(6);
         });
 
         return rootViewHome;

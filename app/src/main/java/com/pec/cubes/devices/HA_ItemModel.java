@@ -8,48 +8,46 @@ public class HA_ItemModel {
 
     private final String TAG = HA_ItemModel.class.getName();
     private boolean isActive;
-    private String leftSerialNumber;
-    private String rightSerialNumber;
-    private int leftBatteryLevel;
-    private int rightBatteryLevel;
-    private DeviceData leftDeviceData;
-    private DeviceData rightDeviceData;
-    private transient Device leftDevice;
-    private transient Device rightDevice;
+    private final DeviceData leftDeviceData;
+    private final DeviceData rightDeviceData;
+//    private transient Device leftDevice;
+//    private transient Device rightDevice;
+    private final Device leftDevice;
+    private final Device rightDevice;
 
-    private boolean isLeftConnected;
-    private boolean isRightConnected;
 
-    private boolean isConnected;
-    private boolean serialVisible;
+    private boolean serialVisible = false;
 
     private String name;
 
     public HA_ItemModel(String name, Device device1, Device device2) {
-        Log.v(TAG, "device1: " + device1);
-        if (device1.getSide() == Device.Side.CENTRAL_LEFT)
-            setLeftDevice(device1);
-        else setRightDevice(device1);
-
-        if (device2.getSide() == Device.Side.CENTRAL_LEFT)
-            setLeftDevice(device2);
-        else setRightDevice(device2);
-
-        this.leftDeviceData = leftDevice.getData();
-        this.rightDeviceData = rightDevice.getData();
-
-        getLeftSerial();
-        getRightSerial();
-        getLeftBatteryLevel();
-        getRightBatteryLevel();
-
-
-        Log.v(TAG, leftDevice.getConnected() + ", " + leftDevice.getData().isConnected());
-        Log.v(TAG, rightDevice.getConnected() + ", " + rightDevice.getData().isConnected());
-
-
-
+//        Log.v(TAG, "device1: " + device1);
         this.name = name;
+
+        if (device1.getDeviceData().getSide() == Device.Side.CENTRAL_LEFT)
+        {
+            this.leftDevice = device1;
+            this.leftDeviceData = device1.getDeviceData();
+
+            this.rightDevice = device2;
+            this.rightDeviceData = device2.getDeviceData();
+        }
+        else if (device1.getDeviceData().getSide() == Device.Side.PERIPHERAL_RIGHT)
+        {
+            this.rightDevice = device1;
+            this.rightDeviceData = device1.getDeviceData();
+
+            this.leftDevice = device2;
+            this.leftDeviceData = device2.getDeviceData();
+        }
+        else
+        {
+            this.rightDevice = device1;
+            this.rightDeviceData = device1.getDeviceData();
+
+            this.leftDevice = device2;
+            this.leftDeviceData = device2.getDeviceData();
+        }
     }
 
     public Device getLeftDevice() {
@@ -66,13 +64,13 @@ public class HA_ItemModel {
         return rightDeviceData;
     }
 
-    public void setLeftDevice(Device leftDevice) {
-        this.leftDevice = leftDevice;
-    }
-
-    public void setRightDevice(Device rightDevice) {
-        this.rightDevice = rightDevice;
-    }
+//    public void setLeftDevice(Device leftDevice) {
+//        this.leftDevice = leftDevice;
+//    }
+//
+//    public void setRightDevice(Device rightDevice) {
+//        this.rightDevice = rightDevice;
+//    }
 
     public boolean isActive() {
         return isActive;
@@ -85,17 +83,6 @@ public class HA_ItemModel {
     public String getName() { return this.name; }
     public void setName(String name) { this.name = name; }
 
-    public String getLeftSerial() {
-        leftSerialNumber = leftDeviceData.getSerialNumber();
-        return leftSerialNumber;
-    }
-
-
-    public String getRightSerial() {
-        rightSerialNumber = rightDeviceData.getSerialNumber();
-        return rightSerialNumber;
-    }
-
     public Device getDevice(Device.Side side) {
         if (side == Device.Side.CENTRAL_LEFT)
             return leftDevice;
@@ -103,53 +90,19 @@ public class HA_ItemModel {
             return rightDevice;
     }
 
-    public void setDevice(Device device, Device.Side side) {
-        if (side == Device.Side.CENTRAL_LEFT)
-            this.leftDevice = device;
-        else
-            this.rightDevice = device;
-    }
-
-    public int getLeftBatteryLevel() {
-        leftBatteryLevel = leftDeviceData.getBatteryLevel();
-        return leftBatteryLevel;
-    }
-
-
-    public int getRightBatteryLevel() {
-        rightBatteryLevel = rightDeviceData.getBatteryLevel();
-        return rightBatteryLevel;
-    }
-
-    public boolean isLeftConnected() {
-        isLeftConnected = leftDeviceData.isConnected();
-        return isLeftConnected;
-    }
-
-    public boolean isRightConnected() {
-        isRightConnected = rightDeviceData.isConnected();
-        return isRightConnected;
-    }
-
-
-    public boolean isConnected() {
-        return isConnected;
-    }
-
-    public void setConnected(boolean connected) {
-        isConnected = connected;
-    }
+//    public void setDevice(Device device, Device.Side side) {
+//        if (side == Device.Side.CENTRAL_LEFT)
+//            this.leftDevice = device;
+//        else
+//            this.rightDevice = device;
+//    }
 
     public boolean isSerialVisible() {
         return serialVisible;
     }
 
-    public void setSerialVisible(boolean visible) {
-        this.serialVisible = visible;
-    }
-
-    // Optional: check if both devices are connected (if you have such a flag in Device)
-    public boolean isFullyConnected() {
-        return leftDevice != null && rightDevice != null;
+    public boolean toggleSerialVisible() {
+        this.serialVisible = !this.serialVisible;
+        return this.serialVisible;
     }
 }

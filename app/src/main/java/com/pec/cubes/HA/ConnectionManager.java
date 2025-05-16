@@ -31,6 +31,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.clj.fastble.BleManager;
 import com.clj.fastble.callback.BleGattCallback;
+import com.clj.fastble.callback.BleWriteCallback;
 import com.clj.fastble.data.BleDevice;
 import com.clj.fastble.exception.BleException;
 import com.pec.cubes.R;
@@ -43,6 +44,10 @@ import java.util.concurrent.CompletableFuture;
 public class ConnectionManager {
     private static final String TAG = "ConnectionManager";
     private static volatile ConnectionManager instance;
+
+    private static final String SERVICE_UUID = "4F85A001-8262-11E5-84A0-0002A5D5C51B"; // UUID سرویس خود را اینجا وارد کنید
+    private static final String VOLUME_CHARACTERISTIC_UUID = "4F85A002-8262-11E5-84A0-0002A5D5C51B"; // UUID خصوصیت کنترل صدا
+    private static final String MEMORY_CHARACTERISTIC_UUID = "4F85A003-8262-11E5-84A0-0002A5D5C51B"; // UUID خصوصیت مموری
 
     private FragmentActivity activity;
     private BluetoothAdapter bluetoothAdapter;
@@ -59,6 +64,8 @@ public class ConnectionManager {
     private static final long GPS_STATUS_THROTTLE_MS = 10; // حداقل یک ثانیه بین هر اعلان
 
     private ConnectionState currentState = ConnectionState.CONNECTED;
+
+    private static BleDevice btDevice1, btDevice2;
 
 
     // Singleton pattern implementation
@@ -106,6 +113,9 @@ public class ConnectionManager {
         if (bluetoothManager != null) {
             bluetoothAdapter = bluetoothManager.getAdapter();
         }
+
+        btDevice1 = null;
+        btDevice2 = null;
 
         // Initialize permission launcher
         setupPermissionLauncher();
@@ -179,6 +189,9 @@ public class ConnectionManager {
             public void onConnectSuccess(BleDevice bleDevice, BluetoothGatt gatt, int status) {
                 Log.d(TAG, "✅ اتصال موفقیت‌آمیز بود!");
 
+                if (btDevice2 == null && btDevice1 != null) btDevice2 = bleDevice;
+                if (btDevice1 == null) btDevice1 = bleDevice;
+
                 if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_BONDED) {
                     Log.d(TAG, "BroadcastReceiver : BOND_BONDED.");
                 }
@@ -205,6 +218,7 @@ public class ConnectionManager {
 
     // Disconnect all devices
     public void disconnect() {
+        btDevice1 = btDevice2 = null;
         BleManager.getInstance().disconnectAllDevice();
     }
 
@@ -494,6 +508,90 @@ public class ConnectionManager {
             }
         }
     }
+    public void setVolumes(int value)
+    {
+//        value = getSdkValue(value);
+        Log.v(TAG, " bluetooth devices: " + btDevice1 + ", " +  btDevice2);
+        if (btDevice1 != null)
+            setVolume(btDevice1, value);
+        if (btDevice2 != null)
+            setVolume(btDevice2, value);
+    }
+    public void setMemories(int value)
+    {
+        if (btDevice1 != null)
+            setMemory(btDevice1, value);
+        if (btDevice2 != null)
+            setMemory(btDevice2, value);
+    }
 
+
+    private void setVolume(BleDevice bleDevice, int value) {
+        byte[] data = new byte[]{(byte) value};
+        BleManager.getInstance().write(
+                bleDevice,
+                SERVICE_UUID,
+                VOLUME_CHARACTERISTIC_UUID,
+                data,
+                new BleWriteCallback() {
+                    @Override
+                    public void onWriteSuccess(int current, int total, byte[] justWrite) {
+//                        Toast.makeText(requireActivity(), "مقدار صدا با موفقیت تنظیم شد", Toast.LENGTH_SHORT).show();
+                        Log.v(TAG, "onWriteSuccess setVolume");
+                    }
+
+                    @Override
+                    public void onWriteFailure(BleException exception) {
+//                        Toast.makeText(requireActivity(), "خطا در تنظیم صدا: " + exception.getDescription(), Toast.LENGTH_SHORT).show();
+                        Log.v(TAG, "onWriteFailure setVolume");
+                    }
+                }
+        );
+    }
+
+    private void setMemory(BleDevice bleDevice, int value) {
+        byte[] data = new byte[]{(byte) value};
+        BleManager.getInstance().write(
+                bleDevice,
+                SERVICE_UUID,
+                MEMORY_CHARACTERISTIC_UUID,
+                data,
+                new BleWriteCallback() {
+                    @Override
+                    public void onWriteSuccess(int current, int total, byte[] justWrite) {
+//                        Toast.makeText(requireActivity(), "مقدار مموری با موفقیت تنظیم شد", Toast.LENGTH_SHORT).show();
+                        Log.v(TAG, "onWriteSuccess setMemory");
+                    }
+
+                    @Override
+                    public void onWriteFailure(BleException exception) {
+//                        Toast.makeText(requireActivity(), "خطا در تنظیم مموری: " + exception.getDescription(), Toast.LENGTH_SHORT).show();
+                        Log.v(TAG, "onWriteFailure setMemory");
+                    }
+                }
+        );
+    }
+
+    private static final int[] sdkValues = {
+            -96,    // 0
+            -68,   // 1
+            -52,   // 2
+            -40,    // 3
+            -31,   // 4
+            -24,   // 5
+            -18,    // 6
+            -12,   // 7
+            -8,    // 8
+            -3,    // 9
+            0       // 10
+    };
+
+    // متدی برای دریافت مقدار SDK متناظر
+    public static int getSdkValue(int volume) {
+        if (volume < 0 || volume > 10) {
+            throw new IllegalArgumentException("Volume must be between 0 and 10");
+        }
+        return sdkValues[volume];
+    }
 
 }

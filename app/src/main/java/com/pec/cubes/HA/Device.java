@@ -3,6 +3,9 @@ package com.pec.cubes.HA;
 import android.content.Context;
 import android.util.Log;
 
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+
 import com.ark.ArkException;
 import com.ark.AsyncResult;
 import com.ark.CommunicationAdaptor;
@@ -64,80 +67,88 @@ public class Device {
     public void setConnectionListener(ConnectionDeviceCallback listener) {
         this.connectionDeviceCallback = listener;
     }
+//    private final List<DeviceStatusListener> listeners = new ArrayList<>();
+
+    private final DeviceData deviceData;
+    private boolean initialized = false;
+    private final MutableLiveData<Double> batteryLevel = new MutableLiveData<>(0.0);
+    private final MutableLiveData<Boolean> isConnected = new MutableLiveData<>(false);
+
+
     /**
      * The volume of the hearing aid, we expect this to be 5 by default
      */
-    public int volume = 100;
+    private int volume = 100;
     /**
      * The current memory of the hearing aid, we expect this to be 0 by default
      */
     public int currentMemory = 0;
-    /**
-     * The last reported level of the battery for the hearing aid.
-     */
-    private int batteryLevel = -1;
-    /**
-     * variable that stores the manufacturer specific data information
-     */
-    private String address;
-    private Side side = null;
+
     private String firmwareVersion;
     private boolean cleanUp = false;
-    private boolean isConfigured = false;
-    private String serialNumber;
-    private String binauralPeerAddress;
 
-    public interface ParameterListener {
-        void onSuccess();
-        void onFailed();
+    // سازنده کامل: فقط در DeviceManager استفاده کن
+    public Device(DeviceData data) {
+        this.deviceData = data;
+        init(); // همه چی اینجا اجرا میشه
     }
 
-    private DeviceData data; // ← داده اصلی
-    public DeviceData getData() {
-        return this.data;
+    // متد init مستقل (موقع canConnect دوباره نمی‌زنیم)
+    private void init() {
+//        if (initialized) return;
+        initParameters();
+        setWirelessControlAndMemoryValues();
+        registerReceiver();
+//        initialized = true;
     }
-    public void setData(DeviceData data) {
-        this.data = data;
-    }
-//    private DeviceStatusListener statusListener;
-//    public void setStatusListener(DeviceStatusListener listener) {
-//        this.statusListener = listener;
+
+    // نسخه سبک برای HA_ItemModel (بدون اجرای init)
+//    public static Device stub(DeviceData data) {
+//        return new Device(data, true); // سازنده مخفی با فلگ skipInit
+//    }
+//
+//    // سازنده مخفی فقط برای internal stub
+//    private Device(DeviceData data, boolean skipInit) {
+//        this.deviceData = data;
+//        if (!skipInit) init();
 //    }
 
-    public void updateBattery(int batteryLevel) {
-        if (data.getBatteryLevel() != batteryLevel) {
-            data.setBatteryLevel(batteryLevel);
-            if (statusListener != null) {
-                statusListener.onBatteryChanged(batteryLevel);
-            }
-        }
-    }
-
-    public void updateConnection(boolean isConnected) {
-        if (data.isConnected() != isConnected) {
-            data.setConnected(isConnected);
-            if (statusListener != null) {
-                statusListener.onConnectionChanged(isConnected);
-            }
-        }
-    }
 
     /**
      * Constructor for a hearing aid.
      * This method saves the side locally that it represents and registers to receive all events that
      * pertain to it (such as volume level change etc.)
      *
-     * @param side The side on which the hearing aid will be worn, this is immutable
+//     * @param data The side on which the hearing aid will be worn, this is immutable
      */
-    public Device(String macAddress, Side side, String peerAddress) {
-        this.address = macAddress;
-        this.side = side;
-        this.binauralPeerAddress = peerAddress;
-        initParameters();
-        setWirelessControlAndMemoryValues();
+//    public Device(DeviceData data) {
+//        this.deviceData = data;
+//        initParameters();
+//        setWirelessControlAndMemoryValues();
+//
+//        registerReceiver();
+//    }
 
-        registerReceiver();
+    public DeviceData getDeviceData() {
+        return deviceData;
     }
+
+    public LiveData<Double> getBatteryLevel() {
+        return batteryLevel;
+    }
+
+    public LiveData<Boolean> getConnectionStatus() {
+        return isConnected;
+    }
+
+    public void updateBattery(double level) {
+        batteryLevel.setValue(level);
+    }
+
+    public void updateConnection(boolean status) {
+        isConnected.setValue(status);
+    }
+
 
     private void initParameters() {
         try {
@@ -172,7 +183,8 @@ public class Device {
     private void setWirelessControlAndMemoryValues() {
         CompletableFuture.runAsync(() -> {
             try {
-                communicationAdaptor = DeviceManager.getProductManager().createWirelessCommunicationInterface(address);
+                communicationAdaptor =
+                        DeviceManager.getProductManager().createWirelessCommunicationInterface(deviceData.getAddress());
                 communicationAdaptor.setEventHandler(DeviceManager.getProductManager().getEventHandler());
                 wirelessControl = DeviceManager.getProductManager().getWirelessControl();
                 wirelessControl.setCommunicationAdaptor(communicationAdaptor);
@@ -181,7 +193,7 @@ public class Device {
             } catch (ArkException e) {
                 Log.e(TAG, e.getMessage());
             }
-            Log.e(TAG, "-------------------------");
+            Log.e(TAG, "-------------------------" + deviceData.getAddress());
         });
     }
 
@@ -189,7 +201,10 @@ public class Device {
 
         CompletableFuture.runAsync(() -> {
             try {
+
                 communicationAdaptor.connect();
+//                updateBattery(0);
+//                updateConnection(false);
             } catch (ArkException e) {
                 Log.e(TAG, e.getMessage());
             }
@@ -209,7 +224,7 @@ public class Device {
 
     private void whenDisconnected() {
         connected = false;
-        isConfigured = false;
+//        isConfigured = false;
         // if (Configuration.instance().autoConnect && autoConnect) {
         //     try {
         //         Log.e(TAG, "Attempting Reconnect");
@@ -234,7 +249,7 @@ public class Device {
     private void whenConnected() {
         Log.v(TAG, "++++++++++++++++++++++++++++++++++");
         try {
-            batteryLevel = wirelessControl.getBatteryLevel();
+            updateBattery(wirelessControl.getBatteryLevel());
 
             //sync values to whats saved if not default
             if (volume != wirelessControl.getVolume())
@@ -251,7 +266,7 @@ public class Device {
         verifyConnect().thenAccept(connectDeviceState ->
                 {
                     Log.v(TAG, "Connect Device State: " + connectDeviceState);
-                    setConnected(connectDeviceState);
+                    updateConnection(connectDeviceState);
                 }
         );
     }
@@ -285,14 +300,14 @@ public class Device {
                 product.initializeDevice(communicationAdaptor);
                 Log.i(TAG, info);
 
-                setSerial(cdi.getSerialId()+"");
+                deviceData.setSerialNumber(cdi.getSerialId()+"");
                 setFirmwareVersion(cdi.getFirmwareVersion());
 
                 communicationAdaptor.setVerifyNvmWrites(false);
 
 //                wirelessControl.setCurrentMemory(ParameterSpace.kNvmMemory7);
 
-                if (getBinauralPeerAddress().length() < 5)
+                if (deviceData.getPeerAddress().length() < 5)
                 {
                     AsyncResult asyncLeft = null;
                     asyncLeft = product.beginReadParameters(ParameterSpace.kSystemActiveMemory);
@@ -320,24 +335,9 @@ public class Device {
 
                     String macPeer = decimalsToMac(param1.getValue(), param2.getValue());
                     Log.e(TAG, "peer mac: " + macPeer);
-                    setBinauralPeerAddress(macPeer);
-
-
-
+                    deviceData.setPeerAddress(macPeer);
 //                    Device nd = new Device(macPeer, Device.Side.CENTRAL_LEFT, getAddress());
                 }
-
-                DeviceData _data = new DeviceData();
-                _data.setAddress(this.address);
-                _data.setPeerAddress(this.binauralPeerAddress);
-                _data.setSerialNumber(this.serialNumber);
-                _data.setBatteryLevel(this.batteryLevel);
-                _data.setConnected(true);
-                _data.setSide(this.side);
-                Log.i(TAG, "_data: " + _data);
-                setData(_data);
-                Log.i(TAG, "data: " + getData());
-
 
 //                Log.i(TAG, "info memory: " + wirelessControl.getCurrentMemory().name() +
 //                        ", " + wirelessControl.getCurrentMemory().value());
@@ -353,7 +353,7 @@ public class Device {
     }
 
     private void issueConfigurationChangedEvent() {
-        Configuration.instance().issueConfigurationChangedEvent(address);
+        Configuration.instance().issueConfigurationChangedEvent(deviceData.getAddress());
     }
 
 
@@ -377,29 +377,11 @@ public class Device {
      * volume level change event etc.
      */
     public void unregisterReceivers() {
-
         EventBus.unregisterReceiver(BatteryStateChangedHandler);
         EventBus.unregisterReceiver(ConnectionStateChangedHandler);
         EventBus.unregisterReceiver(volumeChangeEvent);
         EventBus.unregisterReceiver(currentMemoryChangedEventHandler);
     }
-
-
-    public String getAddress() {
-        return address;
-    }
-
-    public Side getSide() {
-        return side;
-    }
-
-
-    public void setAddress(String address) { this.address = address; }
-
-    public void setSide(Side side) {
-        this.side = side;
-    }
-
 
     public enum Side {
         CENTRAL_LEFT,
@@ -410,11 +392,15 @@ public class Device {
             = new EventReceiver<ConnectionStateChangedEvent>() {
         @Override
         public void onEvent(String name, ConnectionStateChangedEvent data) {
-            if (data.address.equals(address)) {
+            if (data.address.equals(deviceData.getAddress())) {
                 connectionStatus = data.connectionStatus;
                 if (WirelessCommunicationAdaptorStateType.kDisconnected.ordinal() == data.connectionStatus) {
+
+                    updateConnection(false);
                     whenDisconnected();
                 } else if (WirelessCommunicationAdaptorStateType.kConnected.ordinal() == data.connectionStatus) {
+
+                    updateConnection(true);
                     whenConnected();
                 }
                 issueConfigurationChangedEvent();
@@ -425,9 +411,9 @@ public class Device {
             = new EventReceiver<BatteryStateChangedEvent>() {
         @Override
         public void onEvent(String name, BatteryStateChangedEvent data) {
-            if (data.address.equals(address)) {
-                if (data.level != batteryLevel) {
-                    batteryLevel = data.level;
+            if (data.address.equals(deviceData.getAddress())) {
+                if (data.level != batteryLevel.getValue()) {
+                    updateBattery(data.level);
                     issueConfigurationChangedEvent();
                 }
             }
@@ -438,7 +424,7 @@ public class Device {
 
         @Override
         public void onEvent(String name, CurrentMemoryCharacteristicChangedEvent data) {
-            if (data.address.equals(address)) {
+            if (data.address.equals(deviceData.getAddress())) {
                 if (data.currentMemory != currentMemory) {
                     currentMemory = data.currentMemory;
                     issueConfigurationChangedEvent();
@@ -450,9 +436,9 @@ public class Device {
         @Override
         public void onEvent(String name, VolumeChangeEvent data) {
 
-            if (data.address.equals(address)) {
+            if (data.address.equals(deviceData.getAddress())) {
                 if (volume != data.volume) {
-                    Log.i(TAG, "EV volume of side " + side + "is " + data.volume);
+                    Log.i(TAG, "EV volume of side " + deviceData.getSide() + "is " + data.volume);
                     volume = data.volume;
                     issueConfigurationChangedEvent();
                 }
@@ -461,66 +447,18 @@ public class Device {
     };
 
 
-    public String getSerial() {
-        return this.serialNumber;
-    }
+//    private DeviceStatusListener statusListener;
+//
+//    public interface DeviceStatusListener {
+//        void onBatteryChanged(int newBattery);
+//        void onConnectionChanged(boolean isConnected);
+//    }
 
-    public void setSerial(String serial) {
-        serial = serial.replaceAll(",", "");
-        this.serialNumber = serial;
-    }
+//    public void setStatusListener(DeviceStatusListener listener) {
+//        this.statusListener = listener;
+//    }
 
 
-    public String getBinauralPeerAddress() {
-        return binauralPeerAddress;
-    }
-    private void setBinauralPeerAddress(String address) {
-        this.binauralPeerAddress = address;
-    }
-
-    // Optional future support:
-    // public boolean isConnected() { return isConnected; }
-    // public void setConnected(boolean connected) { this.isConnected = connected; }
-
-    // public long getLastConnectedTime() { return lastConnectedTime; }
-    // public void setLastConnectedTime(long lastConnectedTime) { this.lastConnectedTime = lastConnectedTime; }
-
-    private DeviceStatusListener statusListener;
-
-    public interface DeviceStatusListener {
-        void onBatteryChanged(int newBattery);
-        void onConnectionChanged(boolean isConnected);
-    }
-
-    public void setStatusListener(DeviceStatusListener listener) {
-        this.statusListener = listener;
-    }
-
-    public int getBattery() {
-        return this.batteryLevel;
-    }
-
-    public void setBattery(int battery) {
-        if (this.batteryLevel != battery) {
-            this.batteryLevel = battery;
-            if (statusListener != null) {
-                statusListener.onBatteryChanged(battery);
-            }
-        }
-    }
-
-    public boolean getConnected() {
-        return connected;
-    }
-
-    public void setConnected(boolean connected) {
-        if (this.connected != connected) {
-            this.connected = connected;
-            if (statusListener != null) {
-                statusListener.onConnectionChanged(connected);
-            }
-        }
-    }
 
     public String getFirmwareVersion() {
         return firmwareVersion;

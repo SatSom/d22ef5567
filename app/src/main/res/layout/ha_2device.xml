@@ -155,7 +155,7 @@
             android:layout_weight="1"
             android:text="Connection"
             android:gravity="center_vertical"
-            android:textSize="@dimen/_15sdp"
+            android:textSize="@dimen/_13sdp"
             android:lines="1"
             android:textColor="@color/white"/>
 

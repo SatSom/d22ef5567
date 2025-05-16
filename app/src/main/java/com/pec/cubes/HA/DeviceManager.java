@@ -19,6 +19,7 @@ import com.clj.fastble.data.BleDevice;
 import com.clj.fastble.exception.BleException;
 import com.clj.fastble.scan.BleScanRuleConfig;
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import com.onsemi.androidble.BleUtil;
 import com.pec.cubes.Interfaces.ConnectionDeviceCallback;
@@ -26,14 +27,20 @@ import com.pec.cubes.MainActivity;
 import com.pec.cubes.R;
 import com.pec.cubes.Utils.Events.BLEAdapterEvent;
 import com.pec.cubes.Utils.EventsHadlers.EventBus;
+import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
 import com.pec.cubes.Utils.SDKEventManager;
 import com.pec.cubes.Utils.SDKSUtils;
+import com.pec.cubes.devices.DeviceData;
+import com.pec.cubes.devices.DeviceStatusListener;
 import com.pec.cubes.devices.HA_ItemModel;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -41,6 +48,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import android.bluetooth.BluetoothAdapter;
+
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 
 @SuppressLint("MissingPermission")
 public class DeviceManager {
@@ -54,16 +64,24 @@ public class DeviceManager {
     private static final String KEY_DEVICE_LIST = "ha_item_list";
 
     private static DeviceManager instance;
-    private Gson gson;
+    private final Gson gson;
     private ArrayList<HA_ItemModel> deviceModelList;
+//    private MutableLiveData<List<HA_Model>> modelsLiveData = new MutableLiveData<>();
+//    private Map<String, Device> deviceMap = new HashMap<>();
 
-    private final List<DeviceStatusListener> listeners;
+
+
+//    private final List<DeviceStatusListener> listeners;
 
     // سازنده خصوصی برای جلوگیری از نمونه‌سازی مستقیم
     private DeviceManager() {
-        gson = new Gson();
+//        gson = new Gson();
+        gson = new GsonBuilder()
+                .registerTypeAdapter(EventReceiver.class, new EventReceiverAdapter())
+                .create();
+
         deviceModelList = new ArrayList<>();
-        listeners = new ArrayList<>();
+//        listeners = new ArrayList<>();
     }
 
     // متد برای دسترسی به نمونه Singleton
@@ -74,9 +92,9 @@ public class DeviceManager {
         return instance;
     }
 
-    public interface DeviceStatusListener {
-        void onDeviceUpdated(Device device);
-    }
+//    public interface DeviceStatusListener {
+//        void onDeviceUpdated(Device device);
+//    }
 
     public static Library getEzairoLib() {
         return ezairoLib;
@@ -86,21 +104,32 @@ public class DeviceManager {
         return productManager;
     }
 
-    public void addStatusListener(DeviceStatusListener listener) {
-        if (!listeners.contains(listener)) {
-            listeners.add(listener);
-        }
-    }
+//    public void addStatusListener(DeviceStatusListener listener) {
+//        if (!listeners.contains(listener)) {
+//            listeners.add(listener);
+//        }
+//    }
 
-    public void removeStatusListener(DeviceStatusListener listener) {
-        listeners.remove(listener);
-    }
+//    public void removeStatusListener(DeviceStatusListener listener) {
+//        listeners.remove(listener);
+//    }
+//
+//    // زمانی که وضعیت باتری تغییر می‌کند
+//    public void notifyBatteryChanged(Device device, int newLevel) {
+//        for (DeviceStatusListener listener : listeners) {
+//            listener.onBatteryLevelChanged(device, newLevel);
+//        }
+//    }
+//
+//    // زمانی که اتصال تغییر می‌کند
+//    public void notifyConnectionChanged(Device device, boolean isConnected) {
+//        for (DeviceStatusListener listener : listeners) {
+//            listener.onConnectionChanged(device, isConnected);
+//        }
+//    }
+//    این متدها باید از داخل کلاس Device هنگام تغییر مقدارها فراخوانی بشن.
 
-    private void notifyDeviceUpdated(Device device) {
-        for (DeviceStatusListener listener : listeners) {
-            listener.onDeviceUpdated(device);
-        }
-    }
+
 
     // ========= Public API ===========
     public void firstTimeInitialisation(Context context) {
@@ -130,10 +159,23 @@ public class DeviceManager {
         String json = prefs.getString(KEY_DEVICE_LIST, null);
         if (json != null) {
             Type type = new TypeToken<List<HA_ItemModel>>() {}.getType();
-            List<HA_ItemModel> list = gson.fromJson(json, type);
+            List<HA_ItemModel> listModel = gson.fromJson(json, type);
+
+            // بعد از deserialize، Deviceها را دوباره بساز:
+           /* for (HA_ItemModel item : listModel) {
+                if (item.getLeftDeviceData() != null) {
+                    item.setLeftDevice(new Device(item.getLeftDeviceData()));
+                }
+
+                if (item.getRightDeviceData() != null) {
+                    item.setRightDevice(new Device(item.getRightDeviceData()));
+                }
+            }*/
+
+
             deviceModelList.clear();
-            if (list != null) {
-                deviceModelList.addAll(list);
+            if (listModel != null) {
+                deviceModelList.addAll(listModel);
             }
         }
     }
@@ -152,41 +194,41 @@ public class DeviceManager {
         return deviceModelList;
     }
 
-    public void updateBattery(String address, int battery) {
-        for (HA_ItemModel model : deviceModelList) {
-            Device left = model.getLeftDevice();
-            Device right = model.getRightDevice();
-
-            if (left != null && left.getAddress().equals(address)) {
-                left.setBattery(battery);
-                notifyDeviceUpdated(left);
-                return;
-            }
-            if (right != null && right.getAddress().equals(address)) {
-                right.setBattery(battery);
-                notifyDeviceUpdated(right);
-                return;
-            }
-        }
-    }
-
-    public void updateConnection(String address, boolean isConnected) {
-        for (HA_ItemModel model : deviceModelList) {
-            Device left = model.getLeftDevice();
-            Device right = model.getRightDevice();
-
-            if (left != null && left.getAddress().equals(address)) {
-                left.setConnected(isConnected);
-                notifyDeviceUpdated(left);
-                return;
-            }
-            if (right != null && right.getAddress().equals(address)) {
-                right.setConnected(isConnected);
-                notifyDeviceUpdated(right);
-                return;
-            }
-        }
-    }
+//    public void updateBattery(String address, int battery) {
+//        for (HA_ItemModel model : deviceModelList) {
+//            Device left = model.getLeftDevice();
+//            Device right = model.getRightDevice();
+//
+//            if (left != null && left.getAddress().equals(address)) {
+//                left.setBattery(battery);
+//                notifyDeviceUpdated(left);
+//                return;
+//            }
+//            if (right != null && right.getAddress().equals(address)) {
+//                right.setBattery(battery);
+//                notifyDeviceUpdated(right);
+//                return;
+//            }
+//        }
+//    }
+//
+//    public void updateConnection(String address, boolean isConnected) {
+//        for (HA_ItemModel model : deviceModelList) {
+//            Device left = model.getLeftDevice();
+//            Device right = model.getRightDevice();
+//
+//            if (left != null && left.getAddress().equals(address)) {
+//                left.setConnected(isConnected);
+//                notifyDeviceUpdated(left);
+//                return;
+//            }
+//            if (right != null && right.getAddress().equals(address)) {
+//                right.setConnected(isConnected);
+//                notifyDeviceUpdated(right);
+//                return;
+//            }
+//        }
+//    }
 
     // حذف دستگاه با index از لیست
     public void removeDeviceByIndex(Context context, int index) {
@@ -211,9 +253,9 @@ public class DeviceManager {
     {
         Device newDevice = null;
         if (isCentralDevice(context, macAddress))
-            newDevice = new Device(macAddress, Device.Side.CENTRAL_LEFT, "");
+            newDevice = new Device(new DeviceData(macAddress, "", Device.Side.CENTRAL_LEFT, ""));
         else
-            newDevice = new Device(macAddress, Device.Side.PERIPHERAL_RIGHT, "");
+            newDevice = new Device(new DeviceData(macAddress, "", Device.Side.PERIPHERAL_RIGHT, ""));
         return newDevice;
     }
     private boolean isCentralDevice(Context context, String macAddress)
@@ -226,9 +268,9 @@ public class DeviceManager {
 
     private Device findDeviceModelByMac_fromSaveList(String macAddress) {
         for (HA_ItemModel deviceModel : deviceModelList) {
-            if (deviceModel.getLeftDevice().getAddress().equals(macAddress))
+            if (deviceModel.getLeftDevice().getDeviceData().getAddress().equals(macAddress))
                 return deviceModel.getLeftDevice();
-            if (deviceModel.getRightDevice().getAddress().equals(macAddress))
+            if (deviceModel.getRightDevice().getDeviceData().getAddress().equals(macAddress))
                 return deviceModel.getRightDevice();
         }
         return null;
@@ -244,6 +286,7 @@ public class DeviceManager {
 
         deviceModelList.add(deviceModel);
         saveToPrefs(context);
+        Log.d(TAG, "isEmpty: " + getDevices(context).isEmpty());
     }
 
     private ArrayList<String> getSavedMacs(Context context)
@@ -251,8 +294,8 @@ public class DeviceManager {
         ArrayList<String> macs = new ArrayList<>();
         for (HA_ItemModel d : deviceModelList)
         {
-            macs.add(d.getLeftDevice().getAddress());
-            macs.add(d.getRightDevice().getAddress());
+            macs.add(d.getLeftDevice().getDeviceData().getAddress());
+            macs.add(d.getRightDevice().getDeviceData().getAddress());
         }
         return macs;
     }
@@ -359,21 +402,29 @@ public class DeviceManager {
                     Log.v(TAG, "deviceConnection.get(): " + deviceConnection.get() + ", " + mac);
                     if (!deviceConnection.get()) continue; // اگر واقعی هم نشد، برو سراغ بعدی
 
-                    String peerMac = device1.getBinauralPeerAddress();
+                    String peerMac = device1.getDeviceData().getPeerAddress();
+                    Log.d(TAG, "holooooo :" + peerMac + ", empty: " + peerMac.isEmpty());
                     if (peerMac != null && !peerMac.isEmpty()) {
                         boolean isPeerConnected = ConnectionManager.getInstance().toConnect(peerMac).get(15, TimeUnit.SECONDS);
                         if (isPeerConnected)
                         {
                             device2 = getNewDeviceFromMac(context, peerMac);
                             deviceConnection.set(waitForDeviceConnection(device2).get(20, TimeUnit.SECONDS));
-                            if (!deviceConnection.get()) return ConnectionStatus.PARTIAL_SUCCESS;
 
                             Log.v(TAG, "main mac: " + mac + ", peer mac: " + peerMac);
                             HA_ItemModel newHA_model = new HA_ItemModel("Q10", device1, device2);
                             addDeviceModel(context, newHA_model);
 
+                            Log.d(TAG, "holooooo");
+                            if (!deviceConnection.get()) return ConnectionStatus.PARTIAL_SUCCESS;
+
                             return ConnectionStatus.CONNECTED;
                         } else {
+                            Log.v(TAG, "1-main mac: " + mac + ", peer mac: " + peerMac);
+                            Log.v(TAG, device1 +", " + device2);
+                            device2 = getNewDeviceFromMac(context, peerMac);
+                            HA_ItemModel newHA_model = new HA_ItemModel("Q10", device1, device2);
+                            addDeviceModel(context, newHA_model);
                             return ConnectionStatus.PARTIAL_SUCCESS;
                         }
                     } else {
@@ -387,7 +438,7 @@ public class DeviceManager {
                     deviceConnection.set(waitForDeviceConnection(device).get(20, TimeUnit.SECONDS));
                     if (!deviceConnection.get()) continue; // اگر واقعی هم نشد، برو سراغ بعدی
 
-                    String peerMac = device.getBinauralPeerAddress();
+                    String peerMac = device.getDeviceData().getPeerAddress();
                     if (peerMac != null && !peerMac.isEmpty()) {
                         boolean isPeerConnected = ConnectionManager.getInstance().toConnect(peerMac).get(15, TimeUnit.SECONDS);
                         if (isPeerConnected) {
@@ -408,7 +459,7 @@ public class DeviceManager {
                 if (device1 != null) device1.toDisconnectDevice();
                 if (device2 != null) device2.toDisconnectDevice();
                 ConnectionManager.getInstance().disconnect();
-                Log.e(TAG, "Error connecting to device " + mac + ": " + e.getMessage());
+                Log.e(TAG, "My Error connecting to device " + mac + ": " + e.getMessage());
                 return ConnectionStatus.NOT_CONNECTED;
             }
         }
@@ -436,6 +487,14 @@ public class DeviceManager {
         return future;
     }
 
+    public void changeMemories(int value)
+    {
+        ConnectionManager.getInstance().setMemories(value);
+    }
+    public void changeVolumes(int value)
+    {
+        ConnectionManager.getInstance().setVolumes(value);
+    }
 
     public void getBatteryUUID(BleDevice bleDevice)
     {
@@ -457,6 +516,16 @@ public class DeviceManager {
                         Log.v(TAG, "cant read data");
                     }
                 });
+    }
+
+    public void changeEQ(Context context)
+    {
+//        ArrayList<HA_ItemModel> list = getDevices(context);
+//        //! TODO for each device is ready not first
+//        if (Boolean.TRUE.equals(list.get(0).getLeftDevice().getConnectionStatus().getValue()))
+//        {
+//            list.get(0).getLeftDevice().getClass();
+//        }
     }
 
     public CompletableFuture<ConnectionStatus> newScan(Context context) {

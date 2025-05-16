@@ -23,6 +23,7 @@ import com.jaygoo.widget.OnRangeChangedListener;
 import com.jaygoo.widget.RangeSeekBar;
 import com.jaygoo.widget.VerticalRangeSeekBar;
 import com.jaygoo.widget.VerticalSeekBar;
+import com.pec.cubes.HA.DeviceManager;
 
 
 public class MuteFragment extends Fragment {
@@ -51,6 +52,8 @@ public class MuteFragment extends Fragment {
 
                 Vibrator vibrator = getContext().getSystemService(Vibrator.class);
                 vibrator.vibrate(75);
+
+                DeviceManager.getInstance().changeVolumes(view.getProgressLeft());
             }
         });
 //        volumeSlider.addOnChangeListener(new Slider.OnChangeListener() {
