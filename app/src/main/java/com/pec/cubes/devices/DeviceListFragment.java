@@ -267,11 +267,21 @@ public class DeviceListFragment extends Fragment {
 //        pDialog.setCancelable(false);
 
         // Start the search process
+//        DeviceManager.getInstance().connectToHearingAids(requireActivity())
+//                .thenAccept(status -> {
+//                    requireActivity().runOnUiThread(() -> {
+////                        pDialog.dismissWithAnimation();
+//                        resultConnectionMessage(status);
+//                    });
+//                });
         DeviceManager.getInstance().connectToHearingAids(requireActivity())
-                .thenAccept(status -> {
+                .thenAccept(result -> {
+//                    String m = result.second;
+
                     requireActivity().runOnUiThread(() -> {
-//                        pDialog.dismissWithAnimation();
-                        resultConnectionMessage(status);
+//            pDialog.dismissWithAnimation();
+                        Log.d("ConnectionInfo", "Connected to: ");
+                        resultConnectionMessage(result, "");
                     });
                 });
     }
@@ -286,7 +296,7 @@ public class DeviceListFragment extends Fragment {
                 .thenAccept(status -> {
                     requireActivity().runOnUiThread(() -> {
                         pDialog.dismissWithAnimation();
-                        resultConnectionMessage(status);
+                        resultConnectionMessage(status, "");
                     });
                 });
     }
@@ -471,13 +481,13 @@ public class DeviceListFragment extends Fragment {
         }
     }*/
 
-    private void resultConnectionMessage(DeviceManager.ConnectionStatus status)
+    private void resultConnectionMessage(DeviceManager.ConnectionStatus status, String message)
     {
         switch (status) {
             case NOT_CONNECTED:
                 new Sweetalert(requireActivity(), Sweetalert.ERROR_TYPE)
                         .setTitleText("Oops...")
-                        .setContentText("Not found any hearing aids! 😓")
+                        .setContentText(message + "Not found or cannot to connect 😓")
                         .show();
                 circularProgressIndicator.setVisibility(View.GONE);
                 searchBtn.setEnabled(true);

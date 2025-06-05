@@ -21,7 +21,7 @@ public class HA_ItemModel {
     private String name;
 
     public HA_ItemModel(String name, Device device1, Device device2) {
-//        Log.v(TAG, "device1: " + device1);
+        Log.v("com.pec.cubes.HA.Device", "in model: => device1: " + device1 + ", device2: " + device1);
         this.name = name;
 
         if (device1.getDeviceData().getSide() == Device.Side.CENTRAL_LEFT)

@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import com.ark.ArkException;
@@ -44,10 +45,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import android.bluetooth.BluetoothAdapter;
+import android.util.Pair;
+import android.widget.Toast;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -258,6 +263,13 @@ public class DeviceManager {
             newDevice = new Device(new DeviceData(macAddress, "", Device.Side.PERIPHERAL_RIGHT, ""));
         return newDevice;
     }
+
+    private Device getNewDeviceFromMac2(Context context, String macAddress, String pAddress )
+    {
+        Device newDevice = null;
+            newDevice = new Device(new DeviceData(macAddress, pAddress, Device.Side.PERIPHERAL_RIGHT, "3"));
+        return newDevice;
+    }
     private boolean isCentralDevice(Context context, String macAddress)
     {
         BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
@@ -350,19 +362,22 @@ public class DeviceManager {
         loadFromPrefs(context);
 
         return CompletableFuture.supplyAsync(() -> {
-            ConnectionStatus status;
+            ConnectionStatus result;
 
             // بررسی دستگاه‌های ذخیره شده
             ArrayList<String> savedMacs = getSavedMacs(context);
-            status = canConnect(context, savedMacs);
-            if (status != ConnectionStatus.NOT_CONNECTED) return status;
+            result = canConnect(context, savedMacs);
+            if (result != ConnectionStatus.NOT_CONNECTED) return result;
+
             Log.d(TAG, "not in saved");
 
             // بررسی دستگاه‌های جفت شده بلوتوث
             ArrayList<String> boundedDevicesMac = getMacsOfBounded_BTDevices(context);
             Log.d(TAG, "boundedDevicesMac: " + boundedDevicesMac);
-            status = canConnect(context, boundedDevicesMac);
-            if (status != ConnectionStatus.NOT_CONNECTED) return status;
+            result = canConnect(context, boundedDevicesMac);
+
+            if (result != ConnectionStatus.NOT_CONNECTED) return result;
+
 
             Log.d(TAG, "not in paired bt devices");
 
@@ -370,10 +385,11 @@ public class DeviceManager {
             try {
                 ArrayList<String> foundMacs = getMacsOfDevicesScan(context).get(5, TimeUnit.SECONDS);
                 Log.d(TAG, "scan bt devices");
-                status = canConnect(context, foundMacs);
-                return status;
+                result = canConnect(context, foundMacs);
+                return result;
             } catch (Exception e) {
                 Log.e(TAG, "Error during device scan: " + e.getMessage());
+//                return ConnectionStatus.NOT_CONNECTED;
                 return ConnectionStatus.NOT_CONNECTED;
             }
         });
@@ -398,7 +414,7 @@ public class DeviceManager {
                     device1 = getNewDeviceFromMac(context, mac);
                     Log.v(TAG, "my device: " + device1);
                             // مرحله دوم: اتصال واقعی با onConnected و onConnectionFailed
-                    deviceConnection.set(waitForDeviceConnection(device1).get(20, TimeUnit.SECONDS));
+                    deviceConnection.set(waitForDeviceConnection(device1, context));
                     Log.v(TAG, "deviceConnection.get(): " + deviceConnection.get() + ", " + mac);
                     if (!deviceConnection.get()) continue; // اگر واقعی هم نشد، برو سراغ بعدی
 
@@ -409,7 +425,7 @@ public class DeviceManager {
                         if (isPeerConnected)
                         {
                             device2 = getNewDeviceFromMac(context, peerMac);
-                            deviceConnection.set(waitForDeviceConnection(device2).get(20, TimeUnit.SECONDS));
+                            deviceConnection.set(waitForDeviceConnection(device2, context));
 
                             Log.v(TAG, "main mac: " + mac + ", peer mac: " + peerMac);
                             HA_ItemModel newHA_model = new HA_ItemModel("Q10", device1, device2);
@@ -418,13 +434,16 @@ public class DeviceManager {
                             Log.d(TAG, "holooooo");
                             if (!deviceConnection.get()) return ConnectionStatus.PARTIAL_SUCCESS;
 
+//                            return ConnectionStatus.CONNECTED;
                             return ConnectionStatus.CONNECTED;
                         } else {
                             Log.v(TAG, "1-main mac: " + mac + ", peer mac: " + peerMac);
                             Log.v(TAG, device1 +", " + device2);
-                            device2 = getNewDeviceFromMac(context, peerMac);
+                            device2 = getNewDeviceFromMac2(context, peerMac, mac);
                             HA_ItemModel newHA_model = new HA_ItemModel("Q10", device1, device2);
+                            Log.d(TAG, "add action");
                             addDeviceModel(context, newHA_model);
+//                            return ConnectionStatus.PARTIAL_SUCCESS;
                             return ConnectionStatus.PARTIAL_SUCCESS;
                         }
                     } else {
@@ -435,7 +454,7 @@ public class DeviceManager {
                 } else {
                     // in saved data
                     // مرحله دوم: اتصال واقعی با onConnected و onConnectionFailed
-                    deviceConnection.set(waitForDeviceConnection(device).get(20, TimeUnit.SECONDS));
+                    deviceConnection.set(waitForDeviceConnection(device, context));
                     if (!deviceConnection.get()) continue; // اگر واقعی هم نشد، برو سراغ بعدی
 
                     String peerMac = device.getDeviceData().getPeerAddress();
@@ -443,9 +462,13 @@ public class DeviceManager {
                         boolean isPeerConnected = ConnectionManager.getInstance().toConnect(peerMac).get(15, TimeUnit.SECONDS);
                         if (isPeerConnected) {
                             device2 = findDeviceModelByMac_fromSaveList(peerMac);
+//                            if (device2 == null) return ConnectionStatus.PARTIAL_SUCCESS;
                             if (device2 == null) return ConnectionStatus.PARTIAL_SUCCESS;
-                            deviceConnection.set(waitForDeviceConnection(device2).get(20, TimeUnit.SECONDS));
+
+                            deviceConnection.set(waitForDeviceConnection(device2, context));
+//                            if (!deviceConnection.get()) return ConnectionStatus.PARTIAL_SUCCESS;
                             if (!deviceConnection.get()) return ConnectionStatus.PARTIAL_SUCCESS;
+
                             return ConnectionStatus.CONNECTED;
                         } else {
                             return ConnectionStatus.PARTIAL_SUCCESS;
@@ -468,23 +491,29 @@ public class DeviceManager {
     }
 
 
-    private  CompletableFuture<Boolean> waitForDeviceConnection(Device device) {
+    private  boolean/*CompletableFuture<Boolean>*/ waitForDeviceConnection(Device device, Context context) throws ExecutionException, InterruptedException, TimeoutException {
         CompletableFuture<Boolean> future = new CompletableFuture<>();
-
         device.setConnectionListener(new ConnectionDeviceCallback() {
             @Override
             public void onSuccess() {
+                new Handler(Looper.getMainLooper()).post(() ->
+                        Toast.makeText(context, "msg: ok", Toast.LENGTH_LONG).show()
+                );
                 future.complete(true);
             }
 
             @Override
             public void onFailure(String errorMessage) {
+                new Handler(Looper.getMainLooper()).post(() ->
+                        Toast.makeText(context, "msg: " + errorMessage, Toast.LENGTH_LONG).show()
+                );
                 future.complete(false);
             }
         });
 
-        device.toConnectDevice(); // شروع اتصال واقعی
-        return future;
+        Log.v(TAG, "real ok");
+//        device.toConnectDevice(); // شروع اتصال واقعی
+        return future.get(25, TimeUnit.SECONDS);
     }
 
     public void changeMemories(int value)
@@ -559,8 +588,8 @@ public class DeviceManager {
                     }
                 }
 
-                ConnectionStatus status = canConnect(context, macs);
-                future.complete(status);
+                ConnectionStatus result = canConnect(context, macs);
+                future.complete(result);
             }
         });
 

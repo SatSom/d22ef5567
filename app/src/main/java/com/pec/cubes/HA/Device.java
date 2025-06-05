@@ -1,5 +1,6 @@
 package com.pec.cubes.HA;
 
+import android.app.Activity;
 import android.content.Context;
 import android.util.Log;
 
@@ -96,6 +97,7 @@ public class Device {
     // متد init مستقل (موقع canConnect دوباره نمی‌زنیم)
     private void init() {
 //        if (initialized) return;
+        Log.d(TAG, "**initialize device **");
         initParameters();
         setWirelessControlAndMemoryValues();
         registerReceiver();
@@ -201,7 +203,7 @@ public class Device {
 
         CompletableFuture.runAsync(() -> {
             try {
-
+                Log.d(TAG, "try to connect communicationAdaptor.connect()");
                 communicationAdaptor.connect();
 //                updateBattery(0);
 //                updateConnection(false);
@@ -341,6 +343,7 @@ public class Device {
 
 //                Log.i(TAG, "info memory: " + wirelessControl.getCurrentMemory().name() +
 //                        ", " + wirelessControl.getCurrentMemory().value());
+                Log.v(TAG, "**OK device **");
 
             } catch (Exception e) {
                 Log.e(TAG, "I Can't to detect device because " + e.getMessage());
