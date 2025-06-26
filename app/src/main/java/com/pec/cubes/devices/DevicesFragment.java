@@ -4,36 +4,19 @@ import static androidx.core.content.ContextCompat.registerReceiver;
 import static com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade;
 import static com.pec.cubes.MainActivity.clicked;
 
-import android.Manifest;
-
-import android.annotation.SuppressLint;
-import android.app.AlertDialog;
-import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothGatt;
 import android.bluetooth.BluetoothGattCharacteristic;
-import android.bluetooth.BluetoothGattDescriptor;
 import android.bluetooth.BluetoothGattService;
-import android.content.pm.PackageManager;
-import android.location.LocationManager;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.*;
 import androidx.navigation.NavController;
 import androidx.navigation.Navigation;
 
-import android.content.Context;
-import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
 
-import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -41,53 +24,19 @@ import android.view.ViewGroup;
 import android.widget.Space;
 import android.widget.Toast;
 
-import com.ark.ArkException;
-import com.ark.CommunicationAdaptor;
-import com.ark.Event;
-import com.ark.EventHandler;
-import com.ark.EventType;
-import com.ark.Library;
-import com.ark.ParameterList;
-import com.ark.ParameterMemory;
-import com.ark.ParameterMemoryList;
-import com.ark.Product;
-import com.ark.ProductDefinition;
-import com.ark.ProductDefinitionList;
-import com.ark.ProductManager;
-import com.ark.WirelessCommunicationAdaptorStateType;
 import com.clj.fastble.BleManager;
-import com.clj.fastble.callback.BleGattCallback;
 import com.clj.fastble.callback.BleReadCallback;
 import com.clj.fastble.callback.BleWriteCallback;
 import com.clj.fastble.data.BleDevice;
 import com.clj.fastble.exception.BleException;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.imageview.ShapeableImageView;
-import com.onsemi.androidble.BleUtil;
 import com.pec.cubes.HA.ConnectionManager;
-import com.pec.cubes.HA.Device;
 import com.pec.cubes.HA.DeviceManager;
-import com.pec.cubes.Interfaces.ConnectionDeviceCallback;
 import com.pec.cubes.R;
-import com.pec.cubes.Utils.BasePermissionFragment;
-import com.pec.cubes.Utils.SDKSUtils;
 
-import org.aviran.cookiebar2.CookieBar;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.ReentrantLock;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * A simple {@link Fragment} subclass.
@@ -183,11 +132,11 @@ public class DevicesFragment extends Fragment {
         });*/
 
         rootView.post(() -> {
-            if (!DeviceManager.getInstance().getDevices(getContext()).isEmpty())
+            if (!DeviceManager.getInstance().getItems(getContext()).isEmpty())
             {
-                ConnectionManager.getInstance().toConnect(DeviceManager.getInstance().getDevices(getContext())
+                ConnectionManager.getInstance().toConnect(DeviceManager.getInstance().getItems(getContext())
                         .get(0).getLeftDeviceData().getAddress());
-                ConnectionManager.getInstance().toConnect(DeviceManager.getInstance().getDevices(getContext())
+                ConnectionManager.getInstance().toConnect(DeviceManager.getInstance().getItems(getContext())
                         .get(0).getRightDeviceData().getAddress());
                 switchToNewFragment();
             }

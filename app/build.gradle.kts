@@ -51,6 +51,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.timber)
     implementation(libs.navigation.fragment)
     implementation(libs.androidx.navigation.ui)
     implementation(libs.dialogx)

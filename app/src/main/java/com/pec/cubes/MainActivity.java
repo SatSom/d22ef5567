@@ -17,7 +17,6 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.*;
 import androidx.navigation.NavController;
-import androidx.navigation.Navigation;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
@@ -56,7 +55,6 @@ import com.pec.cubes.Utils.Events.ScanEvent;
 import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
 import com.pec.cubes.Utils.SDKSUtils;
 import com.pec.cubes.databinding.ActivityMainBinding;
-import com.pec.cubes.devices.DevicesFragment;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -66,7 +64,6 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Random;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
@@ -160,6 +157,8 @@ public class MainActivity extends AppCompatActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+
 //        binding = ActivityMainBinding.inflate(getLayoutInflater());
 //        setContentView(binding.getRoot());
         setContentView(R.layout.activity_main);
@@ -211,7 +210,7 @@ public class MainActivity extends AppCompatActivity
                     item.setChecked(true); // ← دستی تنظیم کن
                     return true;
                 case R.id.devicesFragment:
-                    if (clickedAddDevices || !DeviceManager.getInstance().getDevices(this).isEmpty())
+                    if (clickedAddDevices || !DeviceManager.getInstance().getItems(this).isEmpty())
                         navController.navigate(R.id.deviceListFragment);
                     else navController.navigate(R.id.devicesFragment);
                     item.setChecked(true);

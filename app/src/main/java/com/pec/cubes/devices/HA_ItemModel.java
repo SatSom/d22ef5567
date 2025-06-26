@@ -15,16 +15,15 @@ public class HA_ItemModel {
     private final Device leftDevice;
     private final Device rightDevice;
 
-
     private boolean serialVisible = false;
 
     private String name;
 
     public HA_ItemModel(String name, Device device1, Device device2) {
-        Log.v("com.pec.cubes.HA.Device", "in model: => device1: " + device1 + ", device2: " + device1);
+        Log.v("com.pec.cubes.HA.Device***", "in model: => device1: " + device1 + ", device2: " + device1);
         this.name = name;
 
-        if (device1.getDeviceData().getSide() == Device.Side.CENTRAL_LEFT)
+        if (device1.getDeviceData().getSide() == DeviceData.Side.CENTRAL_LEFT)
         {
             this.leftDevice = device1;
             this.leftDeviceData = device1.getDeviceData();
@@ -32,7 +31,7 @@ public class HA_ItemModel {
             this.rightDevice = device2;
             this.rightDeviceData = device2.getDeviceData();
         }
-        else if (device1.getDeviceData().getSide() == Device.Side.PERIPHERAL_RIGHT)
+        else if (device1.getDeviceData().getSide() == DeviceData.Side.PERIPHERAL_RIGHT)
         {
             this.rightDevice = device1;
             this.rightDeviceData = device1.getDeviceData();
@@ -83,8 +82,8 @@ public class HA_ItemModel {
     public String getName() { return this.name; }
     public void setName(String name) { this.name = name; }
 
-    public Device getDevice(Device.Side side) {
-        if (side == Device.Side.CENTRAL_LEFT)
+    public Device getDevice(DeviceData.Side side) {
+        if (side == DeviceData.Side.CENTRAL_LEFT)
             return leftDevice;
         else
             return rightDevice;

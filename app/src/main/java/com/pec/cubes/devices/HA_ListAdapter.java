@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.Observer;
 
 import com.google.android.material.button.MaterialButton;
 import com.pec.cubes.HA.Device;
@@ -31,6 +32,7 @@ public class HA_ListAdapter extends BaseAdapter {
     private final List<HA_ItemModel> modelList;
     private final LifecycleOwner lifecycleOwner;
 
+    private String TAG = getClass().getName();
 
 //    private OnItemClickListener listener1;
 
@@ -102,12 +104,17 @@ public class HA_ListAdapter extends BaseAdapter {
             convertView.setTag(holder);
         } else {
             holder = (ViewHolder) convertView.getTag();
+            // حذف observerهای قبلی
+            removeObservers(holder);
         }
 
         HA_ItemModel item = modelList.get(position);
+        holder.item = item;
 
         // تنظیم وضعیت آیتم
-        updateItemStatus(holder, item);
+//        updateItemStatus(holder, item);
+
+        setupObservers(holder, item);
 
         // کلیک روی آیتم
 //        holder.itemLayout.setOnClickListener(v -> {
@@ -130,7 +137,92 @@ public class HA_ListAdapter extends BaseAdapter {
         return convertView;
     }
 
-    @SuppressLint("SetTextI18n")
+    private void setupObservers(ViewHolder holder, HA_ItemModel item) {
+        Device left = item.getLeftDevice();
+        Device right = item.getRightDevice();
+
+        // Observer برای باتری چپ
+        holder.leftBatteryObserver = level -> {
+            int safeLevel = (level != null) ? (int) Math.round(level) : 0;
+            holder.leftBattery.setBatteryLevel(safeLevel);
+            holder.tvLeftBattery.setText(safeLevel + "%");
+        };
+        left.getBatteryLevel().observe(lifecycleOwner, holder.leftBatteryObserver);
+
+        // Observer برای باتری راست
+        holder.rightBatteryObserver = level -> {
+            int safeLevel = (level != null) ? (int) Math.round(level) : 0;
+            holder.rightBattery.setBatteryLevel(safeLevel);
+            holder.tvRightBattery.setText(safeLevel + "%");
+        };
+        right.getBatteryLevel().observe(lifecycleOwner, holder.rightBatteryObserver);
+
+        // Observer برای اتصال چپ
+//        holder.leftConnectionObserver = connected -> {
+//            Log.d(TAG, " is left connect? " + connected);
+//            holder.imgLeft.setAlpha(connected ? 1.0f : 0.3f);
+//            holder.leftConnected = connected;
+//            notifyDataSetChanged();
+//        };
+//        left.getConnectionStatus().observe(lifecycleOwner, holder.leftConnectionObserver);
+        left.getConnectionStatus().observe(lifecycleOwner, connected -> {
+            Log.d(TAG, " is left connect? " + connected);
+            holder.imgLeft.setAlpha(connected ? 1.0f : 0.3f);
+            holder.leftConnected = connected;
+            notifyDataSetChanged();
+        });
+
+
+        // Observer برای اتصال راست
+        holder.rightConnectionObserver = connected -> {
+            Log.d(TAG, " is right connect? " + connected);
+            holder.imgRight.setAlpha(connected ? 1.0f : 0.3f);
+            holder.rightConnected = connected;
+            notifyDataSetChanged();
+        };
+        right.getConnectionStatus().observe(lifecycleOwner, holder.rightConnectionObserver);
+
+        updateConnectionStatus(holder, holder.leftConnected, holder.rightConnected);
+        // نمایش سریال ها
+        holder.tvLeftSerialNumber.setText(left.getDeviceData().getSerialNumber());
+        holder.tvRightSerialNumber.setText(right.getDeviceData().getSerialNumber());
+        updateSerialVisibility(item, holder/*, Button snButton*/);
+
+        holder.btnSerialNumber.setOnClickListener(v -> {
+            boolean b = item.toggleSerialVisible();
+            if (b)
+                holder.btnSerialNumber.setIconResource(R.drawable.eye);
+            else holder.btnSerialNumber.setIconResource(R.drawable.hide_eye);
+            notifyDataSetChanged();
+        });
+    }
+
+    private void removeObservers(ViewHolder holder) {
+        if (holder.item != null) {
+            Device left = holder.item.getLeftDevice();
+            Device right = holder.item.getRightDevice();
+
+            if (left != null) {
+                if (holder.leftBatteryObserver != null) {
+                    left.getBatteryLevel().removeObserver(holder.leftBatteryObserver);
+                }
+                if (holder.leftConnectionObserver != null) {
+                    left.getConnectionStatus().removeObserver(holder.leftConnectionObserver);
+                }
+            }
+
+            if (right != null) {
+                if (holder.rightBatteryObserver != null) {
+                    right.getBatteryLevel().removeObserver(holder.rightBatteryObserver);
+                }
+                if (holder.rightConnectionObserver != null) {
+                    right.getConnectionStatus().removeObserver(holder.rightConnectionObserver);
+                }
+            }
+        }
+    }
+
+    /*@SuppressLint("SetTextI18n")
     private void updateItemStatus(ViewHolder holder, HA_ItemModel item) {
 
         Device left = item.getLeftDevice();
@@ -156,10 +248,12 @@ public class HA_ListAdapter extends BaseAdapter {
 
         left.getConnectionStatus().observe(lifecycleOwner, connected -> {
             holder.imgLeft.setAlpha(connected ? 1.0f : 0.3f);
+            Log.d(TAG, "left on the conn: " + connected);
             leftConnection.set(connected);
         });
         right.getConnectionStatus().observe(lifecycleOwner, connected -> {
             holder.imgRight.setAlpha(connected ? 1.0f : 0.3f);
+            Log.d(TAG, "right on the conn: " + connected);
             rightConnection.set(connected);
         });
         updateConnectionStatus(holder, leftConnection.get(), rightConnection.get());
@@ -178,7 +272,7 @@ public class HA_ListAdapter extends BaseAdapter {
         // نمایش سریال ها
         holder.tvLeftSerialNumber.setText(left.getDeviceData().getSerialNumber());
         holder.tvRightSerialNumber.setText(right.getDeviceData().getSerialNumber());
-        updateSerialVisibility(item, holder/*, Button snButton*/);
+        updateSerialVisibility(item, holder);
 
         holder.btnSerialNumber.setOnClickListener(v -> {
             boolean b = item.toggleSerialVisible();
@@ -187,7 +281,7 @@ public class HA_ListAdapter extends BaseAdapter {
             else holder.btnSerialNumber.setIconResource(R.drawable.eye);
             notifyDataSetChanged();
         });
-    }
+    }*/
 
     private void updateConnectionStatus(ViewHolder holder, boolean leftConnection, boolean rightConnection) {
 
@@ -228,6 +322,19 @@ public class HA_ListAdapter extends BaseAdapter {
 
 
     static class ViewHolder {
+
+        HA_ItemModel item;
+        boolean leftConnected = false;
+        boolean rightConnected = false;
+
+        // Observers
+        Observer<Double> leftBatteryObserver;
+        Observer<Double> rightBatteryObserver;
+        Observer<Boolean> leftConnectionObserver;
+        Observer<Boolean> rightConnectionObserver;
+
+
+
         LinearLayout itemLayout;
         TextView tvStatus;
         MaterialButton btnSerialNumber;

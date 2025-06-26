@@ -17,22 +17,18 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.clj.fastble.BleManager;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
-import com.pec.cubes.HA.ConnectionManager;
 import com.pec.cubes.HA.Device;
 import com.pec.cubes.HA.DeviceManager;
+import com.pec.cubes.HA.HA_Model;
 import com.pec.cubes.Interfaces.ConnectionDeviceCallback;
 import com.pec.cubes.R;
-import com.pec.cubes.Utils.BasePermissionFragment;
 
 import org.aviran.cookiebar2.CookieBar;
 
 import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
 
 import taimoor.sultani.sweetalert2.Sweetalert;
 
@@ -57,6 +53,7 @@ public class DeviceListFragment extends Fragment {
     private ListView ha_listView;
     private HA_ListAdapter ha_adapter;
     private ArrayList<HA_ItemModel> ha_itemList = new ArrayList<>();
+    private ArrayList<HA_Model> ha_modelList = new ArrayList<>();
     private View footerView;
     Sweetalert pDialog;
     protected boolean readyPermissions = false;
@@ -126,10 +123,11 @@ public class DeviceListFragment extends Fragment {
 
         ha_listView = rootView.findViewById(R.id.ha_listView);
 
-        Log.d(TAG, "size: " + DeviceManager.getInstance().getDevices(getContext()).size());
-        Log.d(TAG, "empty: " + DeviceManager.getInstance().getDevices(getContext()).isEmpty());
+        Log.d(TAG, "size: " + DeviceManager.getInstance().getItems(getContext()).size());
+        Log.d(TAG, "empty: " + DeviceManager.getInstance().getItems(getContext()).isEmpty());
 
-        ha_itemList = DeviceManager.getInstance().getDevices(getContext());
+        ha_modelList = DeviceManager.getInstance().getModels(getContext());
+        ha_itemList = DeviceManager.getInstance().getItems(getContext());
 
         ha_adapter = new HA_ListAdapter(requireContext(), ha_itemList, getViewLifecycleOwner());
         /*ha_adapter.setOnItemClickListener(new HA_ListAdapter.OnItemClickListener() {
@@ -173,7 +171,7 @@ public class DeviceListFragment extends Fragment {
         footerView.setVisibility(View.GONE);
         footerView.setOnClickListener(view -> search());
 
-        if (!DeviceManager.getInstance().getDevices(getContext()).isEmpty())
+        if (!DeviceManager.getInstance().getItems(getContext()).isEmpty())
         {
             isAvailableDevice = true;
             availableDevice();
@@ -214,7 +212,7 @@ public class DeviceListFragment extends Fragment {
         return rootView;
     }
 
-    private void try2ConnectPeer(String mainAddress, String peerAddress, Device.Side peerSide)
+    private void try2ConnectPeer(String mainAddress, String peerAddress, DeviceData.Side peerSide)
     {
         // Show searching dialog
         pDialog.setTitleText("Searching for Peer Hearing Aid");
@@ -341,7 +339,7 @@ public class DeviceListFragment extends Fragment {
 
     private void updateDevicesList() {
         ha_itemList.clear();
-        ArrayList<HA_ItemModel> models = DeviceManager.getInstance().getDevices(requireActivity());
+        ArrayList<HA_ItemModel> models = DeviceManager.getInstance().getItems(requireActivity());
 
         for (HA_ItemModel model : models) {
             HA_ItemModel item = new HA_ItemModel(model.getName(), model.getLeftDevice(), model.getRightDevice());
@@ -483,6 +481,7 @@ public class DeviceListFragment extends Fragment {
 
     private void resultConnectionMessage(DeviceManager.ConnectionStatus status, String message)
     {
+        Log.v(TAG, "result status: " + status + ", msg: " + message);
         switch (status) {
             case NOT_CONNECTED:
                 new Sweetalert(requireActivity(), Sweetalert.ERROR_TYPE)
@@ -525,5 +524,35 @@ public class DeviceListFragment extends Fragment {
 //        if (!status.equals(DeviceManager.ConnectionStatus.NOT_CONNECTED))
 //            add_HA_LIST(1);
     }
+
+
+//    @Override
+//    public void onResume() {
+//        super.onResume();
+//        registerDeviceUpdates();
+//    }
+//
+//    @Override
+//    public void onPause() {
+//        super.onPause();
+//        unregisterDeviceUpdates();
+//    }
+//
+//    private void registerDeviceUpdates() {
+//        // ثبت برای به‌روزرسانی‌های دستگاه‌ها
+//        DeviceManager.getInstance().registerDeviceUpdateListener(() -> {
+//            if (getActivity() != null) {
+//                getActivity().runOnUiThread(() -> {
+////                    updateDevicesList();
+//                    ha_adapter.notifyDataSetChanged();
+//                });
+//            }
+//        });
+//    }
+//
+//    private void unregisterDeviceUpdates() {
+//        DeviceManager.getInstance().unregisterDeviceUpdateListener();
+//    }
+
 
 }
