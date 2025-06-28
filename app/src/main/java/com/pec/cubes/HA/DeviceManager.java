@@ -154,10 +154,13 @@ public class DeviceManager {
 
     boolean existIntoAddresses(String mac)
     {
-        if (!modelList.isEmpty())//? TODO check indices
-            return modelList.get(0).getLeftMacAddress().equals(mac) || modelList.get(0).getRightMacAddress().equals(mac);
+        if (modelList.isEmpty()) return false;
 
-        return false;
+        Log.d(TAG, "0-check mac: " + mac);
+        Log.d(TAG, "1-check left mac: " + modelList.get(0).getLeftMacAddress());
+        Log.d(TAG, "2-check right mac: " + modelList.get(0).getRightMacAddress());
+        //? TODO check indices
+        return modelList.get(0).getLeftMacAddress().equals(mac) || modelList.get(0).getRightMacAddress().equals(mac);
     }
 
     // دریافت لیست دستگاه‌ها از SharedPreferences
@@ -430,7 +433,7 @@ public class DeviceManager {
             Device device = null;//findDeviceModelByMac_fromSaveList(mac);
             try {
                 // مرحله اول: اتصال ساده از طریق toConnect (اولیه)
-                boolean isConnected = ConnectionManager.getInstance().toConnect(mac).get(25, TimeUnit.SECONDS);
+                boolean isConnected = ConnectionManager.getInstance().toConnect(mac).get(35, TimeUnit.SECONDS);
                 Log.v(TAG, "isConnected: " + isConnected + ", " + mac);
                 if (!isConnected) continue;
 
@@ -447,7 +450,7 @@ public class DeviceManager {
                     String peerMac = device1.getDeviceData().getPeerAddress();
                     Log.d(TAG, ";D goes to connect peer :" + peerMac + ", empty: " + peerMac.isEmpty());
                     if (peerMac != null && !peerMac.isEmpty()) {
-                        boolean isPeerConnected = ConnectionManager.getInstance().toConnect(peerMac).get(25, TimeUnit.SECONDS);
+                        boolean isPeerConnected = ConnectionManager.getInstance().toConnect(peerMac).get(35, TimeUnit.SECONDS);
                         if (isPeerConnected)
                         {
                             device2 = getNewDeviceFromMac(context, peerMac);
@@ -547,7 +550,7 @@ public class DeviceManager {
 
         Log.v(TAG, "real ok");
 //        device.toConnectDevice(); // شروع اتصال واقعی
-        return future.get(41, TimeUnit.SECONDS);
+        return future.get(61, TimeUnit.SECONDS);
     }
 
     public void changeMemories(int value)

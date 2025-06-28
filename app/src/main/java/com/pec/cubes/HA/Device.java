@@ -148,13 +148,11 @@ public class Device {
     }
 
     public void updateBattery(double level) {
-        Log.d(TAG, "Battery updated: " + level);
         batteryLevel.postValue(level);
 //        DeviceManager.getInstance().notifyDeviceUpdate();
     }
 
     public void updateConnection(boolean status) {
-        Log.d(TAG, "Connection updated: " + status);
 //        isConnected.setValue(status);
         isConnected.postValue(status);
     }
@@ -234,6 +232,13 @@ public class Device {
         connected = false;
         updateConnection(false);
         updateBattery(0);
+
+        try {
+            Log.e(TAG, "Attempting Reconnect thread " + Thread.currentThread());
+            communicationAdaptor.connect();
+        } catch (ArkException e) {
+            Log.e(TAG, "reconnect " + e.getMessage());
+        }
 //        isConfigured = false;
         // if (Configuration.instance().autoConnect && autoConnect) {
         //     try {
@@ -257,26 +262,28 @@ public class Device {
     }
 
     private void whenConnected() {
-        Log.v(TAG, "++++++++++++++++++++++++++++++++++");
+        Log.v(TAG, "************************ thread " + Thread.currentThread());
         try {
             updateBattery(wirelessControl.getBatteryLevel());
 
-            Log.v(TAG, "value: " + wirelessControl.getBatteryLevel());
+            Log.v(TAG, "*value: " + wirelessControl.getBatteryLevel());
             //sync values to whats saved if not default
             if (volume != wirelessControl.getVolume())
                 wirelessControl.setVolume(volume);
 
-            boolean isConnected = ConnectionManager.getInstance().toConnect(deviceData.getAddress()).get(25, TimeUnit.SECONDS);
-            updateConnection(isConnected);
+            Log.w(TAG, "before bt conn");
+//            boolean isConnected = ConnectionManager.getInstance().toConnect(deviceData.getAddress()).get(35, TimeUnit.SECONDS);
+            Log.w(TAG, "after bt conn");
+            updateConnection(true);
 
-        } catch (ArkException | ExecutionException | InterruptedException | TimeoutException e) {
+        } catch (ArkException e/*| ExecutionException | InterruptedException | TimeoutException e*/) {
             Log.e(TAG, e.getMessage());
         }
 
     }
 
     private void whenNewConnected() {
-        Log.v(TAG, "++++++++++++++++++++++++++++++++++");
+        Log.v(TAG, "++++++++++++++++++++++++++++++++++ thread" + Thread.currentThread());
         try {
             updateBattery(wirelessControl.getBatteryLevel());
 
@@ -425,9 +432,15 @@ public class Device {
 
                     Log.v(TAG, "my hear ;D " + deviceData.getSide() + " CONNECT!!!");
                     if (DeviceManager.getInstance().existIntoAddresses(deviceData.getAddress()))
+                    {
+                        Log.v(TAG, "whenConnected");
                         whenConnected();
+                    }
                     else
+                    {
+                        Log.v(TAG, "whenNewConnected");
                         whenNewConnected();
+                    }
                 }
                 else
                     Log.e(TAG, "i dont know that");
