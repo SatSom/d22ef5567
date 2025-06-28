@@ -1,7 +1,6 @@
 package com.pec.cubes.HA;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -65,7 +64,7 @@ public class ConnectionManager {
 
     private ConnectionState currentState = ConnectionState.CONNECTED;
 
-    private static BleDevice btDevice1, btDevice2;
+    private static BleDevice btDeviceLeft, btDeviceRight;
 
 
     // Singleton pattern implementation
@@ -114,8 +113,8 @@ public class ConnectionManager {
             bluetoothAdapter = bluetoothManager.getAdapter();
         }
 
-        btDevice1 = null;
-        btDevice2 = null;
+        btDeviceLeft = null;
+        btDeviceRight = null;
 
         // Initialize permission launcher
         setupPermissionLauncher();
@@ -189,10 +188,18 @@ public class ConnectionManager {
             public void onConnectSuccess(BleDevice bleDevice, BluetoothGatt gatt, int status) {
                 Log.d(TAG, "✅ اتصال موفقیت‌آمیز بود!");
 
-                if (btDevice2 == null && btDevice1 != null) btDevice2 = bleDevice;
-                if (btDevice1 == null) btDevice1 = bleDevice;
+                if (bleDevice.getName().equals(R.string.ha_central_name))
+                {
+                    btDeviceLeft = null;
+                    btDeviceLeft = bleDevice;
+                }
+                else if (bleDevice.getName().equals(R.string.ha_peripheral_name))
+                {
+                    btDeviceRight = null;
+                    btDeviceRight = bleDevice;
+                }
 
-                if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_BONDED) {
+                /*if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_BONDED) {
                     Log.d(TAG, "BroadcastReceiver : BOND_BONDED.");
                 }
                 if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_BONDING) {
@@ -201,8 +208,8 @@ public class ConnectionManager {
 
                 if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_NONE) {
                     Log.d(TAG, "BroadcastReceiver : BOND_NONE.");
-                    bleDevice.getDevice().createBond();
-                }
+//                    bleDevice.getDevice().createBond();
+                }*/
                 future.complete(true);
             }
 
@@ -218,7 +225,7 @@ public class ConnectionManager {
 
     // Disconnect all devices
     public void disconnect() {
-        btDevice1 = btDevice2 = null;
+        btDeviceLeft = btDeviceRight = null;
         BleManager.getInstance().disconnectAllDevice();
     }
 
@@ -511,18 +518,18 @@ public class ConnectionManager {
     public void setVolumes(int value)
     {
 //        value = getSdkValue(value);
-        Log.v(TAG, " bluetooth devices: " + btDevice1 + ", " +  btDevice2);
-        if (btDevice1 != null)
-            setVolume(btDevice1, value);
-        if (btDevice2 != null)
-            setVolume(btDevice2, value);
+        Log.v(TAG, " bluetooth devices: " + btDeviceLeft + ", " + btDeviceRight);
+        if (btDeviceLeft != null)
+            setVolume(btDeviceLeft, value);
+        if (btDeviceRight != null)
+            setVolume(btDeviceRight, value);
     }
     public void setMemories(int value)
     {
-        if (btDevice1 != null)
-            setMemory(btDevice1, value);
-        if (btDevice2 != null)
-            setMemory(btDevice2, value);
+        if (btDeviceLeft != null)
+            setMemory(btDeviceLeft, value);
+        if (btDeviceRight != null)
+            setMemory(btDeviceRight, value);
     }
 
 

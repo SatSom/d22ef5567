@@ -12,7 +12,8 @@ public class HA_Model {
     private final DeviceData rightDeviceData;
     private String serialNumberLeft;
     private String serialNumberRight;
-    private boolean showSerialNumbers;
+    private String leftMacAddress;
+    private String rightMacAddress;
 
     public HA_Model(String id, String modelName, DeviceData deviceData1, DeviceData deviceData2) {
         this.id = id;
@@ -33,6 +34,11 @@ public class HA_Model {
             this.rightDeviceData = deviceData1;
             this.leftDeviceData = deviceData2;
         }
+
+        setLeftMacAddress(this.leftDeviceData.getAddress());
+        setRightMacAddress(this.rightDeviceData.getAddress());
+        setSerialNumberLeft(this.leftDeviceData.getSerialNumber());
+        setSerialNumberRight(this.rightDeviceData.getSerialNumber());
     }
 
     // Getters و Setters
@@ -52,9 +58,6 @@ public class HA_Model {
         return serialNumberRight;
     }
 
-    public boolean isShowSerialNumbers() {
-        return showSerialNumbers;
-    }
 
     public DeviceData getLeftDeviceData() {
         return leftDeviceData;
@@ -62,5 +65,29 @@ public class HA_Model {
 
     public DeviceData getRightDeviceData() {
         return rightDeviceData;
+    }
+
+    public String getRightMacAddress() {
+        return rightMacAddress;
+    }
+
+    public void setRightMacAddress(String rightMacAddress) {
+        this.rightMacAddress = rightMacAddress;
+    }
+
+    public String getLeftMacAddress() {
+        return leftMacAddress;
+    }
+
+    public void setLeftMacAddress(String leftMacAddress) {
+        this.leftMacAddress = leftMacAddress;
+    }
+
+    public void setSerialNumberLeft(String serialNumberLeft) {
+        this.serialNumberLeft = serialNumberLeft;
+    }
+
+    public void setSerialNumberRight(String serialNumberRight) {
+        this.serialNumberRight = serialNumberRight;
     }
 }

@@ -44,6 +44,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import android.bluetooth.BluetoothAdapter;
 import android.widget.Toast;
 
+import timber.log.Timber;
+
 
 @SuppressLint("MissingPermission")
 public class DeviceManager {
@@ -150,6 +152,14 @@ public class DeviceManager {
 //        EventBus.registerReceiver(bleAdapterEventEventReceiver, BLEAdapterEvent.class.getName());
     }
 
+    boolean existIntoAddresses(String mac)
+    {
+        if (!modelList.isEmpty())//? TODO check indices
+            return modelList.get(0).getLeftMacAddress().equals(mac) || modelList.get(0).getRightMacAddress().equals(mac);
+
+        return false;
+    }
+
     // دریافت لیست دستگاه‌ها از SharedPreferences
     public void loadFromPrefs(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
@@ -187,7 +197,17 @@ public class DeviceManager {
     }
 
     public ArrayList<HA_ItemModel> getItems(Context context) {
-//        loadFromPrefs(context);
+        if (!itemList.isEmpty())
+            return itemList;
+
+        getModels(context);// TODO more pair devices
+
+        if (modelList.isEmpty()) return itemList;
+
+        HA_ItemModel newHA = new HA_ItemModel(modelList.get(0).getModelName()
+                ,new Device(modelList.get(0).getLeftDeviceData())
+                ,new Device(modelList.get(0).getRightDeviceData()));
+        itemList.add(newHA);
         return itemList;
     }
 
@@ -410,7 +430,7 @@ public class DeviceManager {
             Device device = null;//findDeviceModelByMac_fromSaveList(mac);
             try {
                 // مرحله اول: اتصال ساده از طریق toConnect (اولیه)
-                boolean isConnected = ConnectionManager.getInstance().toConnect(mac).get(15, TimeUnit.SECONDS);
+                boolean isConnected = ConnectionManager.getInstance().toConnect(mac).get(25, TimeUnit.SECONDS);
                 Log.v(TAG, "isConnected: " + isConnected + ", " + mac);
                 if (!isConnected) continue;
 
@@ -418,7 +438,7 @@ public class DeviceManager {
                 if (device == null)
                 {
                     device1 = getNewDeviceFromMac(context, mac);
-                    Log.v(TAG, "my device: " + device1);
+                    Log.v(TAG,"my device: " + device1 + ", side: " + device1.getDeviceData().getSide());
                             // مرحله دوم: اتصال واقعی با onConnected و onConnectionFailed
                     deviceConnection.set(waitForDeviceConnection(device1, context));
                     Log.v(TAG, "deviceConnection.get(): " + deviceConnection.get() + ", " + mac);
@@ -427,7 +447,7 @@ public class DeviceManager {
                     String peerMac = device1.getDeviceData().getPeerAddress();
                     Log.d(TAG, ";D goes to connect peer :" + peerMac + ", empty: " + peerMac.isEmpty());
                     if (peerMac != null && !peerMac.isEmpty()) {
-                        boolean isPeerConnected = ConnectionManager.getInstance().toConnect(peerMac).get(15, TimeUnit.SECONDS);
+                        boolean isPeerConnected = ConnectionManager.getInstance().toConnect(peerMac).get(25, TimeUnit.SECONDS);
                         if (isPeerConnected)
                         {
                             device2 = getNewDeviceFromMac(context, peerMac);
@@ -435,13 +455,13 @@ public class DeviceManager {
 
                             Log.v(TAG, "main mac: " + mac + ", peer mac: " + peerMac);
                             HA_ItemModel newHA_Itemmodel = new HA_ItemModel("Q10", device1, device2);
-                            Log.v(TAG, "newHA_Itemmodel.");
+
                             itemList.add(newHA_Itemmodel);
-                            Log.v(TAG, "added newHA_Itemmodel.");
+
                             HA_Model newHA_model = new HA_Model("0", "Q10", device1.getDeviceData(), device2.getDeviceData());
-                            Log.v(TAG, "newHA_model.");
+
                             addModel(context, newHA_model);
-                            Log.v(TAG, "added newHA_model.");
+
 
                             Log.d(TAG, "holooooo");
                             if (!deviceConnection.get()) return ConnectionStatus.PARTIAL_SUCCESS;
@@ -527,7 +547,7 @@ public class DeviceManager {
 
         Log.v(TAG, "real ok");
 //        device.toConnectDevice(); // شروع اتصال واقعی
-        return future.get(25, TimeUnit.SECONDS);
+        return future.get(41, TimeUnit.SECONDS);
     }
 
     public void changeMemories(int value)

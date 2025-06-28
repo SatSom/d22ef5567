@@ -1,7 +1,5 @@
 package com.pec.cubes.HA;
 
-import android.app.Activity;
-import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -14,7 +12,6 @@ import com.ark.AsyncResult;
 import com.ark.CommunicationAdaptor;
 import com.ark.CommunicationPort;
 import com.ark.DeviceInfo;
-import com.ark.Library;
 import com.ark.Parameter;
 import com.ark.ParameterList;
 import com.ark.ParameterMemory;
@@ -23,10 +20,8 @@ import com.ark.ParameterSpace;
 import com.ark.Product;
 import com.ark.ProductDefinition;
 import com.ark.ProductDefinitionList;
-import com.ark.ProductManager;
 import com.ark.WirelessCommunicationAdaptorStateType;
 import com.ark.WirelessControl;
-import com.google.gson.annotations.Expose;
 import com.pec.cubes.Interfaces.ConnectionDeviceCallback;
 import com.pec.cubes.MainActivity;
 import com.pec.cubes.Utils.Events.BatteryEvents.BatteryStateChangedEvent;
@@ -35,16 +30,19 @@ import com.pec.cubes.Utils.Events.CurrentMemoryCharacteristicChangedEvent;
 import com.pec.cubes.Utils.Events.VolumeEvents.VolumeChangeEvent;
 import com.pec.cubes.Utils.EventsHadlers.EventBus;
 import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
-import com.pec.cubes.Utils.SDKSUtils;
 import com.pec.cubes.devices.DeviceData;
 
-import java.io.IOException;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
+
+import timber.log.Timber;
 
 public class Device {
     private final String TAG = Device.class.getName();
@@ -74,7 +72,6 @@ public class Device {
 //    private final List<DeviceStatusListener> listeners = new ArrayList<>();
 
     private final DeviceData deviceData;
-    private boolean initialized = false;
 
     private MutableLiveData<Double> batteryLevel = new MutableLiveData<>(0.0);
 
@@ -104,12 +101,11 @@ public class Device {
 
     // متد init مستقل (موقع canConnect دوباره نمی‌زنیم)
     private void init() {
-        if (initialized) return;
+
         Log.d(TAG, "**initialize device **");
         initParameters();
         setWirelessControlAndMemoryValues();
         registerReceiver();
-//        initialized = true;
     }
 
     // نسخه سبک برای HA_ItemModel (بدون اجرای init)
@@ -153,7 +149,6 @@ public class Device {
 
     public void updateBattery(double level) {
         Log.d(TAG, "Battery updated: " + level);
-//        batteryLevel.setValue(level);
         batteryLevel.postValue(level);
 //        DeviceManager.getInstance().notifyDeviceUpdate();
     }
@@ -162,7 +157,6 @@ public class Device {
         Log.d(TAG, "Connection updated: " + status);
 //        isConnected.setValue(status);
         isConnected.postValue(status);
-        if (!status) updateBattery(0);
     }
 
 
@@ -219,8 +213,6 @@ public class Device {
             try {
                 Log.d(TAG, "try to connect communicationAdaptor.connect()");
                 communicationAdaptor.connect();
-//                updateBattery(0);
-//                updateConnection(false);
             } catch (ArkException e) {
                 Log.e(TAG, e.getMessage());
             }
@@ -241,6 +233,7 @@ public class Device {
     private void whenDisconnected() {
         connected = false;
         updateConnection(false);
+        updateBattery(0);
 //        isConfigured = false;
         // if (Configuration.instance().autoConnect && autoConnect) {
         //     try {
@@ -250,7 +243,7 @@ public class Device {
         //         Log.e(TAG, e.getMessage());
         //     }
         // } else {
-        if (cleanUp) {
+        /*if (cleanUp) {
             try {
                 communicationAdaptor.closeDevice();
             } catch (ArkException e) {
@@ -258,7 +251,7 @@ public class Device {
                 e.printStackTrace();
             }
             unregisterReceivers();
-        }
+        }*/
 
         // }
     }
@@ -273,21 +266,34 @@ public class Device {
             if (volume != wirelessControl.getVolume())
                 wirelessControl.setVolume(volume);
 
-//            if (currentMemory != wirelessControl.getCurrentMemory().ordinal() - 4)
-//                wirelessControl.setCurrentMemory(ParameterSpace.values()[currentMemory + 4]);
+            boolean isConnected = ConnectionManager.getInstance().toConnect(deviceData.getAddress()).get(25, TimeUnit.SECONDS);
+            updateConnection(isConnected);
 
+        } catch (ArkException | ExecutionException | InterruptedException | TimeoutException e) {
+            Log.e(TAG, e.getMessage());
+        }
+
+    }
+
+    private void whenNewConnected() {
+        Log.v(TAG, "++++++++++++++++++++++++++++++++++");
+        try {
+            updateBattery(wirelessControl.getBatteryLevel());
+
+            Log.v(TAG, "value: " + wirelessControl.getBatteryLevel());
+            //sync values to whats saved if not default
+            if (volume != wirelessControl.getVolume())
+                wirelessControl.setVolume(volume);
         } catch (ArkException e) {
             Log.e(TAG, e.getMessage());
         }
-//        setNumberOfMemories();
-//        registerReceiver();
-        if (initialized) return;
-        verifyConnect().thenAccept(connectDeviceState ->
-                {
-                    Log.v(TAG, "Connect Device State: " + connectDeviceState);
-                    updateConnection(connectDeviceState);
-                }
-        );
+
+            verifyConnect().thenAccept(connectDeviceState ->
+                    {
+                        Timber.tag(TAG).v("Connect Device State: %s", connectDeviceState);
+                        updateConnection(connectDeviceState);
+                    }
+            );
     }
 
     public CompletableFuture<Boolean> verifyConnect()
@@ -413,18 +419,18 @@ public class Device {
                 connectionStatus = data.connectionStatus;
                 if (WirelessCommunicationAdaptorStateType.kDisconnected.ordinal() == data.connectionStatus) {
 
-                    updateConnection(false);
                     Log.v(TAG, "my hear ;D " + deviceData.getSide() + " DISCONNECTed!!!");
                     whenDisconnected();
                 } else if (WirelessCommunicationAdaptorStateType.kConnected.ordinal() == data.connectionStatus) {
 
-//                    if (initialized)
-//                    {
-                        updateConnection(true);
-                        Log.v(TAG, "my hear ;D " + deviceData.getSide() + " CONNECT!!!");
-//                    }
-                    whenConnected();
+                    Log.v(TAG, "my hear ;D " + deviceData.getSide() + " CONNECT!!!");
+                    if (DeviceManager.getInstance().existIntoAddresses(deviceData.getAddress()))
+                        whenConnected();
+                    else
+                        whenNewConnected();
                 }
+                else
+                    Log.e(TAG, "i dont know that");
 //                issueConfigurationChangedEvent();
             }
         }
