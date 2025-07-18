@@ -19,9 +19,14 @@ public class HA_ItemModel {
 
     private String name;
 
-    public HA_ItemModel(String name, Device device1, Device device2) {
+    private boolean isConnected;
+    private boolean isConnecting;
+    private int id;
+
+    public HA_ItemModel(int id, String name, Device device1, Device device2) {
         Log.v("com.pec.cubes.HA.Device***", "in model: => device1: " + device1 + ", device2: " + device1);
         this.name = name;
+        this.id = id;
 
         if (device1.getDeviceData().getSide() == DeviceData.Side.CENTRAL_LEFT)
         {
@@ -103,5 +108,29 @@ public class HA_ItemModel {
     public boolean toggleSerialVisible() {
         this.serialVisible = !this.serialVisible;
         return this.serialVisible;
+    }
+
+    public boolean isConnected() {
+        return isConnected;
+    }
+
+    public void setConnected(boolean connected) {
+        isConnected = connected;
+    }
+
+    public boolean isConnecting() {
+        return isConnecting;
+    }
+
+    public void setConnecting(boolean connecting) {
+        isConnecting = connecting;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 }

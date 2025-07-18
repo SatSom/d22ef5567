@@ -37,9 +37,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
 import timber.log.Timber;
@@ -63,7 +60,6 @@ public class Device {
     /**
      * Variable indicating if this HA is connected or not
      */
-    private boolean connected;
     public int connectionStatus = 1;
     private ConnectionDeviceCallback connectionDeviceCallback;
     public void setConnectionListener(ConnectionDeviceCallback listener) {
@@ -96,11 +92,11 @@ public class Device {
     // سازنده کامل: فقط در DeviceManager استفاده کن
     public Device(DeviceData data) {
         this.deviceData = data;
-        init(); // همه چی اینجا اجرا میشه
+//        init(); // همه چی اینجا اجرا میشه
     }
 
     // متد init مستقل (موقع canConnect دوباره نمی‌زنیم)
-    private void init() {
+    public void init() {
 
         Log.d(TAG, "**initialize device **");
         initParameters();
@@ -155,6 +151,7 @@ public class Device {
     public void updateConnection(boolean status) {
 //        isConnected.setValue(status);
         isConnected.postValue(status);
+
     }
 
 
@@ -205,7 +202,7 @@ public class Device {
         });
     }
 
-    public void toConnectDevice() {
+    private void toConnectDevice() {
 
         CompletableFuture.runAsync(() -> {
             try {
@@ -219,6 +216,7 @@ public class Device {
 
     public void toDisconnectDevice() {
 
+        if (Boolean.FALSE.equals(isConnected.getValue())) return;
         CompletableFuture.runAsync(() -> {
             try {
                 communicationAdaptor.disconnect();
@@ -229,16 +227,15 @@ public class Device {
     }
 
     private void whenDisconnected() {
-        connected = false;
         updateConnection(false);
         updateBattery(0);
 
-        try {
+        /*try {
             Log.e(TAG, "Attempting Reconnect thread " + Thread.currentThread());
             communicationAdaptor.connect();
         } catch (ArkException e) {
             Log.e(TAG, "reconnect " + e.getMessage());
-        }
+        }*/
 //        isConfigured = false;
         // if (Configuration.instance().autoConnect && autoConnect) {
         //     try {
@@ -248,7 +245,7 @@ public class Device {
         //         Log.e(TAG, e.getMessage());
         //     }
         // } else {
-        /*if (cleanUp) {
+        if (cleanUp) {
             try {
                 communicationAdaptor.closeDevice();
             } catch (ArkException e) {
@@ -256,13 +253,13 @@ public class Device {
                 e.printStackTrace();
             }
             unregisterReceivers();
-        }*/
+        }
 
         // }
     }
 
     private void whenConnected() {
-        Log.v(TAG, "************************ thread " + Thread.currentThread());
+        Log.v(TAG, "********* whenConnected *************** thread " + Thread.currentThread());
         try {
             updateBattery(wirelessControl.getBatteryLevel());
 
@@ -380,7 +377,7 @@ public class Device {
                 connectionDeviceCallback.onFailure(e.getMessage());
                 return false;
             }
-            connectionDeviceCallback.onSuccess();
+            connectionDeviceCallback.onDeepSuccess();
             return true;
         });
     }
@@ -431,7 +428,8 @@ public class Device {
                 } else if (WirelessCommunicationAdaptorStateType.kConnected.ordinal() == data.connectionStatus) {
 
                     Log.v(TAG, "my hear ;D " + deviceData.getSide() + " CONNECT!!!");
-                    if (DeviceManager.getInstance().existIntoAddresses(deviceData.getAddress()))
+                    connectionDeviceCallback.onSuccess();
+                    if (DeviceManager.getInstance().isSavedAddress(deviceData.getAddress()))
                     {
                         Log.v(TAG, "whenConnected");
                         whenConnected();

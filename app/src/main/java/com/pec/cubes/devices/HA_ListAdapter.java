@@ -34,7 +34,7 @@ public class HA_ListAdapter extends BaseAdapter {
 
     private String TAG = getClass().getName();
 
-//    private OnItemClickListener listener1;
+    private OnItemClickListener listener;
 
     // اجرای این متد موقع تغییر وضعیت دستگاه‌ها
 //    @Override
@@ -48,9 +48,9 @@ public class HA_ListAdapter extends BaseAdapter {
 
     public interface OnItemClickListener {
         void onItemClick(HA_ItemModel item, int position);
-        void onSerialButtonClick(HA_ItemModel item, int position);
+//        void onSerialButtonClick(HA_ItemModel item, int position);
 
-        void onRequestDisconnectOthers(HA_ItemModel currentItem);
+//        void onRequestDisconnectOthers(HA_ItemModel currentItem);
     }
 
     public HA_ListAdapter(Context context, List<HA_ItemModel> haItemList, LifecycleOwner owner) {
@@ -62,9 +62,9 @@ public class HA_ListAdapter extends BaseAdapter {
 //        DeviceManager.getInstance().addStatusListener(listener);
     }
 
-//    public void setOnItemClickListener(OnItemClickListener listener) {
-//        this.listener = listener;
-//    }
+    public void setOnItemClickListener(OnItemClickListener listener) {
+        this.listener = listener;
+    }
 
     @Override
     public int getCount() {
@@ -87,6 +87,14 @@ public class HA_ListAdapter extends BaseAdapter {
 
         if (convertView == null) {
             convertView = LayoutInflater.from(context).inflate(R.layout.ha_2device, parent, false);
+
+            HA_ItemModel item = modelList.get(position);
+
+            convertView.setOnClickListener(v -> {
+                if (listener != null) {
+                    listener.onItemClick(item, position);
+                }
+            });
 
             holder = new ViewHolder();
             holder.itemLayout = convertView.findViewById(R.id.root_haItem);
@@ -169,6 +177,8 @@ public class HA_ListAdapter extends BaseAdapter {
             Log.d(TAG, " is left connect? " + connected);
             holder.imgLeft.setAlpha(connected ? 1.0f : 0.3f);
             holder.leftConnected = connected;
+            updateConnectionStatus(holder, holder.leftConnected, holder.rightConnected);
+
             notifyDataSetChanged();
         });
 
@@ -178,11 +188,13 @@ public class HA_ListAdapter extends BaseAdapter {
             Log.d(TAG, " is right connect? " + connected);
             holder.imgRight.setAlpha(connected ? 1.0f : 0.3f);
             holder.rightConnected = connected;
+            updateConnectionStatus(holder, holder.leftConnected, holder.rightConnected);
+
             notifyDataSetChanged();
         };
         right.getConnectionStatus().observe(lifecycleOwner, holder.rightConnectionObserver);
 
-        updateConnectionStatus(holder, holder.leftConnected, holder.rightConnected);
+
         // نمایش سریال ها
         holder.tvLeftSerialNumber.setText(left.getDeviceData().getSerialNumber());
         holder.tvRightSerialNumber.setText(right.getDeviceData().getSerialNumber());

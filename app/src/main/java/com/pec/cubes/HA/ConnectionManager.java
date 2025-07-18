@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class ConnectionManager {
     private static final String TAG = "ConnectionManager";
@@ -188,16 +189,18 @@ public class ConnectionManager {
             public void onConnectSuccess(BleDevice bleDevice, BluetoothGatt gatt, int status) {
                 Log.d(TAG, "✅ اتصال موفقیت‌آمیز بود!");
 
-                if (bleDevice.getName().equals(R.string.ha_central_name))
+                if (bleDevice.getName().equals(activity.getString(R.string.ha_central_name)))
                 {
                     btDeviceLeft = null;
                     btDeviceLeft = bleDevice;
                 }
-                else if (bleDevice.getName().equals(R.string.ha_peripheral_name))
+                else if (bleDevice.getName().equals(activity.getString(R.string.ha_peripheral_name)))
                 {
                     btDeviceRight = null;
                     btDeviceRight = bleDevice;
                 }
+
+                Log.d(TAG, btDeviceLeft + ", " + btDeviceRight);
 
                 /*if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_BONDED) {
                     Log.d(TAG, "BroadcastReceiver : BOND_BONDED.");

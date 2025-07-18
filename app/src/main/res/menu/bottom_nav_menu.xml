@@ -2,11 +2,11 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <item
-        android:id="@+id/homeFragment"
-        android:title="Home"
-        android:icon="@drawable/home_selector_icon"
-        />
+<!--    <item-->
+<!--        android:id="@+id/homeFragment"-->
+<!--        android:title="Home"-->
+<!--        android:icon="@drawable/home_selector_icon"-->
+<!--        />-->
     <item
         android:id="@+id/devicesFragment"
         android:title="Devices"

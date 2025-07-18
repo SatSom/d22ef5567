@@ -8,6 +8,9 @@ import android.os.Bundle;
 
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.NavController;
+import androidx.navigation.Navigation;
+import androidx.navigation.fragment.NavHostFragment;
 
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -19,6 +22,7 @@ import android.widget.Toast;
 
 import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.pec.cubes.HA.Device;
 import com.pec.cubes.HA.DeviceManager;
@@ -53,11 +57,13 @@ public class DeviceListFragment extends Fragment {
     private ListView ha_listView;
     private HA_ListAdapter ha_adapter;
     private ArrayList<HA_ItemModel> ha_itemList = new ArrayList<>();
-    private ArrayList<HA_Model> ha_modelList = new ArrayList<>();
+//    private ArrayList<HA_Model> ha_modelList = new ArrayList<>();
     private View footerView;
     Sweetalert pDialog;
     protected boolean readyPermissions = false;
     long startTime;
+
+    private boolean isConnectionInProgress = false;
 
 
     // TODO: Rename parameter arguments, choose names that match
@@ -108,9 +114,6 @@ public class DeviceListFragment extends Fragment {
                              Bundle savedInstanceState) {
 
         View rootView = inflater.inflate(R.layout.fragment_device_list, container, false);
-        DeviceManager.getInstance().firstTimeInitialisation(requireActivity());
-
-//        ConnectionManager.getInstance().setBluetoothGpsReadyListener(this);
 
         searchBtn = rootView.findViewById(R.id.btnSearch);
         circularProgressIndicator = searchBtn.findViewById(R.id.progressSearch);
@@ -121,24 +124,100 @@ public class DeviceListFragment extends Fragment {
         shimmerTitle = requireActivity().findViewById(R.id.shimmerImageTitle);
         bottomNavigationView = requireActivity().findViewById(R.id.bottomNavigationView);
 
+
+
         ha_listView = rootView.findViewById(R.id.ha_listView);
 
-        Log.d(TAG, "size: " + DeviceManager.getInstance().getItems(getContext()).size());
-        Log.d(TAG, "empty: " + DeviceManager.getInstance().getItems(getContext()).isEmpty());
+//        footerView = getLayoutInflater().inflate(R.layout.button_footer, ha_listView, false);
+        footerView = inflater.inflate(R.layout.button_footer, null, false);
+        MaterialButton addHABtn = footerView.findViewById(R.id.addHABtn);
+        ha_listView.addFooterView(footerView);
+        footerView.setVisibility(View.GONE);
+        addHABtn.setOnClickListener(view -> startSearch2());
 
-        ha_modelList = DeviceManager.getInstance().getModels(getContext());
-        ha_itemList = DeviceManager.getInstance().getItems(getContext());
+//        ha_modelList = DeviceManager.getInstance().getModels(getContext());
+        ha_itemList = DeviceManager.getInstance().getItems();
 
         ha_adapter = new HA_ListAdapter(requireContext(), ha_itemList, getViewLifecycleOwner());
-        /*ha_adapter.setOnItemClickListener(new HA_ListAdapter.OnItemClickListener() {
+        ha_adapter.setOnItemClickListener(new HA_ListAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(HA_ItemModel item, int position) {
-                // وقتی روی آیتم کلیک می‌شود، فقط همان آیتم را متصل کنید
-//                connectOnlyThisDevice(item, position);
-                Log.d(TAG, " you want connect only Device");
+
+                Log.d(TAG, "postion: " + position);
+
+                if (DeviceManager.getInstance().getModels().isEmpty()) {
+//                    NavController navController = Navigation.findNavController(rootView);
+//                    navController.navigate(R.id.action_deviceListFragment_to_homeFragment);
+                    return;
+                };
+
+                pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
+                        .setTitleText("Connecting....");
+                pDialog.show();
+                pDialog.setCancelable(false);
+
+                if (isConnectionInProgress) {
+                    requireActivity().runOnUiThread(() -> {
+                        Toast.makeText(getContext(), "Connecting, please wait....", Toast.LENGTH_SHORT).show();
+                    });
+
+                    return;
+                }
+
+                if (item.isConnected()) {
+                    // وارد شدن به صفحه بعد
+                    requireActivity().runOnUiThread(() -> {
+//                        Toast.makeText(getContext(), "Connected. Navigating...", Toast.LENGTH_SHORT).show();
+                        pDialog.dismissWithAnimation();
+                        disconnectAllExcept(item);
+                        NavController navController = NavHostFragment.findNavController(DeviceListFragment.this);
+
+                        if (navController.getCurrentDestination() != null &&
+                                navController.getCurrentDestination().getId() == R.id.deviceListFragment) {
+
+                            navController.navigate(R.id.action_deviceListFragment_to_homeFragment);
+                        }
+                    });
+
+                } else {
+                    isConnectionInProgress = true;
+                    disconnectAllExcept(item);
+
+                    DeviceManager.getInstance().softConnect(requireActivity(), item)
+                            .thenAccept(result -> {
+                                if (result == DeviceManager.ConnectionStatus.NOT_CONNECTED) {
+
+                                    isConnectionInProgress = false;
+                                    requireActivity().runOnUiThread(() -> {
+                                        pDialog.dismissWithAnimation();
+                                        Toast.makeText(getContext(), "Try again", Toast.LENGTH_SHORT).show();
+                                    });
+                                }
+                                else {
+                                    item.setConnected(true);
+                                    isConnectionInProgress = false;
+
+                                    requireActivity().runOnUiThread(() -> {
+                                        pDialog.dismissWithAnimation();
+                                        ha_adapter.notifyDataSetChanged();
+//                                        Toast.makeText(getContext(), "اتصال موفق. رفتن به صفحه بعد...", Toast.LENGTH_SHORT).show();
+
+                                        NavController navController = NavHostFragment.findNavController(DeviceListFragment.this);
+                                        if (navController.getCurrentDestination() != null &&
+                                                navController.getCurrentDestination().getId() == R.id.deviceListFragment) {
+                                            navController.navigate(R.id.action_deviceListFragment_to_homeFragment);
+                                        }
+                                    });
+
+//                                    NavController navController = Navigation.findNavController(rootView);
+//                                    navController.navigate(R.id.action_deviceListFragment_to_homeFragment);
+                                }
+                            });
+                }
+
             }
 
-            @Override
+            /*@Override
             public void onSerialButtonClick(HA_ItemModel item, int position) {
                 // منطق نمایش سریال می‌تواند اینجا باشد
                 boolean currentVisibility = item.isSerialVisible();
@@ -161,17 +240,13 @@ public class DeviceListFragment extends Fragment {
                     }
                 }
                 ha_adapter.notifyDataSetChanged();
-            }
+            }*/
 
-        });*/
+        });
+
         ha_listView.setAdapter(ha_adapter);
 
-        footerView = getLayoutInflater().inflate(R.layout.button_add_ha, ha_listView, false);
-        ha_listView.addFooterView(footerView);
-        footerView.setVisibility(View.GONE);
-        footerView.setOnClickListener(view -> search());
-
-        if (!DeviceManager.getInstance().getItems(getContext()).isEmpty())
+        if (!DeviceManager.getInstance().getModels().isEmpty())
         {
             isAvailableDevice = true;
             availableDevice();
@@ -212,6 +287,17 @@ public class DeviceListFragment extends Fragment {
         return rootView;
     }
 
+    private void disconnectAllExcept(HA_ItemModel keepItem) {
+        for (HA_ItemModel item : DeviceManager.getInstance().getItems()) {
+            if (item != keepItem && item.isConnected()) {
+                DeviceManager.getInstance().disconnectAllExcept(keepItem.getId());
+                item.setConnected(false);
+            }
+        }
+        ha_adapter.notifyDataSetChanged();
+    }
+
+
     private void try2ConnectPeer(String mainAddress, String peerAddress, DeviceData.Side peerSide)
     {
         // Show searching dialog
@@ -228,6 +314,11 @@ public class DeviceListFragment extends Fragment {
                     long estimatedTime = System.currentTimeMillis() - startTime;
                     Log.e(TAG, "time elapsed: " + estimatedTime);
                 });
+            }
+
+            @Override
+            public void onDeepSuccess() {
+
             }
 
             @Override
@@ -272,7 +363,7 @@ public class DeviceListFragment extends Fragment {
 //                        resultConnectionMessage(status);
 //                    });
 //                });
-        DeviceManager.getInstance().connectToHearingAids(requireActivity())
+        DeviceManager.getInstance().connectToFirstHearingAids(requireActivity())
                 .thenAccept(result -> {
 //                    String m = result.second;
 
@@ -280,6 +371,24 @@ public class DeviceListFragment extends Fragment {
 //            pDialog.dismissWithAnimation();
                         Log.d("ConnectionInfo", "Connected to: ");
                         resultConnectionMessage(result, "");
+                    });
+                });
+    }
+
+    private void startSearch2() {
+
+        pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
+                .setTitleText("Searching...");
+        pDialog.show();
+        pDialog.setCancelable(false);
+
+        DeviceManager.getInstance().connectToFirstHearingAids(requireActivity())
+                .thenAccept(result -> {
+
+                    requireActivity().runOnUiThread(() -> {
+                        pDialog.dismissWithAnimation();
+
+                        ha_adapter.notifyDataSetChanged();
                     });
                 });
     }
@@ -335,49 +444,8 @@ public class DeviceListFragment extends Fragment {
 
         // Make footer visible
         footerView.setVisibility(View.VISIBLE);
-    }
+        Log.d("FOOTER", "Footer count: " + ha_listView.getFooterViewsCount());
 
-    private void updateDevicesList() {
-        ha_itemList.clear();
-        ArrayList<HA_ItemModel> models = DeviceManager.getInstance().getItems(requireActivity());
-
-        for (HA_ItemModel model : models) {
-            HA_ItemModel item = new HA_ItemModel(model.getName(), model.getLeftDevice(), model.getRightDevice());
-
-            // Check if devices are connected and set connection status
-            /*if (device.getAddress() != null && !device.getAddress().isEmpty()) {
-                boolean isLeftConnected = BleManager.getInstance().isConnected(device.getAddress());
-                item.setLeftConnected(isLeftConnected);
-
-                // If connected, you could also fetch battery levels here
-                if (isLeftConnected) {
-                    item.setLeftBatteryLevel(getRandomBatteryLevel()); // Replace with actual battery reading
-                }
-            }
-
-            if (device.getPairedAddress() != null && !device.getPairedAddress().isEmpty()) {
-                boolean isRightConnected = BleManager.getInstance().isConnected(device.getPairedAddress());
-                item.setRightConnected(isRightConnected);
-
-                if (isRightConnected) {
-                    item.setRightBatteryLevel(getRandomBatteryLevel()); // Replace with actual battery reading
-                }
-            }*/
-//            item.getLeftBatteryLevel()
-//            item.getLeftDevice().getConnected()
-
-            // تنظیم وضعیت کلی اتصال
-//            item.setConnected(item.isLeftConnected() || item.isRightConnected());
-
-            // تنظیم وضعیت فعال برای اولین دستگاه متصل
-//            if (item.isConnected() && !isActiveDeviceExists()) {
-//                item.setActive(true);
-//            }
-
-            ha_itemList.add(item);
-        }
-
-        ha_adapter.notifyDataSetChanged();
     }
 
     // متد کمکی برای بررسی وجود دستگاه فعال

@@ -6,7 +6,7 @@ import com.pec.cubes.devices.DeviceData;
 public class HA_Model {
     private final String TAG = HA_Model.class.getName();
 
-    private final String id;
+    private final int id;
     private final String modelName;
     private final DeviceData leftDeviceData;
     private final DeviceData rightDeviceData;
@@ -15,7 +15,7 @@ public class HA_Model {
     private String leftMacAddress;
     private String rightMacAddress;
 
-    public HA_Model(String id, String modelName, DeviceData deviceData1, DeviceData deviceData2) {
+    public HA_Model(int id, String modelName, DeviceData deviceData1, DeviceData deviceData2) {
         this.id = id;
         this.modelName = modelName;
 
@@ -42,7 +42,7 @@ public class HA_Model {
     }
 
     // Getters و Setters
-    public String getId() {
+    public int getId() {
         return id;
     }
 

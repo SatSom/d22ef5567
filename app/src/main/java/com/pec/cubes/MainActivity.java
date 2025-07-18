@@ -72,6 +72,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
 import android.content.Intent;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.Toast;
 
@@ -186,6 +187,8 @@ public class MainActivity extends AppCompatActivity
         connectionManager.setBluetoothGpsReadyListener(this);
         connectionManager.setPermissionCallback(this);
 
+        DeviceManager.getInstance().firstTimeInitialisation(this);
+
 //        NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
 //                .findFragmentById(R.id.nav_graph_devices);
 //        NavController navController = navHostFragment.getNavController();
@@ -210,7 +213,7 @@ public class MainActivity extends AppCompatActivity
                     item.setChecked(true); // ← دستی تنظیم کن
                     return true;
                 case R.id.devicesFragment:
-                    if (clickedAddDevices || !DeviceManager.getInstance().getItems(this).isEmpty())
+                    if (clickedAddDevices || !DeviceManager.getInstance().getModels().isEmpty())
                         navController.navigate(R.id.deviceListFragment);
                     else navController.navigate(R.id.devicesFragment);
                     item.setChecked(true);
@@ -228,75 +231,32 @@ public class MainActivity extends AppCompatActivity
         });
 
 
-//
-//        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
-//            int destId = destination.getId();
-//
-//            Log.d(TAG, "destId: " + destId);
-//
-//            if (destId == R.id.homeFragment) {
-//                bottomNavigationView.getMenu().findItem(R.id.homeFragment).setChecked(true);
-//            } else if (destId == R.id.devicesFragment) {
-//                bottomNavigationView.getMenu().findItem(R.id.devicesFragment).setChecked(true);
-//            } else if (destId == R.id.supportFragment) {
-//                bottomNavigationView.getMenu().findItem(R.id.supportFragment).setChecked(true);
-//            } else if (destId == R.id.menuFragment) {
-//                bottomNavigationView.getMenu().findItem(R.id.menuFragment).setChecked(true);
-//            } else {
-//                // این قسمت برای فرگمنت‌های داخلی هست که نمی‌خوای bottomNavigationView چیزی رو نشون بده یا تغییر بده
-//            }
-//        });
 
+        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            int destId = destination.getId();
 
-        /*
-        boolean aa = false;
-        if (savedInstanceState == null) { // فقط بار اول بررسی کند
-            if (aa) {
-                navController.navigate(R.id.homeFragment);
-                bottomNavigationView.setSelectedItemId(R.id.homeFragment);
+            if (destId == R.id.homeFragment) {
+                bottomNavigationView.setVisibility(View.GONE);
             } else {
-                navController.navigate(R.id.supportFragment);
-                bottomNavigationView.setSelectedItemId(R.id.supportFragment);
-            }
-        }
-        */
-
-        /*
-        bottomNavigationView.setOnItemSelectedListener(item -> {
-            boolean condition = false; // بررسی شرط
-
-            if (item.getItemId() == R.id.homeFragment && !condition) {
-                // اگر شرط برقرار نبود، در `secondFragment` باقی بماند
-                return false;
+                bottomNavigationView.setVisibility(View.VISIBLE);
             }
 
-            NavigationUI.onNavDestinationSelected(item, navController);
-            return true;
+            /*Log.d(TAG, "destId: " + destId);
+
+            if (destId == R.id.homeFragment) {
+                bottomNavigationView.getMenu().findItem(R.id.homeFragment).setChecked(true);
+            } else if (destId == R.id.devicesFragment) {
+                bottomNavigationView.getMenu().findItem(R.id.devicesFragment).setChecked(true);
+            } else if (destId == R.id.supportFragment) {
+                bottomNavigationView.getMenu().findItem(R.id.supportFragment).setChecked(true);
+            } else if (destId == R.id.menuFragment) {
+                bottomNavigationView.getMenu().findItem(R.id.menuFragment).setChecked(true);
+            } else {
+                // این قسمت برای فرگمنت‌های داخلی هست که نمی‌خوای bottomNavigationView چیزی رو نشون بده یا تغییر بده
+            }*/
         });
-        */
-
-        // مدیریت کلیک‌های `BottomNavigationView`
-        /*bottomNavigationView.setOnItemSelectedListener(item -> {
-            boolean condition = DeviceManager.getInstance().getDevices(this).isEmpty(); // بررسی شرط
-            int currentDestinationId = navController.getCurrentDestination().getId(); // دریافت فرگمنت فعلی
-
-            if (item.getItemId() == R.id.homeFragment) {
-                if (!condition) {
-                    // اگر شرط برقرار نبود و کاربر در `thirdFragment` بود، به `secondFragment` برود
-                    if (currentDestinationId != R.id.devicesFragment) {
-                        navController.navigate(R.id.devicesFragment);
-                    }
-                    return false; // `BottomNavigationView` تغییر نکند
-                }
-            }
-            else if (item.getItemId() == R.id.devicesFragment) {
-                navController.navigate(R.id.devicesFragment);
-                return false;
-            }
 
 
-            return NavigationUI.onNavDestinationSelected(item, navController);
-        });*/
 
         /*Thread thread = new Thread(() -> {
             try {

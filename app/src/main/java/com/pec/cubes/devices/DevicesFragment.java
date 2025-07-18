@@ -132,12 +132,12 @@ public class DevicesFragment extends Fragment {
         });*/
 
         rootView.post(() -> {
-            if (!DeviceManager.getInstance().getItems(getContext()).isEmpty())
+            if (!DeviceManager.getInstance().getModels().isEmpty())
             {
-                ConnectionManager.getInstance().toConnect(DeviceManager.getInstance().getItems(getContext())
-                        .get(0).getLeftDeviceData().getAddress());
-                ConnectionManager.getInstance().toConnect(DeviceManager.getInstance().getItems(getContext())
-                        .get(0).getRightDeviceData().getAddress());
+//                ConnectionManager.getInstance().toConnect(DeviceManager.getInstance().getModels()
+//                        .get(0).getLeftDeviceData().getAddress());
+//                ConnectionManager.getInstance().toConnect(DeviceManager.getInstance().getModels()
+//                        .get(0).getRightDeviceData().getAddress());
                 switchToNewFragment();
             }
         });
