@@ -68,6 +68,10 @@ public class ConnectionManager {
     private static BleDevice btDeviceLeft, btDeviceRight;
 
 
+    public boolean getDevicesConnection()
+    {
+        return btDeviceLeft != null || btDeviceRight != null;
+    }
     // Singleton pattern implementation
     private ConnectionManager() {
         // Private constructor to prevent instantiation
@@ -202,7 +206,7 @@ public class ConnectionManager {
 
                 Log.d(TAG, btDeviceLeft + ", " + btDeviceRight);
 
-                /*if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_BONDED) {
+                if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_BONDED) {
                     Log.d(TAG, "BroadcastReceiver : BOND_BONDED.");
                 }
                 if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_BONDING) {
@@ -211,14 +215,21 @@ public class ConnectionManager {
 
                 if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_NONE) {
                     Log.d(TAG, "BroadcastReceiver : BOND_NONE.");
-//                    bleDevice.getDevice().createBond();
-                }*/
+                    bleDevice.getDevice().createBond();
+                }
                 future.complete(true);
             }
 
             @Override
             public void onDisConnected(boolean isActiveDisConnected, BleDevice bleDevice, BluetoothGatt gatt, int status) {
+
                 Log.d(TAG, "🔌 اتصال قطع شد!");
+
+                if (btDeviceLeft == bleDevice)
+                    btDeviceLeft = null;
+                else if (btDeviceRight == bleDevice)
+                    btDeviceRight = null;
+
                 future.complete(false);
             }
         });
@@ -524,6 +535,16 @@ public class ConnectionManager {
         Log.v(TAG, " bluetooth devices: " + btDeviceLeft + ", " + btDeviceRight);
         if (btDeviceLeft != null)
             setVolume(btDeviceLeft, value);
+        if (btDeviceRight != null)
+            setVolume(btDeviceRight, value);
+    }
+    public void setVolumeLeft(int value)
+    {
+        if (btDeviceLeft != null)
+            setVolume(btDeviceLeft, value);
+    }
+    public void setVolumeRight(int value)
+    {
         if (btDeviceRight != null)
             setVolume(btDeviceRight, value);
     }

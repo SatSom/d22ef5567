@@ -468,6 +468,14 @@ public class DeviceManager {
     {
         ConnectionManager.getInstance().setVolumes(value);
     }
+    public void changeVolumeLeft(int value)
+    {
+        ConnectionManager.getInstance().setVolumeLeft(value);
+    }
+    public void changeVolumeRight(int value)
+    {
+        ConnectionManager.getInstance().setVolumeRight(value);
+    }
 
 
     private ConnectionStatus connectSavedMacs(Context context, ArrayList<String> macAddresses, Device device1, Device device2, AtomicBoolean deviceConnection)

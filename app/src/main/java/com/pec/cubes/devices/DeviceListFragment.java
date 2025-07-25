@@ -145,11 +145,8 @@ public class DeviceListFragment extends Fragment {
 
                 Log.d(TAG, "postion: " + position);
 
-                if (DeviceManager.getInstance().getModels().isEmpty()) {
-//                    NavController navController = Navigation.findNavController(rootView);
-//                    navController.navigate(R.id.action_deviceListFragment_to_homeFragment);
+                if (DeviceManager.getInstance().getModels().isEmpty())
                     return;
-                };
 
                 pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
                         .setTitleText("Connecting....");
@@ -167,7 +164,7 @@ public class DeviceListFragment extends Fragment {
                 if (item.isConnected()) {
                     // وارد شدن به صفحه بعد
                     requireActivity().runOnUiThread(() -> {
-//                        Toast.makeText(getContext(), "Connected. Navigating...", Toast.LENGTH_SHORT).show();
+
                         pDialog.dismissWithAnimation();
                         disconnectAllExcept(item);
                         NavController navController = NavHostFragment.findNavController(DeviceListFragment.this);
@@ -175,7 +172,9 @@ public class DeviceListFragment extends Fragment {
                         if (navController.getCurrentDestination() != null &&
                                 navController.getCurrentDestination().getId() == R.id.deviceListFragment) {
 
-                            navController.navigate(R.id.action_deviceListFragment_to_homeFragment);
+                            Bundle bundle = new Bundle();
+                            bundle.putInt("itemId", item.getId());
+                            navController.navigate(R.id.action_deviceListFragment_to_homeFragment, bundle);
                         }
                     });
 
@@ -205,7 +204,10 @@ public class DeviceListFragment extends Fragment {
                                         NavController navController = NavHostFragment.findNavController(DeviceListFragment.this);
                                         if (navController.getCurrentDestination() != null &&
                                                 navController.getCurrentDestination().getId() == R.id.deviceListFragment) {
-                                            navController.navigate(R.id.action_deviceListFragment_to_homeFragment);
+
+                                            Bundle bundle = new Bundle();
+                                            bundle.putInt("itemId", item.getId());
+                                            navController.navigate(R.id.action_deviceListFragment_to_homeFragment, bundle);
                                         }
                                     });
 

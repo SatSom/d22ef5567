@@ -52,8 +52,8 @@ public class MuteFragment extends Fragment {
 
                 Vibrator vibrator = getContext().getSystemService(Vibrator.class);
                 vibrator.vibrate(75);
-
-                DeviceManager.getInstance().changeVolumes(view.getProgressLeft());
+                int value = (int) (view.getLeftSeekBar().getProgress() *10);
+                DeviceManager.getInstance().changeVolumes(value);
             }
         });
 //        volumeSlider.addOnChangeListener(new Slider.OnChangeListener() {

@@ -16,6 +16,7 @@ import com.google.android.material.textview.MaterialTextView;
 import com.jaygoo.widget.OnRangeChangedListener;
 import com.jaygoo.widget.RangeSeekBar;
 import com.jaygoo.widget.VerticalRangeSeekBar;
+import com.pec.cubes.HA.DeviceManager;
 
 
 public class VolumeSplitFragment extends Fragment {
@@ -46,6 +47,8 @@ public class VolumeSplitFragment extends Fragment {
             public void onStopTrackingTouch(RangeSeekBar view, boolean isLeft) {
                 Vibrator vibrator = getContext().getSystemService(Vibrator.class);
                 vibrator.vibrate(75);
+                int value = (int) (view.getLeftSeekBar().getProgress() *10);
+                DeviceManager.getInstance().changeVolumeLeft(value);
             }
         });
 
@@ -65,6 +68,8 @@ public class VolumeSplitFragment extends Fragment {
             public void onStopTrackingTouch(RangeSeekBar view, boolean isLeft) {
                 Vibrator vibrator = getContext().getSystemService(Vibrator.class);
                 vibrator.vibrate(75);
+                int value = (int) (view.getLeftSeekBar().getProgress() *10);
+                DeviceManager.getInstance().changeVolumeRight(value);
             }
         });
 

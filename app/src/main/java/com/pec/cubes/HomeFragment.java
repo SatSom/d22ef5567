@@ -15,6 +15,7 @@ import android.os.Bundle;
 import androidx.annotation.*;
 import androidx.fragment.app.*;
 
+import android.os.Handler;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -32,13 +33,20 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.google.android.material.textview.MaterialTextView;
+import com.pec.cubes.HA.ConnectionManager;
 import com.pec.cubes.HA.DeviceManager;
+import com.pec.cubes.devices.HA_ItemModel;
+import com.pec.cubes.devices.SharedViewModel;
 
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.transition.*;
 
 
 public class HomeFragment extends Fragment {
 
+    private final String TAG = this.getClass().getName();
     BottomNavigationView bottomNavigationView;
     FrameLayout childFragmentContainer;
 
@@ -59,6 +67,12 @@ public class HomeFragment extends Fragment {
 
     View rootViewHome;
     FrameLayout envLayout;
+
+    private Handler handler = new Handler();
+    private Runnable connectionCheck;
+    private int itemId;
+
+
 
     public void visibleMenuEnvironment(boolean b) {
         if(b) {
@@ -186,11 +200,46 @@ public class HomeFragment extends Fragment {
         }
     }
 
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        handler.removeCallbacks(connectionCheck); // جلوگیری از memory leak
+    }
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+            // گرفتن ID از bundle
+            itemId = getArguments().getInt("itemId");
+
+            // شروع بررسی اتصال
+        connectionCheck = () -> {
+            HA_ItemModel currentItem = DeviceManager.getInstance().getItems().get(itemId);
+
+//            Log.v(TAG, "itemID : " + itemId + "و " + currentItem.isConnected() + ", " + );
+
+            if (currentItem == null || !currentItem.isConnected() || !ConnectionManager.getInstance().getDevicesConnection()) {
+                Log.w(TAG, "Connection lost. Exiting...");
+                requireActivity().runOnUiThread(() -> {
+                    NavHostFragment.findNavController(HomeFragment.this).popBackStack();
+                });
+                handler.postDelayed(connectionCheck, 1000);
+            } else {
+                handler.postDelayed(connectionCheck, 1000); // چک دوباره بعد ۱ ثانیه
+            }
+        };
+
+        handler.postDelayed(connectionCheck, 1000);
 
         View rootViewHome = inflater.inflate(R.layout.fragment_home, container, false);
         env_btn = rootViewHome.findViewById(R.id.environmentBtn);

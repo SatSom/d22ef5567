@@ -70,7 +70,7 @@
             app:rsb_gravity="center"
             app:rsb_indicator_show_mode="alwaysHide"
             app:rsb_mode="single"
-            app:rsb_max="9"
+            app:rsb_max="10"
             app:rsb_min="1"
             app:rsb_progress_radius="@dimen/_2sdp"
             app:rsb_step_auto_bonding="true"

@@ -1,35 +1,30 @@
 package com.pec.cubes.devices;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
-import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.Observer;
 
 import com.google.android.material.button.MaterialButton;
 import com.pec.cubes.HA.Device;
-import com.pec.cubes.HA.DeviceManager;
 import com.pec.cubes.R;
 
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import iam.thevoid.batteryview.BatteryView;
 
 public class HA_ListAdapter extends BaseAdapter {
 
     private final Context context;
-    private final List<HA_ItemModel> modelList;
+    private final List<HA_ItemModel> list;
     private final LifecycleOwner lifecycleOwner;
 
     private String TAG = getClass().getName();
@@ -55,7 +50,7 @@ public class HA_ListAdapter extends BaseAdapter {
 
     public HA_ListAdapter(Context context, List<HA_ItemModel> haItemList, LifecycleOwner owner) {
         this.context = context;
-        this.modelList = haItemList;
+        this.list = haItemList;
         this.lifecycleOwner = owner;
 
         // ثبت شدن در لیست لیسنرها برای آپدیت شدن هنگام تغییر وضعیت Device
@@ -68,12 +63,12 @@ public class HA_ListAdapter extends BaseAdapter {
 
     @Override
     public int getCount() {
-        return modelList.size();
+        return list.size();
     }
 
     @Override
     public Object getItem(int position) {
-        return modelList.get(position);
+        return list.get(position);
     }
 
     @Override
@@ -88,7 +83,7 @@ public class HA_ListAdapter extends BaseAdapter {
         if (convertView == null) {
             convertView = LayoutInflater.from(context).inflate(R.layout.ha_2device, parent, false);
 
-            HA_ItemModel item = modelList.get(position);
+            HA_ItemModel item = list.get(position);
 
             convertView.setOnClickListener(v -> {
                 if (listener != null) {
@@ -116,7 +111,7 @@ public class HA_ListAdapter extends BaseAdapter {
             removeObservers(holder);
         }
 
-        HA_ItemModel item = modelList.get(position);
+        HA_ItemModel item = list.get(position);
         holder.item = item;
 
         // تنظیم وضعیت آیتم
@@ -177,7 +172,7 @@ public class HA_ListAdapter extends BaseAdapter {
             Log.d(TAG, " is left connect? " + connected);
             holder.imgLeft.setAlpha(connected ? 1.0f : 0.3f);
             holder.leftConnected = connected;
-            updateConnectionStatus(holder, holder.leftConnected, holder.rightConnected);
+            updateConnectionStatus(holder, holder.leftConnected, holder.rightConnected, item);
 
             notifyDataSetChanged();
         });
@@ -188,7 +183,7 @@ public class HA_ListAdapter extends BaseAdapter {
             Log.d(TAG, " is right connect? " + connected);
             holder.imgRight.setAlpha(connected ? 1.0f : 0.3f);
             holder.rightConnected = connected;
-            updateConnectionStatus(holder, holder.leftConnected, holder.rightConnected);
+            updateConnectionStatus(holder, holder.leftConnected, holder.rightConnected, item);
 
             notifyDataSetChanged();
         };
@@ -295,16 +290,20 @@ public class HA_ListAdapter extends BaseAdapter {
         });
     }*/
 
-    private void updateConnectionStatus(ViewHolder holder, boolean leftConnection, boolean rightConnection) {
+    private void updateConnectionStatus(ViewHolder holder, boolean leftConnection, boolean rightConnection, HA_ItemModel currentItem) {
 
         if (leftConnection && rightConnection) {
             holder.tvStatus.setText("Both Connected");
+            currentItem.setConnected(true);
         } else if (leftConnection) {
             holder.tvStatus.setText("Left Connected");
+            currentItem.setConnected(true);
         } else if (rightConnection) {
             holder.tvStatus.setText("Right Connected");
+            currentItem.setConnected(true);
         } else {
             holder.tvStatus.setText("Disconnected");
+            currentItem.setConnected(false);
         }
     }
 

@@ -72,6 +72,8 @@ import java.util.concurrent.locks.ReentrantLock;
 import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
 import android.content.Intent;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Toast;
@@ -87,7 +89,7 @@ public class MainActivity extends AppCompatActivity
 
     public static final int BLE_ENABLE_CODE = 2;
     private static final int REQUEST_BLUETOOTH_SCAN = 1;
-    private static final String TAG = "SDKSAMPLE";//MainActivity.class.getSimpleName();
+    private static final String TAG = MainActivity.class.getSimpleName();
     ActivityMainBinding binding;
 //    MaterialTextView connectionTxet;
 
@@ -101,6 +103,9 @@ public class MainActivity extends AppCompatActivity
     private String pairedDeviceName = "Ezairo 7160SL";
     private String deviceAddress = "60:C0:BF:AF:17:79";
     private String deviceName;
+
+    private boolean doubleBackToExitPressedOnce = false;
+    private Toast backToast;
 
     private static ReentrantLock eventHandlerLock = new ReentrantLock();
     private ProductManager productManager;
@@ -148,6 +153,8 @@ public class MainActivity extends AppCompatActivity
     };
     private static final int INITIAL_REQUEST = 1337;
     private static final int LOCATION_REQUEST = INITIAL_REQUEST + 3;
+
+    private NavController navController;
 
     @RequiresApi(api = Build.VERSION_CODES.S)
     @RequiresPermission
@@ -202,27 +209,73 @@ public class MainActivity extends AppCompatActivity
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.nav_host_fragment);
-        NavController navController = navHostFragment.getNavController();
+        navController = navHostFragment.getNavController();
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
-        NavigationUI.setupWithNavController(bottomNavigationView, navController);
-
+//        NavigationUI.setupWithNavController(bottomNavigationView, navController);
         bottomNavigationView.setOnItemSelectedListener(item -> {
-            switch (item.getItemId()) {
-                case R.id.homeFragment:
-                    navController.navigate(R.id.homeFragment);
-                    item.setChecked(true); // ← دستی تنظیم کن
-                    return true;
+            int itemId = item.getItemId();
+
+            // جلوگیری از کلیک‌های تکراری روی همون Fragment
+            if (itemId == navController.getCurrentDestination().getId()) {
+                return true;
+            }
+
+            switch (itemId) {
                 case R.id.devicesFragment:
+                    if (clickedAddDevices || !DeviceManager.getInstance().getModels().isEmpty())
+                        navController.navigate(R.id.deviceListFragment);
+                    else
+                        navController.navigate(R.id.devicesFragment);
+                    return true;
+
+                case R.id.supportFragment:
+                    navController.navigate(R.id.supportFragment);
+                    return true;
+
+                case R.id.menuFragment:
+                    navController.navigate(R.id.menuFragment);
+                    return true;
+            }
+            return false;
+        });
+
+        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            int destId = destination.getId();
+
+            // کنترل visibility
+            if (destId == R.id.homeFragment) {
+                bottomNavigationView.setVisibility(View.GONE);
+            } else {
+                bottomNavigationView.setVisibility(View.VISIBLE);
+            }
+
+            // روشن کردن دکمه مربوطه
+            Menu menu = bottomNavigationView.getMenu();
+            for (int i = menu.size()-1; i > -1; --i) {
+                MenuItem item = menu.getItem(i);
+                item.setChecked(item.getItemId() == destId);
+            }
+        });
+
+/*
+        bottomNavigationView.setOnItemSelectedListener(item -> {
+
+
+            switch (item.getItemId()) {
+                case R.id.devicesFragment:
+                    Log.d(TAG, "destId: " + item.getItemId());
                     if (clickedAddDevices || !DeviceManager.getInstance().getModels().isEmpty())
                         navController.navigate(R.id.deviceListFragment);
                     else navController.navigate(R.id.devicesFragment);
                     item.setChecked(true);
                     return true;
                 case R.id.supportFragment:
+                    Log.d(TAG, "destId: " + item.getItemId());
                     navController.navigate(R.id.supportFragment);
                     item.setChecked(true);
                     return true;
                 case R.id.menuFragment:
+                    Log.d(TAG, "destId: " + item.getItemId());
                     navController.navigate(R.id.menuFragment);
                     item.setChecked(true);
                     return true;
@@ -241,21 +294,22 @@ public class MainActivity extends AppCompatActivity
                 bottomNavigationView.setVisibility(View.VISIBLE);
             }
 
-            /*Log.d(TAG, "destId: " + destId);
+             Log.d(TAG, "1-destId: " + destId);
 
-            if (destId == R.id.homeFragment) {
-                bottomNavigationView.getMenu().findItem(R.id.homeFragment).setChecked(true);
-            } else if (destId == R.id.devicesFragment) {
+            if (destId == R.id.devicesFragment) {
+                bottomNavigationView.setSelectedItemId(R.id.devicesFragment);
                 bottomNavigationView.getMenu().findItem(R.id.devicesFragment).setChecked(true);
             } else if (destId == R.id.supportFragment) {
+                bottomNavigationView.setSelectedItemId(R.id.supportFragment);
                 bottomNavigationView.getMenu().findItem(R.id.supportFragment).setChecked(true);
             } else if (destId == R.id.menuFragment) {
+                bottomNavigationView.setSelectedItemId(R.id.menuFragment);
                 bottomNavigationView.getMenu().findItem(R.id.menuFragment).setChecked(true);
             } else {
                 // این قسمت برای فرگمنت‌های داخلی هست که نمی‌خوای bottomNavigationView چیزی رو نشون بده یا تغییر بده
-            }*/
+            }
         });
-
+*/
 
 
         /*Thread thread = new Thread(() -> {
@@ -389,6 +443,26 @@ public class MainActivity extends AppCompatActivity
     protected void onDestroy() {
         unregisterReceiver(mReceiver);
         super.onDestroy();
+    }
+
+    @Override
+    public void onBackPressed() {//Press the back button again to exit!
+
+        boolean isExitingApp = navController.getCurrentBackStack().getValue().size() <= 2;
+
+        if (isExitingApp) {
+            if (doubleBackToExitPressedOnce) {
+                super.onBackPressed(); // خروج واقعی
+                return;
+            }
+
+            this.doubleBackToExitPressedOnce = true;
+            Toast.makeText(this, "Press the back button again to exit!", Toast.LENGTH_SHORT).show();
+
+            new Handler().postDelayed(() -> doubleBackToExitPressedOnce = false, 2000);
+        } else {
+            super.onBackPressed(); // حالت عادی، فقط یک بار
+        }
     }
 
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
