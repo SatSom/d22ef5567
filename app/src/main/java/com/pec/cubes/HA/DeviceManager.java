@@ -477,6 +477,19 @@ public class DeviceManager {
         ConnectionManager.getInstance().setVolumeRight(value);
     }
 
+    public CompletableFuture<Integer> getVolumeLeft()
+    {
+        return ConnectionManager.getInstance().getVolumeLeft();
+    }
+    public CompletableFuture<Integer> getVolumeRight()
+    {
+        return ConnectionManager.getInstance().getVolumeRight();
+    }
+
+    public CompletableFuture<Integer> getMemory()
+    {
+        return ConnectionManager.getInstance().getMemoryAsync();
+    }
 
     private ConnectionStatus connectSavedMacs(Context context, ArrayList<String> macAddresses, Device device1, Device device2, AtomicBoolean deviceConnection)
             throws ExecutionException, InterruptedException, TimeoutException {

@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 
 import android.os.Vibrator;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,9 +19,12 @@ import com.jaygoo.widget.RangeSeekBar;
 import com.jaygoo.widget.VerticalRangeSeekBar;
 import com.pec.cubes.HA.DeviceManager;
 
+import java.util.concurrent.CompletableFuture;
+
 
 public class VolumeSplitFragment extends Fragment {
 
+    private final String TAG = this.getClass().getName();
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -31,12 +35,38 @@ public class VolumeSplitFragment extends Fragment {
         MaterialTextView leftSliderText = rootView.findViewById(R.id.leftSliderText);
         MaterialTextView rightSliderText = rootView.findViewById(R.id.rightSliderText);
 
+        CompletableFuture<Integer> volumeRightValue = DeviceManager.getInstance().getVolumeRight();
+        CompletableFuture<Integer> volumeLeftValue = DeviceManager.getInstance().getVolumeLeft();
 
-        leftSlider.setProgress(6);
+        volumeLeftValue
+                .thenAcceptAsync(val -> {
+
+                    if (!isAdded() || getView() == null) return;   // جلوگیری از کرش وقتی ویو نابود شده
+                    leftSlider.setEnabled(true);
+                    fadeIn(leftSlider);
+                    fadeIn(leftSliderText);
+                    int value = val / 10;
+                    Log.d(TAG, "left value: " + value + " and val: " + val);
+                    leftSlider.setProgress(value);
+                    leftSliderText.setText("" + value+"");
+
+                }, androidx.core.content.ContextCompat.getMainExecutor(requireContext()))
+                .exceptionally(e -> {
+
+                    Log.v(TAG, "left error " + e);
+
+                    fadeOut(leftSlider);
+                    fadeOut(leftSliderText);
+                    leftSlider.setEnabled(false);
+                    leftSlider.setProgress(1);
+                    leftSliderText.setText("" + 1+"");
+                    return null;
+                });
+
         leftSlider.setOnRangeChangedListener(new OnRangeChangedListener() {
             @Override
             public void onRangeChanged(RangeSeekBar view, float leftValue, float rightValue, boolean isFromUser) {
-                leftSliderText.setText("" + (int) leftValue);
+                leftSliderText.setText(""+(int) leftValue);
             }
 
             @Override
@@ -52,12 +82,36 @@ public class VolumeSplitFragment extends Fragment {
             }
         });
 
+        volumeRightValue
+                .thenAcceptAsync(val -> {
 
-        rightSlider.setProgress(6);
+                    if (!isAdded() || getView() == null) return;   // جلوگیری از کرش وقتی ویو نابود شده
+                    rightSlider.setEnabled(true);
+                    fadeIn(rightSlider);
+                    fadeIn(rightSliderText);
+                    int value = val / 10;
+                    Log.d(TAG, "right value: " + value + " and val: " + val);
+                    rightSlider.setProgress(value);
+                    rightSliderText.setText(String.valueOf(value));
+                    Log.d(TAG, "right value: **");
+
+                }, androidx.core.content.ContextCompat.getMainExecutor(requireContext()))
+                .exceptionally(e -> {
+
+                    Log.v(TAG, "right error " + e);
+
+                    rightSlider.setEnabled(false);
+                    fadeOut(rightSlider);
+                    fadeOut(rightSliderText);
+                    rightSlider.setProgress(1);
+                    rightSliderText.setText("" + 1+"");
+                    return null;
+                });
+
         rightSlider.setOnRangeChangedListener(new OnRangeChangedListener() {
             @Override
             public void onRangeChanged(RangeSeekBar view, float leftValue, float rightValue, boolean isFromUser) {
-                rightSliderText.setText("" + (int) leftValue);
+                rightSliderText.setText(""+(int) leftValue);
             }
 
             @Override
@@ -75,11 +129,21 @@ public class VolumeSplitFragment extends Fragment {
 
 
 
-
         return rootView;
     }
 
+    private void fadeIn(View view) {
+        view.animate()
+                .alpha(1f)
+                .setDuration(250)
+                .start();
+    }
 
-
+    private void fadeOut(View view) {
+        view.animate()
+                .alpha(0.5f)
+                .setDuration(250)
+                .start();
+    }
 
 }

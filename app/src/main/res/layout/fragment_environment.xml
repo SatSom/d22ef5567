@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:paddingHorizontal="@dimen/_15sdp"
+    android:paddingHorizontal="@dimen/_10sdp"
     android:paddingTop="@dimen/_10sdp"
     android:background="@drawable/layout_bg_nav"
     android:backgroundTint="@color/backgroundPageColor"
@@ -32,8 +32,8 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/universalBtn"
-                    android:layout_width="@dimen/_57sdp"
-                    android:layout_height="@dimen/_57sdp"
+                    android:layout_width="@dimen/_50sdp"
+                    android:layout_height="@dimen/_50sdp"
                     app:backgroundTint="@color/darkGrey"
                     android:insetLeft="0dp"
                     android:insetTop="0dp"
@@ -70,8 +70,8 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/restaurantBtn"
-                    android:layout_width="@dimen/_57sdp"
-                    android:layout_height="@dimen/_57sdp"
+                    android:layout_width="@dimen/_50sdp"
+                    android:layout_height="@dimen/_50sdp"
                     android:insetLeft="0dp"
                     android:insetTop="0dp"
                     android:insetRight="0dp"
@@ -108,8 +108,8 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/musicBtn"
-                    android:layout_width="@dimen/_57sdp"
-                    android:layout_height="@dimen/_57sdp"
+                    android:layout_width="@dimen/_50sdp"
+                    android:layout_height="@dimen/_50sdp"
                     app:backgroundTint="@color/darkGrey"
                     android:insetLeft="0dp"
                     android:insetTop="0dp"
@@ -154,8 +154,8 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/quietBtn"
-                    android:layout_width="@dimen/_57sdp"
-                    android:layout_height="@dimen/_57sdp"
+                    android:layout_width="@dimen/_50sdp"
+                    android:layout_height="@dimen/_50sdp"
                     app:backgroundTint="@color/darkGrey"
                     android:insetLeft="0dp"
                     android:insetTop="0dp"
@@ -191,8 +191,8 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/noisyBtn"
-                    android:layout_width="@dimen/_57sdp"
-                    android:layout_height="@dimen/_57sdp"
+                    android:layout_width="@dimen/_50sdp"
+                    android:layout_height="@dimen/_50sdp"
                     app:backgroundTint="@color/darkGrey"
                     android:insetLeft="20dp"
                     android:insetTop="0dp"
@@ -228,8 +228,8 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/speachBtn"
-                    android:layout_width="@dimen/_57sdp"
-                    android:layout_height="@dimen/_57sdp"
+                    android:layout_width="@dimen/_50sdp"
+                    android:layout_height="@dimen/_50sdp"
                     app:backgroundTint="@color/darkGrey"
                     android:insetLeft="0dp"
                     android:insetTop="0dp"
@@ -275,8 +275,8 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/windyBtn"
-                    android:layout_width="@dimen/_57sdp"
-                    android:layout_height="@dimen/_57sdp"
+                    android:layout_width="@dimen/_50sdp"
+                    android:layout_height="@dimen/_50sdp"
                     app:backgroundTint="@color/darkGrey"
                     android:insetLeft="0dp"
                     android:insetTop="0dp"
@@ -288,6 +288,7 @@
                     app:iconPadding="0dp"
                     app:iconSize="@dimen/_38sdp"
                     app:iconTint="@color/lightGrey"
+                    android:enabled="false"
                     android:background="@drawable/icon_rectangle" />
 
                 <com.google.android.material.textview.MaterialTextView

@@ -30,6 +30,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.clj.fastble.BleManager;
 import com.clj.fastble.callback.BleGattCallback;
+import com.clj.fastble.callback.BleReadCallback;
 import com.clj.fastble.callback.BleWriteCallback;
 import com.clj.fastble.data.BleDevice;
 import com.clj.fastble.exception.BleException;
@@ -39,7 +40,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicReference;
 
 public class ConnectionManager {
     private static final String TAG = "ConnectionManager";
@@ -548,12 +548,46 @@ public class ConnectionManager {
         if (btDeviceRight != null)
             setVolume(btDeviceRight, value);
     }
+
+    public CompletableFuture<Integer> getVolumeLeft()
+    {
+        if (btDeviceLeft == null) {
+            CompletableFuture<Integer> failed = new CompletableFuture<>();
+            failed.completeExceptionally(
+                    new IllegalStateException("Left BT device is not available")
+            );
+            return failed;
+        }
+        return getVolumeAsync(btDeviceLeft);
+    }
+    public CompletableFuture<Integer> getVolumeRight()
+    {
+        if (btDeviceRight == null) {
+            return CompletableFuture.failedFuture(
+                    new IllegalStateException("Right BT device is not available")
+            );
+        }
+        return getVolumeAsync(btDeviceRight);
+    }
     public void setMemories(int value)
     {
         if (btDeviceLeft != null)
             setMemory(btDeviceLeft, value);
         if (btDeviceRight != null)
             setMemory(btDeviceRight, value);
+    }
+
+    public CompletableFuture<Integer> getMemoryAsync()
+    {
+        if (btDeviceLeft == null) {
+            if (btDeviceRight == null) {
+                return CompletableFuture.failedFuture(
+                        new IllegalStateException("Both BT device is not available")
+                );
+            }
+            return readMemoryAsync(btDeviceRight);
+        }
+        return readMemoryAsync(btDeviceLeft);
     }
 
 
@@ -580,6 +614,53 @@ public class ConnectionManager {
         );
     }
 
+    public CompletableFuture<Integer> getVolumeAsync(BleDevice device) {
+        CompletableFuture<Integer> fut = new CompletableFuture<>();
+
+        BleManager.getInstance().read(
+                device,
+                SERVICE_UUID,
+                VOLUME_CHARACTERISTIC_UUID,
+                new BleReadCallback() {
+                    @Override public void onReadSuccess(byte[] data) {
+                        try {
+                            StringBuilder hexString = new StringBuilder();
+                            for (byte b : data) {
+                                hexString.append(String.format("%02X ", b));
+                            }
+//                        Log.d(TAG, "Volume Hex: " + hexString.toString());
+
+                            String hex = hexString.toString();                  // مثلا "06 \n"
+                            hex = hex.trim()
+                                    .replace(" ", "")
+                                    .replace("\n", "")
+                                    .replace("\r", "")
+                                    .replace("\t", "");
+                            if (hex.startsWith("0x") || hex.startsWith("0X")) {
+                                hex = hex.substring(2);
+                            }
+                            int value = Integer.parseInt(hex, 16);
+
+                            Log.d(TAG, " final Volume Value: " + value);
+
+                            fut.complete(value);
+                        } catch (Throwable t) {
+                            fut.completeExceptionally(t);
+                        }
+                    }
+                    @Override public void onReadFailure(BleException e) {
+                        Log.v(TAG, "onWriteFailure setVolume" + e);
+//                        fut.completeExceptionally(e.);
+                        fut.completeExceptionally(
+                                new IllegalStateException("BT device is not available")
+                        );
+                    }
+                }
+        );
+        return fut;
+    }
+
+
     private void setMemory(BleDevice bleDevice, int value) {
         byte[] data = new byte[]{(byte) value};
         BleManager.getInstance().write(
@@ -601,6 +682,52 @@ public class ConnectionManager {
                     }
                 }
         );
+    }
+
+    private CompletableFuture<Integer> readMemoryAsync(BleDevice bleDevice) {
+
+        CompletableFuture<Integer> fut = new CompletableFuture<>();
+        BleManager.getInstance().read(
+                bleDevice,
+                SERVICE_UUID,
+                MEMORY_CHARACTERISTIC_UUID,
+                new BleReadCallback() {
+                    @Override public void onReadSuccess(byte[] data) {
+                        try {
+                            StringBuilder hexString = new StringBuilder();
+                            for (byte b : data) {
+                                hexString.append(String.format("%02X ", b));
+                            }
+//                        Log.d(TAG, "Volume Hex: " + hexString.toString());
+
+                            String hex = hexString.toString();                  // مثلا "06 \n"
+                            hex = hex.trim()
+                                    .replace(" ", "")
+                                    .replace("\n", "")
+                                    .replace("\r", "")
+                                    .replace("\t", "");
+                            if (hex.startsWith("0x") || hex.startsWith("0X")) {
+                                hex = hex.substring(2);
+                            }
+                            int value = Integer.parseInt(hex, 16);
+
+                            Log.d(TAG, " final Memory Value: " + value);
+
+                            fut.complete(value);
+                        } catch (Throwable t) {
+                            fut.completeExceptionally(t);
+                        }
+                    }
+                    @Override public void onReadFailure(BleException e) {
+                        Log.v(TAG, "onWriteFailure Memory" + e);
+//                        fut.completeExceptionally(e.);
+                        fut.completeExceptionally(
+                                new IllegalStateException("BT device is not available")
+                        );
+                    }
+                }
+        );
+        return fut;
     }
 
     private static final int[] sdkValues = {

@@ -9,6 +9,7 @@ import android.os.Bundle;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -16,8 +17,10 @@ import android.view.ViewGroup;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
+import com.pec.cubes.HA.DeviceManager;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 
 public class EnvironmentFragment extends Fragment {
@@ -81,9 +84,6 @@ public class EnvironmentFragment extends Fragment {
         buttons = _buttons;
         titles = _titles;
 
-        int envI = ((GlobalClass) this.getActivity().getApplication()).getNumberEnvironment();
-        activeEnvButton(buttons[envI], titles[envI]);
-
         close_btn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -106,7 +106,19 @@ public class EnvironmentFragment extends Fragment {
             }
         });
 
-        changeEnvironment(envI);
+        CompletableFuture<Integer> envI = DeviceManager.getInstance().getMemory();
+        envI
+                .thenAcceptAsync(val -> {
+
+                    if (!isAdded() || getView() == null) return;   // جلوگیری از کرش وقتی ویو نابود شده
+                    activeEnvButton(buttons[val], titles[val]);
+                    changeEnvironment(val);
+
+                }, androidx.core.content.ContextCompat.getMainExecutor(requireContext()))
+                .exceptionally(e -> {
+
+                    return null;
+                });
 
         view.findViewById(R.id.envPage).setOnTouchListener(new View.OnTouchListener() {
             @Override
