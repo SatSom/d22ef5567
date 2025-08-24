@@ -24,7 +24,7 @@ public class MuteFragment extends Fragment {
     private final String TAG = this.getClass().getName();
 
     private MaterialTextView volumeTextLeft, volumeTextRight;
-    private int leftValueV = -10, rightValueV = -10, defaultValue, diffValue;
+    private int leftValueV = -11, rightValueV = -11, defaultValue, diffValue;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -48,23 +48,49 @@ public class MuteFragment extends Fragment {
             return null;
         });
 
+        // Default UI
+        int uiDValue = Math.max( ((GlobalClass) this.getActivity().getApplication()).getLeftVolume(),
+                ((GlobalClass) this.getActivity().getApplication()).getRightVolume());
+        volumeSlider.setProgress(uiDValue);
+        sliderValueText.setText(String.valueOf(uiDValue));
+
 // ترکیب دو مقدار و انتخاب ماکس غیر-null
         leftSafe.thenCombine(rightSafe, (l, r) -> {
                     if (l == null && r == null) return null;
-                    if (l == null) return r;
-                    if (r == null) return l;
+                    if (l == null) {
+                        ((GlobalClass) this.getActivity().getApplication()).setRightVolume(r);
+                        rightValueV = r;
+                        return r;
+                    }
+                    if (r == null) {
+                        ((GlobalClass) this.getActivity().getApplication()).setLeftVolume(l);
+                        leftValueV = l;
+                        return l;
+                    }
+
+                    ((GlobalClass) this.getActivity().getApplication()).setRightVolume(r);
+                    rightValueV = r;
+
+                    ((GlobalClass) this.getActivity().getApplication()).setLeftVolume(l);
+                    leftValueV = l;
+
+                    Log.v(TAG, "@- set l: " + leftValueV + ", set R: " + rightValueV);
+//                    Log.w(TAG, "left " + l + ", right: " + r);
                     return Math.max(l, r);
                 })
                 .thenAcceptAsync(maxValue -> {
                     // اجرای روی main thread
                     if (maxValue != null) {
-                        int uiValue = maxValue / 10; // اگه اسکیل 10x داری
+                        fadeIn(volumeSlider);
+                        int uiValue = maxValue;
+
                         volumeSlider.setProgress(uiValue);
                         sliderValueText.setText(String.valueOf(uiValue));
                         volumeSlider.setEnabled(true);
                     } else {
                         // هر دو fail شدن
                         volumeSlider.setEnabled(false);
+                        fadeOut(volumeSlider);
                         sliderValueText.setText("—"); // یا هر fallback دلخواه
                     }
                 }, androidx.core.content.ContextCompat.getMainExecutor(requireContext()));
@@ -74,7 +100,8 @@ public class MuteFragment extends Fragment {
             public void onRangeChanged(RangeSeekBar view, float leftValue, float rightValue, boolean isFromUser) {
                 sliderValueText.setText(""+(int) leftValue);
 
-                if (diffValue != (int)leftValue)
+//                Log.v(TAG, "# - set l: " + leftValueV + ", set R: " + rightValueV);
+                if (leftValueV != rightValueV)
                 {
                     if (diffValue > (int) leftValue)
                     {
@@ -93,12 +120,16 @@ public class MuteFragment extends Fragment {
                     volumeTextRight.setText(""+ rightValueV);
                     diffValue = (int)leftValue;
                 }
+
+                Log.v(TAG, "*- set l: " + leftValueV + ", set R: " + rightValueV);
+
             }
 
             @Override
             public void onStartTrackingTouch(RangeSeekBar view, boolean isLeft) {
 
                 diffValue = (int) view.getLeftSeekBar().getProgress();
+//                Log.v(TAG, "diff value: " + diffValue);
 
                 if (leftValueV != rightValueV)
                 {
@@ -114,9 +145,14 @@ public class MuteFragment extends Fragment {
 
                 Vibrator vibrator = getContext().getSystemService(Vibrator.class);
                 vibrator.vibrate(75);
-                int value = (int) view.getLeftSeekBar().getProgress() *10;
+//                int value = (int) view.getLeftSeekBar().getProgress();
+
+                Log.v(TAG, "finished -> set l: " + leftValueV + ", set R: " + rightValueV);
                 DeviceManager.getInstance().changeVolumeLeft(leftValueV);
                 DeviceManager.getInstance().changeVolumeRight(rightValueV);
+
+                setLeftVolumeInGlobal(leftValueV);
+                setRightVolumeInGlobal(rightValueV);
 
                 fadeOut(volumeTextLeft);
                 fadeOut(volumeTextRight);
@@ -144,5 +180,13 @@ public class MuteFragment extends Fragment {
     }
 
 
+    private void setLeftVolumeInGlobal(int value)
+    {
+        ((GlobalClass) this.getActivity().getApplication()).setLeftVolume(value);
+    }
+    private void setRightVolumeInGlobal(int value)
+    {
+        ((GlobalClass) this.getActivity().getApplication()).setRightVolume(value);
+    }
 
 }

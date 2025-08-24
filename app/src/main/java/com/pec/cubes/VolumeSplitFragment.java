@@ -1,5 +1,6 @@
 package com.pec.cubes;
 
+
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
@@ -38,6 +39,14 @@ public class VolumeSplitFragment extends Fragment {
         CompletableFuture<Integer> volumeRightValue = DeviceManager.getInstance().getVolumeRight();
         CompletableFuture<Integer> volumeLeftValue = DeviceManager.getInstance().getVolumeLeft();
 
+        // Default UI
+        leftSlider.setProgress(((GlobalClass) this.getActivity().getApplication()).getLeftVolume());
+        leftSliderText.setText(String.valueOf(((GlobalClass) this.getActivity().getApplication()).getLeftVolume()));
+
+        rightSlider.setProgress(((GlobalClass) this.getActivity().getApplication()).getRightVolume());
+        rightSliderText.setText(String.valueOf(((GlobalClass) this.getActivity().getApplication()).getRightVolume()));
+        // Default UI.
+
         volumeLeftValue
                 .thenAcceptAsync(val -> {
 
@@ -45,10 +54,9 @@ public class VolumeSplitFragment extends Fragment {
                     leftSlider.setEnabled(true);
                     fadeIn(leftSlider);
                     fadeIn(leftSliderText);
-                    int value = val / 10;
-                    Log.d(TAG, "left value: " + value + " and val: " + val);
-                    leftSlider.setProgress(value);
-                    leftSliderText.setText("" + value+"");
+                    Log.d(TAG, "left val: " + val);
+                    leftSlider.setProgress(val);
+                    leftSliderText.setText("" + val+"");
 
                 }, androidx.core.content.ContextCompat.getMainExecutor(requireContext()))
                 .exceptionally(e -> {
@@ -75,9 +83,11 @@ public class VolumeSplitFragment extends Fragment {
 
             @Override
             public void onStopTrackingTouch(RangeSeekBar view, boolean isLeft) {
+
                 Vibrator vibrator = getContext().getSystemService(Vibrator.class);
                 vibrator.vibrate(75);
-                int value = (int) (view.getLeftSeekBar().getProgress() *10);
+                int value = (int) view.getLeftSeekBar().getProgress();
+                setLeftVolumeInGlobal(value);
                 DeviceManager.getInstance().changeVolumeLeft(value);
             }
         });
@@ -89,10 +99,10 @@ public class VolumeSplitFragment extends Fragment {
                     rightSlider.setEnabled(true);
                     fadeIn(rightSlider);
                     fadeIn(rightSliderText);
-                    int value = val / 10;
-                    Log.d(TAG, "right value: " + value + " and val: " + val);
-                    rightSlider.setProgress(value);
-                    rightSliderText.setText(String.valueOf(value));
+
+                    Log.d(TAG, "right val " + val);
+                    rightSlider.setProgress(val);
+                    rightSliderText.setText(String.valueOf(val));
                     Log.d(TAG, "right value: **");
 
                 }, androidx.core.content.ContextCompat.getMainExecutor(requireContext()))
@@ -122,7 +132,8 @@ public class VolumeSplitFragment extends Fragment {
             public void onStopTrackingTouch(RangeSeekBar view, boolean isLeft) {
                 Vibrator vibrator = getContext().getSystemService(Vibrator.class);
                 vibrator.vibrate(75);
-                int value = (int) (view.getLeftSeekBar().getProgress() *10);
+                int value = (int) view.getLeftSeekBar().getProgress();
+                setRightVolumeInGlobal(value);
                 DeviceManager.getInstance().changeVolumeRight(value);
             }
         });
@@ -146,4 +157,12 @@ public class VolumeSplitFragment extends Fragment {
                 .start();
     }
 
+    private void setLeftVolumeInGlobal(int value)
+    {
+        ((GlobalClass) this.getActivity().getApplication()).setLeftVolume(value);
+    }
+    private void setRightVolumeInGlobal(int value)
+    {
+        ((GlobalClass) this.getActivity().getApplication()).setRightVolume(value);
+    }
 }

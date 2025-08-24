@@ -9,6 +9,16 @@ public class GlobalClass extends Application {
     }
     public void setNumberEnvironment(int numberEnvironment) {this.numberEnvironment = numberEnvironment; }
 
+    private int leftVolume = 10;
+    public int getLeftVolume() {
+        return leftVolume;
+    }
+    public void setLeftVolume(int leftVolume) { this.leftVolume = leftVolume; }
+    private int rightVolume = 10;
+    public int getRightVolume() {
+        return rightVolume;
+    }
+    public void setRightVolume(int rightVolume) { this.rightVolume = rightVolume; }
 
     private int lowEqualizer = 0;
     public int getLowEqualizer() {

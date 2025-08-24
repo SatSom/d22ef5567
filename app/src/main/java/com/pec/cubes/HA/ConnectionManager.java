@@ -592,6 +592,9 @@ public class ConnectionManager {
 
 
     private void setVolume(BleDevice bleDevice, int value) {
+        value *= 10;
+        Log.v(TAG, "setting value: " + value);
+
         byte[] data = new byte[]{(byte) value};
         BleManager.getInstance().write(
                 bleDevice,
@@ -602,7 +605,7 @@ public class ConnectionManager {
                     @Override
                     public void onWriteSuccess(int current, int total, byte[] justWrite) {
 //                        Toast.makeText(requireActivity(), "مقدار صدا با موفقیت تنظیم شد", Toast.LENGTH_SHORT).show();
-                        Log.v(TAG, "onWriteSuccess setVolume");
+                        Log.v(TAG, "onWriteSuccess setVolume " + current + ", " + total + ", " + justWrite);
                     }
 
                     @Override
@@ -643,7 +646,7 @@ public class ConnectionManager {
 
                             Log.d(TAG, " final Volume Value: " + value);
 
-                            fut.complete(value);
+                            fut.complete(value/10);
                         } catch (Throwable t) {
                             fut.completeExceptionally(t);
                         }
