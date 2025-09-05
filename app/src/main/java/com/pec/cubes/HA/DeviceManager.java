@@ -56,7 +56,9 @@ public class DeviceManager {
     private static DeviceManager instance;
     private final Gson gson;
     private ArrayList<HA_ItemModel> itemList;
+    private int idConnection = -1;
     private ArrayList<HA_Model> modelList;
+
 
     // سازنده خصوصی برای جلوگیری از نمونه‌سازی مستقیم
     private DeviceManager() {
@@ -275,6 +277,8 @@ public class DeviceManager {
                     connRight = softConnect2LIB(item.getRightDevice(), context);
                 }
 
+                idConnection = item.getId();
+
                 if (!connRight && !connLeft) return ConnectionStatus.NOT_CONNECTED;
                 else if (!connRight && connLeft) return ConnectionStatus.PARTIAL_SUCCESS;
                 else if (connRight && !connLeft) return ConnectionStatus.PARTIAL_SUCCESS;
@@ -296,7 +300,7 @@ public class DeviceManager {
             @Override
             public void onSuccess() {
                 new Handler(Looper.getMainLooper()).post(() ->
-                        Toast.makeText(context, "msg: ok", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, ""/*"msg: ok"*/, Toast.LENGTH_LONG).show()
                 );
                 future.complete(true);
             }
@@ -460,10 +464,28 @@ public class DeviceManager {
         addModel_Item(context, newHA_model, newHA_Itemmodel);
     }
 
+    public int getVolumeHA_left()
+    {
+        return getItems().get(idConnection).getLeftDevice().getVolume();
+    }
+    public int getVolumeHA_right()
+    {
+        return getItems().get(idConnection).getRightDevice().getVolume();
+    }
+    public boolean setVolumeHA_left(int value)
+    {
+        return getItems().get(idConnection).getLeftDevice().setVolume(value);
+    }
+    public boolean setVolumeHA_right(int value)
+    {
+        return getItems().get(idConnection).getRightDevice().setVolume(value);
+    }
     public void changeMemories(int value)
     {
         ConnectionManager.getInstance().setMemories(value);
     }
+
+    /*
     public void changeVolumes(int value)
     {
         ConnectionManager.getInstance().setVolumes(value);
@@ -484,7 +506,7 @@ public class DeviceManager {
     public CompletableFuture<Integer> getVolumeRight()
     {
         return ConnectionManager.getInstance().getVolumeRight();
-    }
+    }*/
 
     public CompletableFuture<Integer> getMemory()
     {

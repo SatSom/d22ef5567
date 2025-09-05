@@ -104,6 +104,29 @@ public class Device {
         registerReceiver();
     }
 
+    public int getVolume()
+    {
+        if(wirelessControl == null)    return -1;
+
+        try {
+            return wirelessControl.getVolume() /10;
+        } catch (ArkException e) {
+            Log.e(TAG, "can't get volume because " + e.getMessage());
+            return -1;
+        }
+    }
+
+    public boolean setVolume(int value)
+    {
+        value *= 10;
+        try {
+            wirelessControl.setVolume(value);
+            return true;
+        } catch (ArkException e) {
+            Log.e(TAG, "can't set volume because " + e.getMessage());
+            return false;
+        }
+    }
     // نسخه سبک برای HA_ItemModel (بدون اجرای init)
 //    public static Device stub(DeviceData data) {
 //        return new Device(data, true); // سازنده مخفی با فلگ skipInit
@@ -265,8 +288,8 @@ public class Device {
 
             Log.v(TAG, "*value: " + wirelessControl.getBatteryLevel());
             //sync values to whats saved if not default
-            if (volume != wirelessControl.getVolume())
-                wirelessControl.setVolume(volume);
+//            if (volume != wirelessControl.getVolume())
+//                wirelessControl.setVolume(volume);
 
             Log.w(TAG, "before bt conn");
 //            boolean isConnected = ConnectionManager.getInstance().toConnect(deviceData.getAddress()).get(35, TimeUnit.SECONDS);
@@ -286,8 +309,8 @@ public class Device {
 
             Log.v(TAG, "value: " + wirelessControl.getBatteryLevel());
             //sync values to whats saved if not default
-            if (volume != wirelessControl.getVolume())
-                wirelessControl.setVolume(volume);
+//            if (volume != wirelessControl.getVolume())
+//                wirelessControl.setVolume(volume);
         } catch (ArkException e) {
             Log.e(TAG, e.getMessage());
         }

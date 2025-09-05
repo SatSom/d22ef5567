@@ -27,6 +27,10 @@ public class VolumeSplitFragment extends Fragment {
 
     private final String TAG = this.getClass().getName();
 
+    private int leftValueV = -11, rightValueV = -11;
+
+    private boolean leftAvailable, rightAvailable;
+
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
@@ -36,44 +40,52 @@ public class VolumeSplitFragment extends Fragment {
         MaterialTextView leftSliderText = rootView.findViewById(R.id.leftSliderText);
         MaterialTextView rightSliderText = rootView.findViewById(R.id.rightSliderText);
 
-        CompletableFuture<Integer> volumeRightValue = DeviceManager.getInstance().getVolumeRight();
-        CompletableFuture<Integer> volumeLeftValue = DeviceManager.getInstance().getVolumeLeft();
-
         // Default UI
-        leftSlider.setProgress(((GlobalClass) this.getActivity().getApplication()).getLeftVolume());
-        leftSliderText.setText(String.valueOf(((GlobalClass) this.getActivity().getApplication()).getLeftVolume()));
+        leftValueV = DeviceManager.getInstance().getVolumeHA_left();
+        leftAvailable = leftValueV > -1;
+        if (leftAvailable)
+        {
+            fadeIn(leftSlider);
+            fadeIn(leftSliderText);
 
-        rightSlider.setProgress(((GlobalClass) this.getActivity().getApplication()).getRightVolume());
-        rightSliderText.setText(String.valueOf(((GlobalClass) this.getActivity().getApplication()).getRightVolume()));
-        // Default UI.
+            leftSlider.setProgress(leftValueV);
+            leftSliderText.setText(String.valueOf(leftValueV));
+        }
+        else {
+            fadeOut(leftSlider);
+            fadeOut(leftSliderText);
 
-        volumeLeftValue
-                .thenAcceptAsync(val -> {
+            leftSlider.setEnabled(false);
+            leftSlider.setProgress(1);
+            leftSliderText.setText("");
+        }
+        Log.i(TAG, "sp volume HA left: " + leftValueV);
 
-                    if (!isAdded() || getView() == null) return;   // جلوگیری از کرش وقتی ویو نابود شده
-                    leftSlider.setEnabled(true);
-                    fadeIn(leftSlider);
-                    fadeIn(leftSliderText);
-                    Log.d(TAG, "left val: " + val);
-                    leftSlider.setProgress(val);
-                    leftSliderText.setText("" + val+"");
+        rightValueV = DeviceManager.getInstance().getVolumeHA_right();
+        rightAvailable = rightValueV > -1;
+        if (rightAvailable)
+        {
+            fadeIn(rightSlider);
+            fadeIn(rightSliderText);
 
-                }, androidx.core.content.ContextCompat.getMainExecutor(requireContext()))
-                .exceptionally(e -> {
+            rightSlider.setProgress(rightValueV);
+            rightSliderText.setText(String.valueOf(rightValueV));
+        }
+        else {
+            fadeOut(rightSlider);
+            fadeOut(rightSliderText);
 
-                    Log.v(TAG, "left error " + e);
+            rightSlider.setEnabled(false);
+            rightSlider.setProgress(1);
+            rightSliderText.setText("");
+        }
+        Log.i(TAG, "sp volume HA right: " + rightValueV);
 
-                    fadeOut(leftSlider);
-                    fadeOut(leftSliderText);
-                    leftSlider.setEnabled(false);
-                    leftSlider.setProgress(1);
-                    leftSliderText.setText("" + 1+"");
-                    return null;
-                });
 
         leftSlider.setOnRangeChangedListener(new OnRangeChangedListener() {
             @Override
             public void onRangeChanged(RangeSeekBar view, float leftValue, float rightValue, boolean isFromUser) {
+                if (!isFromUser) return;
                 leftSliderText.setText(""+(int) leftValue);
             }
 
@@ -87,40 +99,16 @@ public class VolumeSplitFragment extends Fragment {
                 Vibrator vibrator = getContext().getSystemService(Vibrator.class);
                 vibrator.vibrate(75);
                 int value = (int) view.getLeftSeekBar().getProgress();
-                setLeftVolumeInGlobal(value);
-                DeviceManager.getInstance().changeVolumeLeft(value);
+//                setLeftVolumeInGlobal(value);
+//                DeviceManager.getInstance().changeVolumeLeft(value);
+                DeviceManager.getInstance().setVolumeHA_left(value);
             }
         });
-
-        volumeRightValue
-                .thenAcceptAsync(val -> {
-
-                    if (!isAdded() || getView() == null) return;   // جلوگیری از کرش وقتی ویو نابود شده
-                    rightSlider.setEnabled(true);
-                    fadeIn(rightSlider);
-                    fadeIn(rightSliderText);
-
-                    Log.d(TAG, "right val " + val);
-                    rightSlider.setProgress(val);
-                    rightSliderText.setText(String.valueOf(val));
-                    Log.d(TAG, "right value: **");
-
-                }, androidx.core.content.ContextCompat.getMainExecutor(requireContext()))
-                .exceptionally(e -> {
-
-                    Log.v(TAG, "right error " + e);
-
-                    rightSlider.setEnabled(false);
-                    fadeOut(rightSlider);
-                    fadeOut(rightSliderText);
-                    rightSlider.setProgress(1);
-                    rightSliderText.setText("" + 1+"");
-                    return null;
-                });
 
         rightSlider.setOnRangeChangedListener(new OnRangeChangedListener() {
             @Override
             public void onRangeChanged(RangeSeekBar view, float leftValue, float rightValue, boolean isFromUser) {
+                if (!isFromUser) return;
                 rightSliderText.setText(""+(int) leftValue);
             }
 
@@ -133,10 +121,12 @@ public class VolumeSplitFragment extends Fragment {
                 Vibrator vibrator = getContext().getSystemService(Vibrator.class);
                 vibrator.vibrate(75);
                 int value = (int) view.getLeftSeekBar().getProgress();
-                setRightVolumeInGlobal(value);
-                DeviceManager.getInstance().changeVolumeRight(value);
+//                setRightVolumeInGlobal(value);
+//                DeviceManager.getInstance().changeVolumeRight(value);
+                DeviceManager.getInstance().setVolumeHA_right(value);
             }
         });
+
 
 
 

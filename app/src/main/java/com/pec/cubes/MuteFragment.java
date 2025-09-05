@@ -28,6 +28,8 @@ public class MuteFragment extends Fragment {
 
     private boolean leftAvailable, rightAvailable;
 
+    private boolean initialView = false;
+
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
@@ -37,71 +39,19 @@ public class MuteFragment extends Fragment {
         volumeTextLeft = rootView.findViewById(R.id.volumeTextLeft);
         volumeTextRight = rootView.findViewById(R.id.volumeTextRight);
 
-        CompletableFuture<Integer> volumeRightValue = DeviceManager.getInstance().getVolumeRight();
-        CompletableFuture<Integer> volumeLeftValue = DeviceManager.getInstance().getVolumeLeft();
-
-        // نسخه امن: در صورت Exception -> null
-        CompletableFuture<Integer> rightSafe = volumeRightValue.exceptionally(e -> {
-            Log.w(TAG, "right failed", e);
-            return null;
-        });
-        CompletableFuture<Integer> leftSafe = volumeLeftValue.exceptionally(e -> {
-            Log.w(TAG, "left failed", e);
-            return null;
-        });
+        leftValueV = DeviceManager.getInstance().getVolumeHA_left();
+        leftAvailable = leftValueV > -1;
+        Log.i(TAG, "volume HA left: " + leftValueV);
+        rightValueV = DeviceManager.getInstance().getVolumeHA_right();
+        rightAvailable = rightValueV > -1;
+        Log.i(TAG, "volume HA right: " + rightValueV);
 
         // Default UI
-        int uiDValue = Math.max( ((GlobalClass) this.getActivity().getApplication()).getLeftVolume(),
-                ((GlobalClass) this.getActivity().getApplication()).getRightVolume());
+        /*int uiDValue = Math.max( ((GlobalClass) this.getActivity().getApplication()).getLeftVolume(),
+                ((GlobalClass) this.getActivity().getApplication()).getRightVolume());*/
+        int uiDValue = Math.max(leftValueV, rightValueV);
         volumeSlider.setProgress(uiDValue);
         sliderValueText.setText(String.valueOf(uiDValue));
-
-// ترکیب دو مقدار و انتخاب ماکس غیر-null
-        leftSafe.thenCombine(rightSafe, (l, r) -> {
-                    if (l == null && r == null) return null;
-                    if (l == null) {
-                        ((GlobalClass) this.getActivity().getApplication()).setRightVolume(r);
-                        rightValueV = r;
-                        rightAvailable = true;
-                        leftAvailable = false;
-                        return r;
-                    }
-                    if (r == null) {
-                        ((GlobalClass) this.getActivity().getApplication()).setLeftVolume(l);
-                        leftValueV = l;
-                        rightAvailable = false;
-                        leftAvailable = true;
-                        return l;
-                    }
-
-                    ((GlobalClass) this.getActivity().getApplication()).setRightVolume(r);
-                    rightValueV = r;
-
-                    ((GlobalClass) this.getActivity().getApplication()).setLeftVolume(l);
-                    leftValueV = l;
-
-                    rightAvailable = true;
-                    leftAvailable = true;
-
-                    Log.v(TAG, "@- set l: " + leftValueV + ", set R: " + rightValueV);
-                    return Math.max(l, r);
-                })
-                .thenAcceptAsync(maxValue -> {
-                    // اجرای روی main thread
-                    if (maxValue != null) {
-                        fadeIn(volumeSlider);
-                        int uiValue = maxValue;
-
-                        volumeSlider.setProgress(uiValue);
-                        sliderValueText.setText(String.valueOf(uiValue));
-                        volumeSlider.setEnabled(true);
-                    } else {
-                        // هر دو fail شدن
-                        volumeSlider.setEnabled(false);
-                        fadeOut(volumeSlider);
-                        sliderValueText.setText("—"); // یا هر fallback دلخواه
-                    }
-                }, androidx.core.content.ContextCompat.getMainExecutor(requireContext()));
 
         volumeSlider.setOnRangeChangedListener(new OnRangeChangedListener() {
             @Override
@@ -163,13 +113,15 @@ public class MuteFragment extends Fragment {
                 Log.v(TAG, "finished -> set l: " + leftValueV + ", set R: " + rightValueV);
 
                 if (leftAvailable) {
-                    DeviceManager.getInstance().changeVolumeLeft(leftValueV);
-                    setLeftVolumeInGlobal(leftValueV);
+//                    DeviceManager.getInstance().changeVolumeLeft(leftValueV);
+                    DeviceManager.getInstance().setVolumeHA_left(leftValueV);
+//                    setLeftVolumeInGlobal(leftValueV);
                 }
 
                 if (rightAvailable) {
-                    DeviceManager.getInstance().changeVolumeRight(rightValueV);
-                    setRightVolumeInGlobal(rightValueV);
+//                    DeviceManager.getInstance().changeVolumeRight(rightValueV);
+                    DeviceManager.getInstance().setVolumeHA_right(rightValueV);
+//                    setRightVolumeInGlobal(rightValueV);
                 }
 
                 fadeOut(volumeTextLeft);
@@ -177,6 +129,8 @@ public class MuteFragment extends Fragment {
             }
         });
 
+
+        initialView = true;
 
         return rootView;
     }

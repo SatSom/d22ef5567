@@ -297,10 +297,11 @@ public class HomeFragment extends Fragment {
             return true;
         });
 
+        /*
         rootViewHome.post(() -> {
             DeviceManager.getInstance().changeMemories(0);
             DeviceManager.getInstance().changeVolumes(6);
-        });
+        });*/
 
         return rootViewHome;
     }

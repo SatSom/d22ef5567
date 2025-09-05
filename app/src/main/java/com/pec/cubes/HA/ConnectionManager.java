@@ -529,6 +529,7 @@ public class ConnectionManager {
             }
         }
     }
+    /*
     public void setVolumes(int value)
     {
 //        value = getSdkValue(value);
@@ -549,6 +550,7 @@ public class ConnectionManager {
             setVolume(btDeviceRight, value);
     }
 
+
     public CompletableFuture<Integer> getVolumeLeft()
     {
         if (btDeviceLeft == null) {
@@ -568,7 +570,7 @@ public class ConnectionManager {
             );
         }
         return getVolumeAsync(btDeviceRight);
-    }
+    }*/
     public void setMemories(int value)
     {
         if (btDeviceLeft != null)
@@ -591,6 +593,7 @@ public class ConnectionManager {
     }
 
 
+    /*
     private void setVolume(BleDevice bleDevice, int value) {
         value *= 10;
         Log.v(TAG, "setting value: " + value);
@@ -615,7 +618,7 @@ public class ConnectionManager {
                     }
                 }
         );
-    }
+    }*/
 
     public CompletableFuture<Integer> getVolumeAsync(BleDevice device) {
         CompletableFuture<Integer> fut = new CompletableFuture<>();
