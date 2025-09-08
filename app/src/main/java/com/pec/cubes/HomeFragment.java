@@ -28,6 +28,7 @@ import android.view.animation.ScaleAnimation;
 import android.view.animation.TranslateAnimation;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.Toast;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
@@ -201,17 +202,13 @@ public class HomeFragment extends Fragment {
     }
 
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
+    private boolean leftAvailable = false, rightAvailable = false, init = false;
 
-
-    }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        handler.removeCallbacks(connectionCheck); // جلوگیری از memory leak
+//        handler.removeCallbacks(connectionCheck); // جلوگیری از memory leak
     }
 
     @Nullable
@@ -220,19 +217,56 @@ public class HomeFragment extends Fragment {
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
             // گرفتن ID از bundle
-            itemId = getArguments().getInt("itemId");
+        itemId = getArguments().getInt("itemId");
 
+        SharedViewModel vm = new ViewModelProvider(requireActivity()).get(SharedViewModel.class);
+        vm.bindToDevices(DeviceManager.getInstance());
+
+        init = false;
             // شروع بررسی اتصال
+
+        vm.isLeftConnected().observe(getViewLifecycleOwner(), c -> {
+            leftAvailable = c;
+//            Toast.makeText(this.getContext(), "L: " + c, Toast.LENGTH_SHORT).show();
+
+            if (Boolean.FALSE.equals(c) && !rightAvailable && init) {
+                requireActivity().runOnUiThread(() -> {
+                Toast.makeText(this.getContext(), "Disconnected or Low Battery", Toast.LENGTH_SHORT).show();
+                    NavHostFragment.findNavController(HomeFragment.this).popBackStack();
+                });
+            }
+
+        });
+        vm.isRightConnected().observe(getViewLifecycleOwner(), c -> {
+            rightAvailable = c;
+//            Toast.makeText(this.getContext(), "R: " + c, Toast.LENGTH_SHORT).show();
+
+//            if (Boolean.FALSE.equals(c) && !leftAvailable)
+//                Toast.makeText(this.getContext(), "wow R", Toast.LENGTH_SHORT).show();
+            init = true;
+        });
+
+
+        /*
         connectionCheck = () -> {
             HA_ItemModel currentItem = DeviceManager.getInstance().getItems().get(itemId);
 
 //            Log.v(TAG, "itemID : " + itemId + "و " + currentItem.isConnected() + ", " + );
 
+            requireActivity().runOnUiThread(() -> {
+//                    NavHostFragment.findNavController(HomeFragment.this).popBackStack();
+                Toast.makeText(this.getContext(), currentItem.getLeftDevice().getVolume()+ ", r: " +
+                        currentItem.getRightDevice().connectionStatus, Toast.LENGTH_SHORT).show();
+            });
+
             if (currentItem == null || !currentItem.isConnected() || !ConnectionManager.getInstance().getDevicesConnection()) {
                 Log.w(TAG, "Connection lost. Exiting...");
-                requireActivity().runOnUiThread(() -> {
-                    NavHostFragment.findNavController(HomeFragment.this).popBackStack();
-                });
+
+//                requireActivity().runOnUiThread(() -> {
+////                    NavHostFragment.findNavController(HomeFragment.this).popBackStack();
+//                    Toast.makeText(this.getContext(), currentItem.getLeftDevice().getBatteryLevel()+ ", r: " +
+//                            currentItem.getRightDevice().getBatteryLevel(), Toast.LENGTH_SHORT).show();
+//                });
                 handler.postDelayed(connectionCheck, 1000);
             } else {
                 handler.postDelayed(connectionCheck, 1000); // چک دوباره بعد ۱ ثانیه
@@ -240,6 +274,7 @@ public class HomeFragment extends Fragment {
         };
 
         handler.postDelayed(connectionCheck, 1000);
+*/
 
         View rootViewHome = inflater.inflate(R.layout.fragment_home, container, false);
         env_btn = rootViewHome.findViewById(R.id.environmentBtn);
@@ -278,7 +313,8 @@ public class HomeFragment extends Fragment {
             switch (item.getItemId()){
                 case R.id.muteScreen:
                     navigationStore = 0;
-                    replaceFragment(muteFragment);
+//                    replaceFragment(muteFragment);
+                    replaceFragment(new MuteFragment());
                     break;
                 case R.id.volumeSplitScreen:
                     navigationStore = 1;

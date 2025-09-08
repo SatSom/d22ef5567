@@ -41,6 +41,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import android.bluetooth.BluetoothAdapter;
 import android.widget.Toast;
 
+import androidx.lifecycle.LiveData;
+
 
 @SuppressLint("MissingPermission")
 public class DeviceManager {
@@ -300,7 +302,7 @@ public class DeviceManager {
             @Override
             public void onSuccess() {
                 new Handler(Looper.getMainLooper()).post(() ->
-                        Toast.makeText(context, ""/*"msg: ok"*/, Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, ""/*"msg: ok"*/, Toast.LENGTH_SHORT).show()
                 );
                 future.complete(true);
             }
@@ -312,7 +314,7 @@ public class DeviceManager {
             @Override
             public void onFailure(String errorMessage) {
                 new Handler(Looper.getMainLooper()).post(() ->
-                        Toast.makeText(context, "soft msg: " + errorMessage, Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, "soft msg: " + errorMessage, Toast.LENGTH_SHORT).show()
                 );
                 future.complete(false);
             }
@@ -430,7 +432,7 @@ public class DeviceManager {
             @Override
             public void onDeepSuccess() {
                 new Handler(Looper.getMainLooper()).post(() ->
-                        Toast.makeText(context, "msg: ok", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, "msg: ok", Toast.LENGTH_SHORT).show()
                 );
                 future.complete(true);
             }
@@ -438,7 +440,7 @@ public class DeviceManager {
             @Override
             public void onFailure(String errorMessage) {
                 new Handler(Looper.getMainLooper()).post(() ->
-                        Toast.makeText(context, "msg: " + errorMessage, Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, "msg: " + errorMessage, Toast.LENGTH_SHORT).show()
                 );
                 future.complete(false);
             }
@@ -464,6 +466,21 @@ public class DeviceManager {
         addModel_Item(context, newHA_model, newHA_Itemmodel);
     }
 
+    public LiveData<Integer> leftVolumeLive() {
+        return getItems().get(idConnection).getLeftDevice().getVolumeLive();
+    }
+    public LiveData<Integer> rightVolumeLive() {
+        return getItems().get(idConnection).getRightDevice().getVolumeLive();
+    }
+    public LiveData<Boolean> leftConnectedLive() {
+        return getItems().get(idConnection).getLeftDevice().getConnectionStatus();
+    }
+    public LiveData<Boolean> rightConnectedLive() {
+        return getItems().get(idConnection).getRightDevice().getConnectionStatus();
+    }
+
+
+    /*
     public int getVolumeHA_left()
     {
         return getItems().get(idConnection).getLeftDevice().getVolume();
@@ -472,6 +489,7 @@ public class DeviceManager {
     {
         return getItems().get(idConnection).getRightDevice().getVolume();
     }
+    */
     public boolean setVolumeHA_left(int value)
     {
         return getItems().get(idConnection).getLeftDevice().setVolume(value);
@@ -480,33 +498,12 @@ public class DeviceManager {
     {
         return getItems().get(idConnection).getRightDevice().setVolume(value);
     }
+
     public void changeMemories(int value)
     {
         ConnectionManager.getInstance().setMemories(value);
     }
 
-    /*
-    public void changeVolumes(int value)
-    {
-        ConnectionManager.getInstance().setVolumes(value);
-    }
-    public void changeVolumeLeft(int value)
-    {
-        ConnectionManager.getInstance().setVolumeLeft(value);
-    }
-    public void changeVolumeRight(int value)
-    {
-        ConnectionManager.getInstance().setVolumeRight(value);
-    }
-
-    public CompletableFuture<Integer> getVolumeLeft()
-    {
-        return ConnectionManager.getInstance().getVolumeLeft();
-    }
-    public CompletableFuture<Integer> getVolumeRight()
-    {
-        return ConnectionManager.getInstance().getVolumeRight();
-    }*/
 
     public CompletableFuture<Integer> getMemory()
     {

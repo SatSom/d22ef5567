@@ -74,6 +74,24 @@ public class Device {
     private MutableLiveData<Boolean> isConnected = new MutableLiveData<>(false);
 
 
+    // بالای کلاس Device
+    private final MutableLiveData<Integer> volumeLive = new MutableLiveData<>(-1);
+    public LiveData<Integer> getVolumeLive() { return volumeLive; }
+
+    // در volumeChangeEvent:
+    private EventReceiver<VolumeChangeEvent> volumeChangeEvent = new EventReceiver<VolumeChangeEvent>() {
+        @Override public void onEvent(String name, VolumeChangeEvent data) {
+            if (data.address.equals(deviceData.getAddress())) {
+                int v = data.volume / 10; // ← یکسان‌سازی
+                if (volume != v) {
+                    volume = v;
+                    volumeLive.postValue(v);   // ← Reactive
+                    issueConfigurationChangedEvent();
+                }
+            }
+        }
+    };
+
     /**
      * The volume of the hearing aid, we expect this to be 5 by default
      */
@@ -120,6 +138,8 @@ public class Device {
     {
         value *= 10;
         try {
+            if (wirelessControl == null) return false;
+
             wirelessControl.setVolume(value);
             return true;
         } catch (ArkException e) {
@@ -253,12 +273,15 @@ public class Device {
         updateConnection(false);
         updateBattery(0);
 
-        /*try {
+        volume = -1;
+        volumeLive.postValue(-1);
+
+        try {
             Log.e(TAG, "Attempting Reconnect thread " + Thread.currentThread());
             communicationAdaptor.connect();
         } catch (ArkException e) {
             Log.e(TAG, "reconnect " + e.getMessage());
-        }*/
+        }
 //        isConfigured = false;
         // if (Configuration.instance().autoConnect && autoConnect) {
         //     try {
@@ -285,16 +308,14 @@ public class Device {
         Log.v(TAG, "********* whenConnected *************** thread " + Thread.currentThread());
         try {
             updateBattery(wirelessControl.getBatteryLevel());
-
-            Log.v(TAG, "*value: " + wirelessControl.getBatteryLevel());
-            //sync values to whats saved if not default
-//            if (volume != wirelessControl.getVolume())
-//                wirelessControl.setVolume(volume);
-
-            Log.w(TAG, "before bt conn");
-//            boolean isConnected = ConnectionManager.getInstance().toConnect(deviceData.getAddress()).get(35, TimeUnit.SECONDS);
-            Log.w(TAG, "after bt conn");
             updateConnection(true);
+
+            CompletableFuture.supplyAsync(() -> {
+                try { return wirelessControl.getVolume() / 10; }
+                catch (ArkException e) { Log.e(TAG, "vol init read failed: " + e.getMessage()); return -1; }
+            }).thenAccept(v -> {
+                if (v >= 0) { volume = v; volumeLive.postValue(v); }
+            });
 
         } catch (ArkException e/*| ExecutionException | InterruptedException | TimeoutException e*/) {
             Log.e(TAG, e.getMessage());
@@ -315,12 +336,20 @@ public class Device {
             Log.e(TAG, e.getMessage());
         }
 
-            verifyConnect().thenAccept(connectDeviceState ->
-                    {
-                        Timber.tag(TAG).v("Connect Device State: %s", connectDeviceState);
-                        updateConnection(connectDeviceState);
-                    }
-            );
+        verifyConnect().thenAccept(connectDeviceState ->
+                {
+                    Timber.tag(TAG).v("Connect Device State: %s", connectDeviceState);
+                    updateConnection(connectDeviceState);
+
+                    if (connectDeviceState)
+                        CompletableFuture.supplyAsync(() -> {
+                            try { return wirelessControl.getVolume() / 10; }
+                            catch (ArkException e) { Log.e(TAG, "new vol init read failed: " + e.getMessage()); return -1; }
+                        }).thenAccept(v -> {
+                            if (v >= 0) { volume = v; volumeLive.postValue(v); }
+                        });
+                }
+        );
     }
 
     public CompletableFuture<Boolean> verifyConnect()
@@ -494,19 +523,7 @@ public class Device {
             }
         }
     };
-    private EventReceiver<VolumeChangeEvent> volumeChangeEvent = new EventReceiver<VolumeChangeEvent>() {
-        @Override
-        public void onEvent(String name, VolumeChangeEvent data) {
 
-            if (data.address.equals(deviceData.getAddress())) {
-                if (volume != data.volume) {
-                    Log.i(TAG, "EV volume of side " + deviceData.getSide() + "is " + data.volume);
-                    volume = data.volume;
-                    issueConfigurationChangedEvent();
-                }
-            }
-        }
-    };
 
 
 //    private DeviceStatusListener statusListener;

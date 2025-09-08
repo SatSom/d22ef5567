@@ -1,25 +1,49 @@
 package com.pec.cubes.devices;
 
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.pec.cubes.HA.DeviceManager;
+
+import java.util.concurrent.atomic.AtomicBoolean;
+
 public class SharedViewModel extends ViewModel {
-    private final MutableLiveData<HA_ItemModel> currentItem = new MutableLiveData<>();
+    private final MutableLiveData<Integer> leftVolume = new MutableLiveData<>(-1);
+    private final MutableLiveData<Integer> rightVolume = new MutableLiveData<>(-1);
+    private final MutableLiveData<Boolean> leftConnected = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> rightConnected = new MutableLiveData<>(false);
 
-    public void setCurrentItem(HA_ItemModel item) {
-        currentItem.setValue(item);
+    public LiveData<Integer> getLeftVolume()  { return leftVolume; }
+    public LiveData<Integer> getRightVolume() { return rightVolume; }
+    public LiveData<Boolean> isLeftConnected(){ return leftConnected; }
+    public LiveData<Boolean> isRightConnected(){ return rightConnected; }
+
+    private boolean alreadyBound = false;
+
+    public synchronized void bindToDevices(DeviceManager dm) {
+        if (alreadyBound) return;            // جلوی تکرار
+        dm.leftVolumeLive().observeForever(v -> leftVolume.postValue(v));
+        dm.rightVolumeLive().observeForever(v -> rightVolume.postValue(v));
+        dm.leftConnectedLive().observeForever(v -> leftConnected.postValue(v));
+        dm.rightConnectedLive().observeForever(v -> rightConnected.postValue(v));
+        alreadyBound = true;
     }
 
-    public LiveData<HA_ItemModel> getCurrentItem() {
-        return currentItem;
-    }
+    /*
+    // call in Fragment.onViewCreated once:
+    public void bindToDevices(DeviceManager dm) {
+        dm.leftVolumeLive().observeForever(leftVolume::postValue);
+        dm.rightVolumeLive().observeForever(rightVolume::postValue);
+        dm.leftConnectedLive().observeForever(leftConnected::postValue);
+        dm.rightConnectedLive().observeForever(rightConnected::postValue);
+    }*/
 
-    public void updateConnectionState(boolean connected) {
-        HA_ItemModel item = currentItem.getValue();
-        if (item != null) {
-//            item.setConnected(connected);
-            currentItem.setValue(item); // تا LiveData دوباره notify بشه
-        }
-    }
+    // API برای نوشتن (الان فقط در finish صدا می‌زنی؛ پس بدون debounce)
+    public boolean setLeftVolume(int v)  { return DeviceManager.getInstance().setVolumeHA_left(v); }
+    public boolean setRightVolume(int v) { return DeviceManager.getInstance().setVolumeHA_right(v); }
+
+    // اگر بعداً خواستی هنگام کشیدن هم بنویسی:
+    // public void setLeftVolumeDebounced(int v) { /* debounce 200ms و فقط آخرین مقدار */ }
 }

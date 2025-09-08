@@ -58,33 +58,26 @@
         />
 
 
-    <com.jaygoo.widget.VerticalRangeSeekBar
+
+
+    <com.pec.cubes.Utils.VerticalIntSlider
         android:id="@+id/leftSlider"
         android:layout_width="@dimen/_35sdp"
         android:layout_height="0dp"
         app:layout_constraintHeight_percent="0.4545"
-        app:rsb_indicator_show_mode="alwaysHide"
-        app:rsb_mode="single"
-        app:rsb_max="10"
-        app:rsb_min="1"
-        app:rsb_gravity="center"
-        app:rsb_progress_radius="@dimen/_2sdp"
-        app:rsb_step_color="@android:color/transparent"
-        app:rsb_step_height="@dimen/_4sdp"
-        app:rsb_step_radius="@dimen/_4sdp"
-        app:rsb_step_width="@dimen/_4sdp"
-        app:rsb_progress_height="@dimen/_4sdp"
-        app:rsb_steps="9"
-        app:rsb_thumb_scale_ratio="1.15"
-        app:rsb_thumb_height="@dimen/_23sdp"
-        app:rsb_thumb_width="@dimen/_23sdp"
-        app:rsb_progress_drawable="@color/activeTabColor"
-        app:rsb_thumb_drawable="@drawable/thumb_slider"
-        app:rsb_progress_color="@color/activeTabColor"
-        app:rsb_progress_default_color="@color/sliderColor"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintBottom_toTopOf="@+id/lowVolumeLeftIcon"
-        />
+
+        android:padding="@dimen/_14sdp"
+        app:vis_min="1"
+        app:vis_max="10"
+        app:vis_trackColor="@color/sliderColor"
+        app:vis_progressColor="@color/activeTabColor"
+        app:vis_thumbColor="@color/activeTabColor"
+        app:vis_trackWidth="@dimen/_4sdp"
+        app:vis_thumbRadius="@dimen/_14sdp"
+        app:vis_showTicks="false"
+        app:vis_showNumbers="false" />
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/lowVolumeLeftIcon"
@@ -143,35 +136,26 @@
         app:layout_constraintBottom_toTopOf="@+id/rightSlider"
         />
 
-<!--    app:rsb_step_auto_bonding="true"-->
 
-    <com.jaygoo.widget.VerticalRangeSeekBar
+    <com.pec.cubes.Utils.VerticalIntSlider
         android:id="@+id/rightSlider"
         android:layout_width="@dimen/_35sdp"
         android:layout_height="0dp"
         app:layout_constraintHeight_percent="0.4545"
-        app:rsb_indicator_show_mode="alwaysHide"
-        app:rsb_mode="single"
-        app:rsb_max="10"
-        app:rsb_min="1"
-        app:rsb_gravity="center"
-        app:rsb_progress_radius="@dimen/_2sdp"
-        app:rsb_step_color="@android:color/transparent"
-        app:rsb_step_height="@dimen/_4sdp"
-        app:rsb_step_radius="@dimen/_4sdp"
-        app:rsb_step_width="@dimen/_4sdp"
-        app:rsb_progress_height="@dimen/_4sdp"
-        app:rsb_steps="9"
-        app:rsb_thumb_scale_ratio="1.15"
-        app:rsb_thumb_height="@dimen/_23sdp"
-        app:rsb_thumb_width="@dimen/_23sdp"
-        app:rsb_progress_drawable="@color/activeTabColor"
-        app:rsb_thumb_drawable="@drawable/thumb_slider"
-        app:rsb_progress_color="@color/activeTabColor"
-        app:rsb_progress_default_color="@color/sliderColor"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toTopOf="@+id/lowVolumeRightIcon"
-        />
+
+        android:padding="@dimen/_14sdp"
+        app:vis_min="1"
+        app:vis_max="10"
+        app:vis_trackColor="@color/sliderColor"
+        app:vis_progressColor="@color/activeTabColor"
+        app:vis_thumbColor="@color/activeTabColor"
+        app:vis_trackWidth="@dimen/_4sdp"
+        app:vis_thumbRadius="@dimen/_14sdp"
+        app:vis_showTicks="false"
+        app:vis_showNumbers="false" />
+
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/lowVolumeRightIcon"

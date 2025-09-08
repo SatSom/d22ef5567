@@ -69,7 +69,6 @@ dependencies {
     implementation(libs.glide)
     implementation(libs.sdp.android)
     implementation(libs.ssp.android)
-    implementation(libs.rangeseekbar)
     implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.activity)

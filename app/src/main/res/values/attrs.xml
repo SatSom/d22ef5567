@@ -3,4 +3,17 @@
         <attr name="fullscreenBackgroundColor" format="color" />
         <attr name="fullscreenTextColor" format="color" />
     </declare-styleable>
+
+<declare-styleable name="VerticalIntSlider">
+    <attr name="vis_min" format="integer" />
+    <attr name="vis_max" format="integer" />
+    <attr name="vis_trackColor" format="color" />
+    <attr name="vis_progressColor" format="color" />
+    <attr name="vis_thumbColor" format="color" />
+    <attr name="vis_textColor" format="color" />
+    <attr name="vis_trackWidth" format="dimension" />
+    <attr name="vis_thumbRadius" format="dimension" />
+    <attr name="vis_showTicks" format="boolean" />
+    <attr name="vis_showNumbers" format="boolean" />
+</declare-styleable>
 </resources>
