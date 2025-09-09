@@ -8,22 +8,27 @@ import android.os.Bundle;
 
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
 import com.pec.cubes.HA.DeviceManager;
+import com.pec.cubes.devices.SharedViewModel;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 
 public class EnvironmentFragment extends Fragment {
+
+    final private String TAG = EnvironmentFragment.class.getName();
 
     MaterialButton universalBtn,  restaurantBtn,   musicBtn,
      quietBtn,     noisyBtn,     speachBtn,     windyBtn;
@@ -34,6 +39,8 @@ public class EnvironmentFragment extends Fragment {
 
     MaterialButton[] buttons;
     MaterialTextView[] titles;
+
+    private int leftMemory = -1, rightMemory = -1;
 
 
     void doAction(boolean b) {
@@ -51,6 +58,18 @@ public class EnvironmentFragment extends Fragment {
 
         if(parentFragment instanceof HomeFragment) {
             ((HomeFragment) parentFragment).setEnvironment(numberEnvironment);
+        }
+    }
+
+    void getEnvironment() {
+        Fragment parentFragment = getParentFragment();
+
+        int e = ((GlobalClass) this.getActivity().getApplication()).getNumberEnvironment();
+
+        checkEnv(e);
+
+        if(parentFragment instanceof HomeFragment) {
+            ((HomeFragment) parentFragment).setEnvironment(e);
         }
     }
 
@@ -91,10 +110,56 @@ public class EnvironmentFragment extends Fragment {
             }
         });
 
-        for (MaterialButton btn : buttons)
+        SharedViewModel vm = new ViewModelProvider(requireActivity()).get(SharedViewModel.class);
+        vm.bindToDevices(DeviceManager.getInstance());
+        vm.getLeftMemory().observe(getViewLifecycleOwner(), c -> {
+
+            Log.d(TAG, "left M: " + c);
+            if (c > -1) {
+                leftMemory = c;
+                changeEnvironment(c);
+                ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(c);
+                if (rightMemory != leftMemory)
+                    vm.setRightMemory(c);
+
+                getEnvironment();
+            }
+
+        });
+
+        vm.getRightMemory().observe(getViewLifecycleOwner(), c -> {
+            Log.d(TAG, "right M: " + c);
+            if (c > -1)
+            {
+                rightMemory = c;
+                ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(c);
+                changeEnvironment(c);
+
+                if (leftMemory > -1 && leftMemory != rightMemory)
+                {
+                    vm.setRightMemory(leftMemory);
+                    ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(leftMemory);
+                    changeEnvironment(leftMemory);
+                }
+
+                getEnvironment();
+            }
+
+        });
+
+        /*for (MaterialButton btn : buttons)
         {
             click(btn, java.util.Arrays.asList(buttons).indexOf(btn));
-        }
+        }*/
+        // Set explicit environment codes for each button
+        click(quietBtn, 1);      // quiet -> 1
+        click(noisyBtn, 2);      // noisy -> 2
+        click(speachBtn, 3);     // speech -> 3
+        click(restaurantBtn, 4); // restaurant -> 4
+        click(musicBtn, 5);      // music -> 5
+        click(windyBtn, 6);      // windy -> 6
+        click(universalBtn, 8);  // universal -> 8
+
 
         view.post(() -> {
             for (MaterialButton btn : buttons)
@@ -106,19 +171,16 @@ public class EnvironmentFragment extends Fragment {
             }
         });
 
-        CompletableFuture<Integer> envI = DeviceManager.getInstance().getMemory();
-        envI
-                .thenAcceptAsync(val -> {
-
+        /*envI.thenAcceptAsync(val -> {
                     if (!isAdded() || getView() == null) return;   // جلوگیری از کرش وقتی ویو نابود شده
                     activeEnvButton(buttons[val], titles[val]);
                     changeEnvironment(val);
-
                 }, androidx.core.content.ContextCompat.getMainExecutor(requireContext()))
                 .exceptionally(e -> {
-
                     return null;
-                });
+                });*/
+
+        getEnvironment();
 
         view.findViewById(R.id.envPage).setOnTouchListener(new View.OnTouchListener() {
             @Override
@@ -157,7 +219,7 @@ public class EnvironmentFragment extends Fragment {
         });
     }
 
-
+/*
     private void checkEnv(final int numberEnv) {
         for (MaterialButton btn : buttons)
         {
@@ -170,7 +232,20 @@ public class EnvironmentFragment extends Fragment {
         }
 
         activeEnvButton(buttons[numberEnv], titles[numberEnv]);
+    }*/
+private void checkEnv(final int numberEnv) {
+    for (MaterialButton btn : buttons) {
+        deactiveEnvButton(btn);
     }
+    for (MaterialTextView title : titles) {
+        deactiveEnvTitle(title);
+    }
+    int idx = envToIndex(numberEnv);
+    Log.i(TAG, "hi " + numberEnv +", " + idx);
+
+    if (idx >= 0) activeEnvButton(buttons[idx], titles[idx]);
+}
+
 
     @SuppressLint("RestrictedApi")
     private void deactiveEnvButton(MaterialButton btn) {
@@ -195,4 +270,18 @@ public class EnvironmentFragment extends Fragment {
 
         btn.setSupportBackgroundTintList(ContextCompat.getColorStateList(getContext(), R.color.envColor));
     }
+
+    private int envToIndex(int code) {
+        switch (code) {
+            case 8:  return java.util.Arrays.asList(buttons).indexOf(universalBtn);
+            case 4:  return java.util.Arrays.asList(buttons).indexOf(restaurantBtn);
+            case 5:  return java.util.Arrays.asList(buttons).indexOf(musicBtn);
+            case 1:  return java.util.Arrays.asList(buttons).indexOf(quietBtn);
+            case 2:  return java.util.Arrays.asList(buttons).indexOf(noisyBtn);
+            case 3:  return java.util.Arrays.asList(buttons).indexOf(speachBtn);
+            case 6:  return java.util.Arrays.asList(buttons).indexOf(windyBtn);
+            default: return -1;
+        }
+    }
+
 }

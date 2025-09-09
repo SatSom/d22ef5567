@@ -23,10 +23,12 @@
         android:id="@+id/equlizerScreen"
         android:title="Equlizer"
         android:icon="@drawable/equalizer"
+        android:enabled="false"
         />
     <item
         android:id="@+id/micScreen"
         android:title="Mic"
         android:icon="@drawable/directional_mic"
+        android:enabled="false"
         />
 </menu>

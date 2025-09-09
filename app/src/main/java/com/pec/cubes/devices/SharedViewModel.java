@@ -12,8 +12,21 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class SharedViewModel extends ViewModel {
     private final MutableLiveData<Integer> leftVolume = new MutableLiveData<>(-1);
     private final MutableLiveData<Integer> rightVolume = new MutableLiveData<>(-1);
+
+    private final MutableLiveData<Double> leftBattery = new MutableLiveData<>(-1.0);
+    private final MutableLiveData<Double> rightBattery = new MutableLiveData<>(-1.0);
     private final MutableLiveData<Boolean> leftConnected = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> rightConnected = new MutableLiveData<>(false);
+
+    private final MutableLiveData<Integer> leftMemory = new MutableLiveData<>(-1);
+    private final MutableLiveData<Integer> rightMemory = new MutableLiveData<>(-1);
+
+
+    public LiveData<Integer> getLeftMemory()  { return leftMemory; }
+    public LiveData<Integer> getRightMemory() { return rightMemory; }
+
+    public LiveData<Double> getLeftBattery()  { return leftBattery; }
+    public LiveData<Double> getRightBattery() { return rightBattery; }
 
     public LiveData<Integer> getLeftVolume()  { return leftVolume; }
     public LiveData<Integer> getRightVolume() { return rightVolume; }
@@ -26,8 +39,12 @@ public class SharedViewModel extends ViewModel {
         if (alreadyBound) return;            // جلوی تکرار
         dm.leftVolumeLive().observeForever(v -> leftVolume.postValue(v));
         dm.rightVolumeLive().observeForever(v -> rightVolume.postValue(v));
+        dm.leftMemoryLive().observeForever(v -> leftMemory.postValue(v));
+        dm.rightMemoryLive().observeForever(v -> rightMemory.postValue(v));
         dm.leftConnectedLive().observeForever(v -> leftConnected.postValue(v));
         dm.rightConnectedLive().observeForever(v -> rightConnected.postValue(v));
+        dm.leftBatteryLive().observeForever(v -> leftBattery.postValue(v));
+        dm.rightBatteryLive().observeForever(v -> rightBattery.postValue(v));
         alreadyBound = true;
     }
 
@@ -43,6 +60,9 @@ public class SharedViewModel extends ViewModel {
     // API برای نوشتن (الان فقط در finish صدا می‌زنی؛ پس بدون debounce)
     public boolean setLeftVolume(int v)  { return DeviceManager.getInstance().setVolumeHA_left(v); }
     public boolean setRightVolume(int v) { return DeviceManager.getInstance().setVolumeHA_right(v); }
+
+    public boolean setLeftMemory(int v)  { return DeviceManager.getInstance().setMemory_left(v); }
+    public boolean setRightMemory(int v) { return DeviceManager.getInstance().setMemory_right(v); }
 
     // اگر بعداً خواستی هنگام کشیدن هم بنویسی:
     // public void setLeftVolumeDebounced(int v) { /* debounce 200ms و فقط آخرین مقدار */ }

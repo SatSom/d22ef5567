@@ -92,6 +92,21 @@ public class Device {
         }
     };
 
+    private final MutableLiveData<Integer> memoryLive = new MutableLiveData<>(-1);
+    public LiveData<Integer> getMemoryLive() { return memoryLive; }
+    private EventReceiver<CurrentMemoryCharacteristicChangedEvent> currentMemoryChangedEventHandler = new EventReceiver<CurrentMemoryCharacteristicChangedEvent>() {
+        @Override
+        public void onEvent(String name, CurrentMemoryCharacteristicChangedEvent data) {
+            if (data.address.equals(deviceData.getAddress())) {
+                if (data.currentMemory != currentMemory) {
+                    currentMemory = data.currentMemory;
+                    memoryLive.postValue(currentMemory);
+                    issueConfigurationChangedEvent();
+                }
+            }
+        }
+    };
+
     /**
      * The volume of the hearing aid, we expect this to be 5 by default
      */
@@ -144,6 +159,65 @@ public class Device {
             return true;
         } catch (ArkException e) {
             Log.e(TAG, "can't set volume because " + e.getMessage());
+            return false;
+        }
+    }
+
+    public int getMemory()
+    {
+        if(wirelessControl == null)    return -1;
+
+        try {
+            return wirelessControl.getCurrentMemory().value();
+        } catch (ArkException e) {
+            Log.e(TAG, "can't get memory because " + e.getMessage());
+            return -1;
+        }
+    }
+
+    public boolean setMemory(int value)
+    {
+        ParameterSpace memory =ParameterSpace.kNvmMemory0;
+        switch (value)
+        {
+            case 0:
+                memory = ParameterSpace.kNvmMemory0;
+                break;
+            case 1:
+                memory = ParameterSpace.kNvmMemory1;
+                break;
+            case 2:
+                memory = ParameterSpace.kNvmMemory2;
+                break;
+            case 3:
+                memory = ParameterSpace.kNvmMemory3;
+                break;
+            case 4:
+                memory = ParameterSpace.kNvmMemory4;
+                break;
+            case 5:
+                memory = ParameterSpace.kNvmMemory5;
+                break;
+            case 6:
+                memory = ParameterSpace.kNvmMemory6;
+                break;
+            case 7:
+                memory = ParameterSpace.kNvmMemory7;
+                break;
+            case 8:
+                memory = ParameterSpace.kNvmMemory8;
+                break;
+            default:
+                memory = ParameterSpace.kNvmMemory8;
+                break;
+        }
+        try {
+            if (wirelessControl == null) return false;
+
+            wirelessControl.setCurrentMemory(memory);
+            return true;
+        } catch (ArkException e) {
+            Log.e(TAG, "can't set memory because " + e.getMessage());
             return false;
         }
     }
@@ -276,6 +350,9 @@ public class Device {
         volume = -1;
         volumeLive.postValue(-1);
 
+        memoryLive.postValue(-1);
+        currentMemory = -1;
+
         try {
             Log.e(TAG, "Attempting Reconnect thread " + Thread.currentThread());
             communicationAdaptor.connect();
@@ -317,6 +394,13 @@ public class Device {
                 if (v >= 0) { volume = v; volumeLive.postValue(v); }
             });
 
+            CompletableFuture.supplyAsync(() -> {
+                try { return wirelessControl.getCurrentMemory().value(); }
+                catch (ArkException e) { Log.e(TAG, "memory init read failed: " + e.getMessage()); return -1; }
+            }).thenAccept(v -> {
+                if (v >= 0) { currentMemory = v; memoryLive.postValue(v); }
+            });
+
         } catch (ArkException e/*| ExecutionException | InterruptedException | TimeoutException e*/) {
             Log.e(TAG, e.getMessage());
         }
@@ -342,12 +426,22 @@ public class Device {
                     updateConnection(connectDeviceState);
 
                     if (connectDeviceState)
+                    {
                         CompletableFuture.supplyAsync(() -> {
                             try { return wirelessControl.getVolume() / 10; }
                             catch (ArkException e) { Log.e(TAG, "new vol init read failed: " + e.getMessage()); return -1; }
                         }).thenAccept(v -> {
                             if (v >= 0) { volume = v; volumeLive.postValue(v); }
                         });
+
+                        CompletableFuture.supplyAsync(() -> {
+                            try { return wirelessControl.getCurrentMemory().value(); }
+                            catch (ArkException e) { Log.e(TAG, "new vol init read failed: " + e.getMessage()); return -1; }
+                        }).thenAccept(v -> {
+                            if (v >= 0) { currentMemory = v; memoryLive.postValue(v); }
+                        });
+                    }
+
                 }
         );
     }
@@ -511,18 +605,8 @@ public class Device {
 
         }
     };
-    private EventReceiver<CurrentMemoryCharacteristicChangedEvent> currentMemoryChangedEventHandler = new EventReceiver<CurrentMemoryCharacteristicChangedEvent>() {
 
-        @Override
-        public void onEvent(String name, CurrentMemoryCharacteristicChangedEvent data) {
-            if (data.address.equals(deviceData.getAddress())) {
-                if (data.currentMemory != currentMemory) {
-                    currentMemory = data.currentMemory;
-                    issueConfigurationChangedEvent();
-                }
-            }
-        }
-    };
+
 
 
 

@@ -302,7 +302,7 @@ public class DeviceManager {
             @Override
             public void onSuccess() {
                 new Handler(Looper.getMainLooper()).post(() ->
-                        Toast.makeText(context, ""/*"msg: ok"*/, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, ".:connected:."/*"msg: ok"*/, Toast.LENGTH_SHORT).show()
                 );
                 future.complete(true);
             }
@@ -479,6 +479,20 @@ public class DeviceManager {
         return getItems().get(idConnection).getRightDevice().getConnectionStatus();
     }
 
+    public LiveData<Double> leftBatteryLive() {
+        return getItems().get(idConnection).getLeftDevice().getBatteryLevel();
+    }
+    public LiveData<Double> rightBatteryLive() {
+        return getItems().get(idConnection).getRightDevice().getBatteryLevel();
+    }
+
+    public LiveData<Integer> leftMemoryLive() {
+        return getItems().get(idConnection).getLeftDevice().getMemoryLive();
+    }
+    public LiveData<Integer> rightMemoryLive() {
+        return getItems().get(idConnection).getRightDevice().getMemoryLive();
+    }
+
 
     /*
     public int getVolumeHA_left()
@@ -499,15 +513,13 @@ public class DeviceManager {
         return getItems().get(idConnection).getRightDevice().setVolume(value);
     }
 
-    public void changeMemories(int value)
+    public boolean setMemory_left(int value)
     {
-        ConnectionManager.getInstance().setMemories(value);
+        return getItems().get(idConnection).getLeftDevice().setMemory(value);
     }
-
-
-    public CompletableFuture<Integer> getMemory()
+    public boolean setMemory_right(int value)
     {
-        return ConnectionManager.getInstance().getMemoryAsync();
+        return getItems().get(idConnection).getRightDevice().setMemory(value);
     }
 
     private ConnectionStatus connectSavedMacs(Context context, ArrayList<String> macAddresses, Device device1, Device device2, AtomicBoolean deviceConnection)

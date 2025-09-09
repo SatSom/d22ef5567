@@ -28,6 +28,8 @@ import android.view.animation.ScaleAnimation;
 import android.view.animation.TranslateAnimation;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -44,6 +46,10 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.transition.*;
 
+import java.util.concurrent.CompletableFuture;
+
+import iam.thevoid.batteryview.BatteryView;
+
 
 public class HomeFragment extends Fragment {
 
@@ -57,6 +63,10 @@ public class HomeFragment extends Fragment {
 
     boolean environmentIsOpen = false;
 
+    LinearLayout leftBatteryLayout, rightBatteryLayout;
+    BatteryView leftBatteryView, rightBatteryView;
+    TextView leftBatteryTV, rightBatteryTV;
+
     MaterialButton env_btn;
     private int navigationStore = 0;
     private int childHeight, navigationWidth, navigationHeight;
@@ -69,6 +79,7 @@ public class HomeFragment extends Fragment {
     View rootViewHome;
     FrameLayout envLayout;
 
+    private SharedViewModel vm;
     private Handler handler = new Handler();
     private Runnable connectionCheck;
     private int itemId;
@@ -163,48 +174,46 @@ public class HomeFragment extends Fragment {
 
     public void setEnvironment(int numberEnvironment) {
         switch (numberEnvironment) {
-            case 0:
+            case 8:
                 environmentTitle.setText("Universal");
                 environmentImage.setImageResource(R.drawable.universal);
-                DeviceManager.getInstance().changeMemories(0);
-                break;
-            case 1:
-                environmentTitle.setText("Restaurant");
-                environmentImage.setImageResource(R.drawable.restaurant);
-                DeviceManager.getInstance().changeMemories(3);
-                break;
-            case 2:
-                environmentTitle.setText("Music");
-                environmentImage.setImageResource(R.drawable.music);
-                DeviceManager.getInstance().changeMemories(4);
-                break;
-            case 3:
-                environmentTitle.setText("Quiet");
-                environmentImage.setImageResource(R.drawable.quiet);
-                DeviceManager.getInstance().changeMemories(0);
                 break;
             case 4:
-                environmentTitle.setText("Noisy");
-                environmentImage.setImageResource(R.drawable.noisy);
-                DeviceManager.getInstance().changeMemories(1);
+                environmentTitle.setText("Restaurant");
+                environmentImage.setImageResource(R.drawable.restaurant);
                 break;
             case 5:
+                environmentTitle.setText("Music");
+                environmentImage.setImageResource(R.drawable.music);
+                break;
+            case 1:
+                environmentTitle.setText("Quiet");
+                environmentImage.setImageResource(R.drawable.quiet);
+                break;
+            case 2:
+                environmentTitle.setText("Noisy");
+                environmentImage.setImageResource(R.drawable.noisy);
+                break;
+            case 3:
                 environmentTitle.setText("Speech");
                 environmentImage.setImageResource(R.drawable.speech);
-                DeviceManager.getInstance().changeMemories(2);
                 break;
             case 6:
                 environmentTitle.setText("Windy");
                 environmentImage.setImageResource(R.drawable.windy);
-                DeviceManager.getInstance().changeMemories(5);
                 break;
         }
+        vm.setLeftMemory(numberEnvironment);
+        vm.setRightMemory(numberEnvironment);
+
+        ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(numberEnvironment);
     }
 
 
     private boolean leftAvailable = false, rightAvailable = false, init = false;
 
 
+    private int leftMemory = -1, rightMemory = -1;
     @Override
     public void onDestroyView() {
         super.onDestroyView();
@@ -219,8 +228,39 @@ public class HomeFragment extends Fragment {
             // گرفتن ID از bundle
         itemId = getArguments().getInt("itemId");
 
-        SharedViewModel vm = new ViewModelProvider(requireActivity()).get(SharedViewModel.class);
+        vm = new ViewModelProvider(requireActivity()).get(SharedViewModel.class);
         vm.bindToDevices(DeviceManager.getInstance());
+
+        leftBatteryLayout = requireActivity().findViewById(R.id.batteryLeftLayout);
+        leftBatteryView =   requireActivity().findViewById(R.id.leftBatteryMain);
+        leftBatteryTV = requireActivity().findViewById(R.id.leftBattery_tvMain);
+        rightBatteryLayout = requireActivity().findViewById(R.id.batteryRightLayout);
+        rightBatteryView =   requireActivity().findViewById(R.id.rightBatteryMain);
+        rightBatteryTV = requireActivity().findViewById(R.id.rightBattery_tvMain);
+
+        vm.getLeftBattery().observe(getViewLifecycleOwner(), level ->{
+            if (level > 0)
+            {
+                leftBatteryLayout.setAlpha(1);
+                int safeLevel = (level != null) ? (int) Math.round(level) : 0;
+                leftBatteryView.setBatteryLevel(safeLevel);
+                leftBatteryTV.setText(safeLevel + "%");
+            }
+            else
+                leftBatteryLayout.setAlpha(0);
+        });
+
+        vm.getRightBattery().observe(getViewLifecycleOwner(), level ->{
+            if (level > 0)
+            {
+                rightBatteryLayout.setAlpha(1);
+                int safeLevel = (level != null) ? (int) Math.round(level) : 0;
+                rightBatteryView.setBatteryLevel(safeLevel);
+                rightBatteryTV.setText(safeLevel + "%");
+            }
+            else
+                rightBatteryLayout.setAlpha(0);
+        });
 
         init = false;
             // شروع بررسی اتصال
@@ -246,6 +286,43 @@ public class HomeFragment extends Fragment {
             init = true;
         });
 
+        vm.getLeftMemory().observe(getViewLifecycleOwner(), c -> {
+
+            Log.d(TAG, "left M: " + c);
+            if (c > -1) {
+                leftMemory = c;
+                setEnvironment(c);
+                ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(c);
+                if (rightMemory != leftMemory)
+                    vm.setRightMemory(c);
+            }
+            else {
+                setEnvironment(1);
+            }
+
+
+        });
+
+        vm.getRightMemory().observe(getViewLifecycleOwner(), c -> {
+            Log.d(TAG, "right M: " + c);
+            if (c > -1)
+            {
+                rightMemory = c;
+                ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(c);
+                setEnvironment(c);
+
+                if (leftMemory > -1 && leftMemory != rightMemory)
+                {
+                    vm.setRightMemory(leftMemory);
+                    ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(leftMemory);
+                    setEnvironment(leftMemory);
+                }
+            }
+            else {
+                setEnvironment(1);
+            }
+
+        });
 
         /*
         connectionCheck = () -> {
@@ -286,11 +363,6 @@ public class HomeFragment extends Fragment {
         environmentImage = rootViewHome.findViewById(R.id.environmentImage);
 
         envLayout = rootViewHome.findViewById(R.id.env_fragment_container);
-//        environmentTitle.setText("Restaurant");
-//        environmentImage.setImageResource(R.drawable.restaurant);
-        int envI = ((GlobalClass) this.getActivity().getApplication()).getNumberEnvironment();
-        setEnvironment(envI);
-
 
         env_btn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -320,14 +392,14 @@ public class HomeFragment extends Fragment {
                     navigationStore = 1;
                     replaceFragment(new VolumeSplitFragment());
                     break;
-                case R.id.equlizerScreen:
+                /*case R.id.equlizerScreen:
                     navigationStore = 2;
                     replaceFragment(new EqulizerFragment());
                     break;
                 case R.id.micScreen:
                     navigationStore = 3;
                     replaceFragment(micDirectionFragment);
-                    break;
+                    break;*/
             }
 
             return true;
@@ -402,7 +474,6 @@ public class HomeFragment extends Fragment {
         anim.setDuration(500);
         v.startAnimation(anim);
     }
-
 
     private void toggleAnimation(View view, boolean show) {
         if(show) {

@@ -570,7 +570,8 @@ public class ConnectionManager {
             );
         }
         return getVolumeAsync(btDeviceRight);
-    }*/
+    }
+
     public void setMemories(int value)
     {
         if (btDeviceLeft != null)
@@ -593,7 +594,7 @@ public class ConnectionManager {
     }
 
 
-    /*
+
     private void setVolume(BleDevice bleDevice, int value) {
         value *= 10;
         Log.v(TAG, "setting value: " + value);
