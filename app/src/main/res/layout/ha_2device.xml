@@ -49,6 +49,7 @@
                     app:bv_borderColor="@color/white"
                     app:bv_infillColor="@color/white"
                     android:layout_gravity="center"
+                    android:visibility="invisible"
                     app:bv_percent="35"/>
                 <Space
                     android:layout_width="@dimen/_5sdp"
@@ -59,6 +60,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="35%"
+                    android:alpha="0"
                     android:textSize="@dimen/_12sdp"
                     android:textColor="@color/white"
                     android:layout_gravity="center_vertical"/>
@@ -103,6 +105,7 @@
                     android:layout_height="wrap_content"
                     android:text="35%"
                     android:textSize="@dimen/_12sdp"
+                    android:alpha="0"
                     android:textColor="@color/white"
                     android:layout_gravity="center_vertical"/>
 
@@ -117,6 +120,7 @@
                     android:layout_gravity="center"
                     app:bv_borderColor="@color/white"
                     app:bv_infillColor="@color/white"
+                    android:visibility="invisible"
                     app:bv_percent="35"/>
 
             </LinearLayout>

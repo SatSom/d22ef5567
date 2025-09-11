@@ -63,10 +63,6 @@ public class HomeFragment extends Fragment {
 
     boolean environmentIsOpen = false;
 
-    LinearLayout leftBatteryLayout, rightBatteryLayout;
-    BatteryView leftBatteryView, rightBatteryView;
-    TextView leftBatteryTV, rightBatteryTV;
-
     MaterialButton env_btn;
     private int navigationStore = 0;
     private int childHeight, navigationWidth, navigationHeight;
@@ -213,7 +209,7 @@ public class HomeFragment extends Fragment {
     private boolean leftAvailable = false, rightAvailable = false, init = false;
 
 
-    private int leftMemory = -1, rightMemory = -1;
+    private int leftMemory = -2, rightMemory = -2;
     @Override
     public void onDestroyView() {
         super.onDestroyView();
@@ -229,38 +225,6 @@ public class HomeFragment extends Fragment {
         itemId = getArguments().getInt("itemId");
 
         vm = new ViewModelProvider(requireActivity()).get(SharedViewModel.class);
-        vm.bindToDevices(DeviceManager.getInstance());
-
-        leftBatteryLayout = requireActivity().findViewById(R.id.batteryLeftLayout);
-        leftBatteryView =   requireActivity().findViewById(R.id.leftBatteryMain);
-        leftBatteryTV = requireActivity().findViewById(R.id.leftBattery_tvMain);
-        rightBatteryLayout = requireActivity().findViewById(R.id.batteryRightLayout);
-        rightBatteryView =   requireActivity().findViewById(R.id.rightBatteryMain);
-        rightBatteryTV = requireActivity().findViewById(R.id.rightBattery_tvMain);
-
-        vm.getLeftBattery().observe(getViewLifecycleOwner(), level ->{
-            if (level > 0)
-            {
-                leftBatteryLayout.setAlpha(1);
-                int safeLevel = (level != null) ? (int) Math.round(level) : 0;
-                leftBatteryView.setBatteryLevel(safeLevel);
-                leftBatteryTV.setText(safeLevel + "%");
-            }
-            else
-                leftBatteryLayout.setAlpha(0);
-        });
-
-        vm.getRightBattery().observe(getViewLifecycleOwner(), level ->{
-            if (level > 0)
-            {
-                rightBatteryLayout.setAlpha(1);
-                int safeLevel = (level != null) ? (int) Math.round(level) : 0;
-                rightBatteryView.setBatteryLevel(safeLevel);
-                rightBatteryTV.setText(safeLevel + "%");
-            }
-            else
-                rightBatteryLayout.setAlpha(0);
-        });
 
         init = false;
             // شروع بررسی اتصال
@@ -289,7 +253,7 @@ public class HomeFragment extends Fragment {
         vm.getLeftMemory().observe(getViewLifecycleOwner(), c -> {
 
             Log.d(TAG, "left M: " + c);
-            if (c > -1) {
+            if (c > 0) {
                 leftMemory = c;
                 setEnvironment(c);
                 ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(c);
@@ -305,7 +269,7 @@ public class HomeFragment extends Fragment {
 
         vm.getRightMemory().observe(getViewLifecycleOwner(), c -> {
             Log.d(TAG, "right M: " + c);
-            if (c > -1)
+            if (c > 0)
             {
                 rightMemory = c;
                 ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(c);

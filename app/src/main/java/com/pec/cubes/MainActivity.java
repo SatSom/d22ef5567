@@ -16,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.*;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
@@ -55,6 +56,7 @@ import com.pec.cubes.Utils.Events.ScanEvent;
 import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
 import com.pec.cubes.Utils.SDKSUtils;
 import com.pec.cubes.databinding.ActivityMainBinding;
+import com.pec.cubes.devices.SharedViewModel;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -76,7 +78,11 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
+
+import iam.thevoid.batteryview.BatteryView;
 
 
 public class MainActivity extends AppCompatActivity
@@ -162,6 +168,10 @@ public class MainActivity extends AppCompatActivity
 
     private static final int REQUEST_ENABLE_BT = 1;
 
+    LinearLayout leftBatteryLayout, rightBatteryLayout;
+    BatteryView leftBatteryView, rightBatteryView;
+    TextView leftBatteryTV, rightBatteryTV;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -188,6 +198,13 @@ public class MainActivity extends AppCompatActivity
         shimmerTitle.stopShimmer();
         shimmerTitle.hideShimmer();
 
+        leftBatteryLayout = findViewById(R.id.batteryLeftLayout);
+        leftBatteryView =   findViewById(R.id.leftBatteryMain);
+        leftBatteryTV = findViewById(R.id.leftBattery_tvMain);
+        rightBatteryLayout = findViewById(R.id.batteryRightLayout);
+        rightBatteryView =   findViewById(R.id.rightBatteryMain);
+        rightBatteryTV = findViewById(R.id.rightBattery_tvMain);
+
         // مقداردهی اولیه ConnectionManager
         connectionManager = ConnectionManager.getInstance();
         connectionManager.initialize(this);
@@ -195,6 +212,33 @@ public class MainActivity extends AppCompatActivity
         connectionManager.setPermissionCallback(this);
 
         DeviceManager.getInstance().firstTimeInitialisation(this);
+
+        SharedViewModel vm = new ViewModelProvider(this).get(SharedViewModel.class);
+
+        vm.getLeftBattery().observe(this, level -> {
+
+            if (level == null) return;          // اگه مقدار نیومده، هیچی نکن
+            if (level < 0) {                    // اگه مقدار اولیه‌ی -1 بود
+                leftBatteryLayout.setAlpha(0f);
+                return;
+            }
+            leftBatteryLayout.setAlpha(1f);
+            int safeLevel = Math.min(100, Math.max(0, level.intValue())); // کَلمپ 0..100
+            leftBatteryView.setBatteryLevel(safeLevel);
+            leftBatteryTV.setText(safeLevel + "%");
+        });
+
+        vm.getRightBattery().observe(this, level ->{
+            if (level == null || level < 0) {
+                rightBatteryLayout.setAlpha(0f);
+                return;
+            }
+
+            rightBatteryLayout.setAlpha(1f);
+            int safeLevel = Math.min(100, Math.max(0, level.intValue())); // کَلمپ 0..100
+            rightBatteryView.setBatteryLevel(safeLevel);
+            rightBatteryTV.setText(safeLevel + "%");
+        });
 
 //        NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
 //                .findFragmentById(R.id.nav_graph_devices);

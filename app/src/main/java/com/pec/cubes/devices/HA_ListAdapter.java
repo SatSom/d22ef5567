@@ -1,6 +1,10 @@
 package com.pec.cubes.devices;
 
+import static android.view.View.INVISIBLE;
+import static android.view.View.VISIBLE;
+
 import android.content.Context;
+import android.transition.Visibility;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -147,16 +151,34 @@ public class HA_ListAdapter extends BaseAdapter {
         // Observer برای باتری چپ
         holder.leftBatteryObserver = level -> {
             int safeLevel = (level != null) ? (int) Math.round(level) : 0;
-            holder.leftBattery.setBatteryLevel(safeLevel);
-            holder.tvLeftBattery.setText(safeLevel + "%");
+            if (level == null || safeLevel < 0)
+            {
+                holder.leftBattery.setVisibility(INVISIBLE);
+                holder.tvLeftBattery.setAlpha(0);
+            }
+            else {
+                holder.leftBattery.setVisibility(VISIBLE);
+                holder.tvLeftBattery.setAlpha(1);
+                holder.leftBattery.setBatteryLevel(safeLevel);
+                holder.tvLeftBattery.setText(safeLevel + "%");
+            }
         };
         left.getBatteryLevel().observe(lifecycleOwner, holder.leftBatteryObserver);
 
         // Observer برای باتری راست
         holder.rightBatteryObserver = level -> {
             int safeLevel = (level != null) ? (int) Math.round(level) : 0;
-            holder.rightBattery.setBatteryLevel(safeLevel);
-            holder.tvRightBattery.setText(safeLevel + "%");
+            if (level == null || safeLevel < 0)
+            {
+                holder.rightBattery.setVisibility(INVISIBLE);
+                holder.tvRightBattery.setAlpha(0);
+            }
+            else {
+                holder.rightBattery.setVisibility(VISIBLE);
+                holder.tvRightBattery.setAlpha(1);
+                holder.rightBattery.setBatteryLevel(safeLevel);
+                holder.tvRightBattery.setText(safeLevel + "%");
+            }
         };
         right.getBatteryLevel().observe(lifecycleOwner, holder.rightBatteryObserver);
 
@@ -308,8 +330,8 @@ public class HA_ListAdapter extends BaseAdapter {
     }
 
     private void updateSerialVisibility(HA_ItemModel item, ViewHolder holder/*, Button snButton*/) {
-        holder.tvLeftSerialNumber.setVisibility(item.isSerialVisible() ? View.VISIBLE : View.GONE);
-        holder.tvRightSerialNumber.setVisibility(item.isSerialVisible() ? View.VISIBLE : View.GONE);
+        holder.tvLeftSerialNumber.setVisibility(item.isSerialVisible() ? VISIBLE : View.GONE);
+        holder.tvRightSerialNumber.setVisibility(item.isSerialVisible() ? VISIBLE : View.GONE);
     }
 
 
