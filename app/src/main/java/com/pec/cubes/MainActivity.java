@@ -218,7 +218,7 @@ public class MainActivity extends AppCompatActivity
         vm.getLeftBattery().observe(this, level -> {
 
             if (level == null) return;          // اگه مقدار نیومده، هیچی نکن
-            if (level < 0) {                    // اگه مقدار اولیه‌ی -1 بود
+            if (level <= 0) {                    // اگه مقدار اولیه‌ی -1 بود
                 leftBatteryLayout.setAlpha(0f);
                 return;
             }
@@ -229,7 +229,7 @@ public class MainActivity extends AppCompatActivity
         });
 
         vm.getRightBattery().observe(this, level ->{
-            if (level == null || level < 0) {
+            if (level == null || level <= 0) {
                 rightBatteryLayout.setAlpha(0f);
                 return;
             }

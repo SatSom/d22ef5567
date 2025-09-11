@@ -151,7 +151,7 @@ public class HA_ListAdapter extends BaseAdapter {
         // Observer برای باتری چپ
         holder.leftBatteryObserver = level -> {
             int safeLevel = (level != null) ? (int) Math.round(level) : 0;
-            if (level == null || safeLevel < 0)
+            if (level == null || safeLevel <= 0)
             {
                 holder.leftBattery.setVisibility(INVISIBLE);
                 holder.tvLeftBattery.setAlpha(0);
@@ -168,7 +168,7 @@ public class HA_ListAdapter extends BaseAdapter {
         // Observer برای باتری راست
         holder.rightBatteryObserver = level -> {
             int safeLevel = (level != null) ? (int) Math.round(level) : 0;
-            if (level == null || safeLevel < 0)
+            if (level == null || safeLevel <= 0)
             {
                 holder.rightBattery.setVisibility(INVISIBLE);
                 holder.tvRightBattery.setAlpha(0);
