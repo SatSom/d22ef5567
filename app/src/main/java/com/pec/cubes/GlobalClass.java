@@ -8,7 +8,12 @@ public class GlobalClass extends Application {
         return this.numberEnvironment;
     }
     public void setNumberEnvironment(int numberEnvironment) {this.numberEnvironment = numberEnvironment; }
+    public void setNumberEnvironmentEC(int numberEnvironmentEC) {this.numberEnvironmentEC = numberEnvironmentEC; }
 
+    private int numberEnvironmentEC = 0;
+    public int getNumberEnvironmentEC() {
+        return this.numberEnvironmentEC;
+    }
     private int leftVolume = 10;
     public int getLeftVolume() {
         return leftVolume;

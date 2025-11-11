@@ -53,6 +53,7 @@ import iam.thevoid.batteryview.BatteryView;
 
 public class HomeFragment extends Fragment {
 
+    // version 1.2 rel: 2025/9/23
     private final String TAG = this.getClass().getName();
     BottomNavigationView bottomNavigationView;
     FrameLayout childFragmentContainer;
@@ -75,12 +76,11 @@ public class HomeFragment extends Fragment {
     View rootViewHome;
     FrameLayout envLayout;
 
+    private int _memory = -1;
     private SharedViewModel vm;
     private Handler handler = new Handler();
     private Runnable connectionCheck;
     private int itemId;
-
-
 
     public void visibleMenuEnvironment(boolean b) {
         if(b) {
@@ -170,7 +170,7 @@ public class HomeFragment extends Fragment {
 
     public void setEnvironment(int numberEnvironment) {
         switch (numberEnvironment) {
-            case 8:
+            case 7:
                 environmentTitle.setText("Universal");
                 environmentImage.setImageResource(R.drawable.universal);
                 break;
@@ -199,12 +199,18 @@ public class HomeFragment extends Fragment {
                 environmentImage.setImageResource(R.drawable.windy);
                 break;
         }
+        _memory = numberEnvironment;
+        leftMemory = rightMemory = numberEnvironment;
+
         vm.setLeftMemory(numberEnvironment);
+        Log.e(TAG, " left!");
         vm.setRightMemory(numberEnvironment);
+        Log.e(TAG, " right!");
 
         ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(numberEnvironment);
     }
 
+    int get_memory() {return _memory;}
 
     private boolean leftAvailable = false, rightAvailable = false, init = false;
 
@@ -225,6 +231,7 @@ public class HomeFragment extends Fragment {
         itemId = getArguments().getInt("itemId");
 
         vm = new ViewModelProvider(requireActivity()).get(SharedViewModel.class);
+//        vm.bindToDevices(DeviceManager.getInstance());
 
         init = false;
             // شروع بررسی اتصال
@@ -252,15 +259,17 @@ public class HomeFragment extends Fragment {
 
         vm.getLeftMemory().observe(getViewLifecycleOwner(), c -> {
 
-            Log.d(TAG, "left M: " + c);
-            if (c > 0) {
+            Log.d(TAG, "0- left M: " + c + ", leftMemory: " + leftMemory);
+            if (c > 0 && c != leftMemory) {
+                Log.d(TAG, "1- left M: " + c + ", leftMemory: " + leftMemory);
+
                 leftMemory = c;
                 setEnvironment(c);
                 ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(c);
                 if (rightMemory != leftMemory)
                     vm.setRightMemory(c);
             }
-            else {
+            else if (c < 0) {
                 setEnvironment(1);
             }
 
@@ -268,9 +277,11 @@ public class HomeFragment extends Fragment {
         });
 
         vm.getRightMemory().observe(getViewLifecycleOwner(), c -> {
-            Log.d(TAG, "right M: " + c);
-            if (c > 0)
+            Log.d(TAG, "0- right M: " + c + ", rightMemory: " + rightMemory);
+            if (c > 0 && rightMemory != c)
             {
+                Log.d(TAG, "1- right M: " + c + ", rightMemory: " + rightMemory);
+
                 rightMemory = c;
                 ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(c);
                 setEnvironment(c);
@@ -282,7 +293,7 @@ public class HomeFragment extends Fragment {
                     setEnvironment(leftMemory);
                 }
             }
-            else {
+            else if(c < 0) {
                 setEnvironment(1);
             }
 

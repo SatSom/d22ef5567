@@ -277,7 +277,7 @@ public class MainActivity extends AppCompatActivity
                     return true;
 
                 case R.id.menuFragment:
-                    navController.navigate(R.id.menuFragment);
+                    navController.navigate(R.id.aboutFragment);
                     return true;
             }
             return false;

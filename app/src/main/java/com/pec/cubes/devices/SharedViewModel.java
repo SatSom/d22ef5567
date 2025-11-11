@@ -21,9 +21,14 @@ public class SharedViewModel extends ViewModel {
     private final MutableLiveData<Integer> leftMemory = new MutableLiveData<>(-1);
     private final MutableLiveData<Integer> rightMemory = new MutableLiveData<>(-1);
 
+    private final MutableLiveData<Integer> leftMemoryEC = new MutableLiveData<>(-1);
+    private final MutableLiveData<Integer> rightMemoryEC = new MutableLiveData<>(-1);
 
     public LiveData<Integer> getLeftMemory()  { return leftMemory; }
     public LiveData<Integer> getRightMemory() { return rightMemory; }
+
+    public LiveData<Integer> getLeftMemoryEC()  { return leftMemoryEC; }
+    public LiveData<Integer> getRightMemoryEC() { return rightMemoryEC; }
 
     public LiveData<Double> getLeftBattery()  { return leftBattery; }
     public LiveData<Double> getRightBattery() { return rightBattery; }
@@ -41,6 +46,8 @@ public class SharedViewModel extends ViewModel {
         dm.rightVolumeLive().observeForever(v -> rightVolume.postValue(v));
         dm.leftMemoryLive().observeForever(v -> leftMemory.postValue(v));
         dm.rightMemoryLive().observeForever(v -> rightMemory.postValue(v));
+        dm.leftMemoryECLive().observeForever(v -> leftMemoryEC.postValue(v));
+        dm.rightMemoryECLive().observeForever(v -> rightMemoryEC.postValue(v));
         dm.leftConnectedLive().observeForever(v -> leftConnected.postValue(v));
         dm.rightConnectedLive().observeForever(v -> rightConnected.postValue(v));
         dm.leftBatteryLive().observeForever(v -> leftBattery.postValue(v));

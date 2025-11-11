@@ -302,7 +302,7 @@ public class DeviceManager {
             @Override
             public void onSuccess() {
                 new Handler(Looper.getMainLooper()).post(() ->
-                        Toast.makeText(context, ".:connected:."/*"msg: ok"*/, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, device.getDeviceData().getSide() + " .: connected :."/*"msg: ok"*/, Toast.LENGTH_SHORT).show()
                 );
                 future.complete(true);
             }
@@ -491,6 +491,13 @@ public class DeviceManager {
     }
     public LiveData<Integer> rightMemoryLive() {
         return getItems().get(idConnection).getRightDevice().getMemoryLive();
+    }
+
+    public LiveData<Integer> leftMemoryECLive() {
+        return getItems().get(idConnection).getLeftDevice().getMemoryECLive();
+    }
+    public LiveData<Integer> rightMemoryECLive() {
+        return getItems().get(idConnection).getRightDevice().getMemoryECLive();
     }
 
 

@@ -27,6 +27,7 @@ import com.pec.cubes.MainActivity;
 import com.pec.cubes.Utils.Events.BatteryEvents.BatteryStateChangedEvent;
 import com.pec.cubes.Utils.Events.ConnectionEvents.ConnectionStateChangedEvent;
 import com.pec.cubes.Utils.Events.CurrentMemoryCharacteristicChangedEvent;
+import com.pec.cubes.Utils.Events.CurrentMemoryECCharacteristicChangedEvent;
 import com.pec.cubes.Utils.Events.VolumeEvents.VolumeChangeEvent;
 import com.pec.cubes.Utils.EventsHadlers.EventBus;
 import com.pec.cubes.Utils.EventsHadlers.EventReceiver;
@@ -92,6 +93,23 @@ public class Device {
         }
     };
 
+
+    private final MutableLiveData<Integer> memoryECLive = new MutableLiveData<>(-1);
+    public LiveData<Integer> getMemoryECLive() { return memoryECLive; }
+    private EventReceiver<CurrentMemoryECCharacteristicChangedEvent> currentMemoryECChangedEventHandler = new EventReceiver<CurrentMemoryECCharacteristicChangedEvent>() {
+        @Override
+        public void onEvent(String name, CurrentMemoryECCharacteristicChangedEvent data) {
+            if (data.address.equals(deviceData.getAddress())) {
+                if (data.currentMemoryEC != currentMemoryEC) {
+
+                    currentMemoryEC = data.currentMemoryEC;
+                    memoryECLive.postValue(currentMemoryEC);
+                    issueConfigurationChangedEvent();
+                }
+            }
+        }
+    };
+
     private final MutableLiveData<Integer> memoryLive = new MutableLiveData<>(-1);
     public LiveData<Integer> getMemoryLive() { return memoryLive; }
     private EventReceiver<CurrentMemoryCharacteristicChangedEvent> currentMemoryChangedEventHandler = new EventReceiver<CurrentMemoryCharacteristicChangedEvent>() {
@@ -99,6 +117,13 @@ public class Device {
         public void onEvent(String name, CurrentMemoryCharacteristicChangedEvent data) {
             if (data.address.equals(deviceData.getAddress())) {
                 if (data.currentMemory != currentMemory) {
+                    try {
+                        Log.e(TAG, "m1: " + data.currentMemory + ", m2: " + wirelessControl.getECMemory());
+                    }
+                    catch (ArkException e) {
+                        Log.e(TAG, "can't get memory because " + e.getMessage());
+                    }
+
                     currentMemory = data.currentMemory;
                     memoryLive.postValue(currentMemory);
                     issueConfigurationChangedEvent();
@@ -115,6 +140,7 @@ public class Device {
      * The current memory of the hearing aid, we expect this to be 0 by default
      */
     public int currentMemory = 0;
+    public int currentMemoryEC = 0;
 
     private String firmwareVersion;
     private boolean cleanUp = false;
@@ -167,10 +193,28 @@ public class Device {
     {
         if(wirelessControl == null)    return -1;
 
+
         try {
+            Log.d(TAG, "mem1: " + wirelessControl.getCurrentMemory().value() + ", mem2: " + wirelessControl.getECMemory());
+
             return wirelessControl.getCurrentMemory().value();
         } catch (ArkException e) {
             Log.e(TAG, "can't get memory because " + e.getMessage());
+            return -1;
+        }
+    }
+
+    public int getMemoryEC()
+    {
+        if(wirelessControl == null)    return -1;
+
+
+        try {
+            Log.d(TAG, "mem1: " + wirelessControl.getECMemory().value());
+
+            return wirelessControl.getECMemory().value();
+        } catch (ArkException e) {
+            Log.e(TAG, "can't get EC memory because " + e.getMessage());
             return -1;
         }
     }
@@ -353,6 +397,9 @@ public class Device {
         memoryLive.postValue(-1);
         currentMemory = -1;
 
+        memoryECLive.postValue(-1);
+        currentMemoryEC = -1;
+
         try {
             Log.e(TAG, "Attempting Reconnect thread " + Thread.currentThread());
             communicationAdaptor.connect();
@@ -394,12 +441,51 @@ public class Device {
                 if (v >= 0) { volume = v; volumeLive.postValue(v); }
             });
 
-            CompletableFuture.supplyAsync(() -> {
-                try { return wirelessControl.getCurrentMemory().value(); }
-                catch (ArkException e) { Log.e(TAG, "memory init read failed: " + e.getMessage()); return -1; }
-            }).thenAccept(v -> {
-                if (v >= 0) { currentMemory = v; memoryLive.postValue(v); }
-            });
+//            CompletableFuture.supplyAsync(() -> {
+//                try { return wirelessControl.getCurrentMemory().value(); }
+//                catch (ArkException e) { Log.e(TAG, "memory init read failed: " + e.getMessage()); return -1; }
+//            }).thenAccept(v -> {
+//                if (v >= 0) {
+//                    currentMemory = v; memoryLive.postValue(v);
+//                    currentMemoryEC = v; memoryECLive.postValue(v);
+//                }
+//            });
+
+            CompletableFuture<Integer> memF =
+                    CompletableFuture.supplyAsync(() -> {
+                        try {
+                            return wirelessControl.getCurrentMemory().value();
+                        } catch (ArkException e) {
+                            Log.e(TAG, "memory init read failed: " + e.getMessage());
+                            return -1;
+                        }
+                    });
+
+            CompletableFuture<Integer> memECF =
+                    CompletableFuture.supplyAsync(() -> {
+                        try {
+                            return wirelessControl.getECMemory().value();
+                        } catch (ArkException e) {
+                            Log.e(TAG, "memory EC init read failed: " + e.getMessage());
+                            return -1;
+                        }
+                    });
+
+            CompletableFuture.allOf(memF, memECF)
+                    .thenAccept(ignored -> {
+                        int m = memF.join();
+                        int mEC = memECF.join();
+
+                        if (m >= 0) {
+                            currentMemory = m;
+                            memoryLive.postValue(m);
+                        }
+                        if (mEC >= 0) {
+                            currentMemoryEC = mEC;
+                            memoryECLive.postValue(mEC);
+                        }
+                    });
+
 
         } catch (ArkException e/*| ExecutionException | InterruptedException | TimeoutException e*/) {
             Log.e(TAG, e.getMessage());
@@ -434,12 +520,47 @@ public class Device {
                             if (v >= 0) { volume = v; volumeLive.postValue(v); }
                         });
 
-                        CompletableFuture.supplyAsync(() -> {
-                            try { return wirelessControl.getCurrentMemory().value(); }
-                            catch (ArkException e) { Log.e(TAG, "new vol init read failed: " + e.getMessage()); return -1; }
-                        }).thenAccept(v -> {
-                            if (v >= 0) { currentMemory = v; memoryLive.postValue(v); }
-                        });
+//                        CompletableFuture.supplyAsync(() -> {
+//                            try { return wirelessControl.getCurrentMemory().value(); }
+//                            catch (ArkException e) { Log.e(TAG, "new vol init read failed: " + e.getMessage()); return -1; }
+//                        }).thenAccept(v -> {
+//                            if (v >= 0) { currentMemory = v; memoryLive.postValue(v); }
+//                        });
+                        CompletableFuture<Integer> memF =
+                                CompletableFuture.supplyAsync(() -> {
+                                    try {
+                                        return wirelessControl.getCurrentMemory().value();
+                                    } catch (ArkException e) {
+                                        Log.e(TAG, "memory init read failed: " + e.getMessage());
+                                        return -1;
+                                    }
+                                });
+
+                        CompletableFuture<Integer> memECF =
+                                CompletableFuture.supplyAsync(() -> {
+                                    try {
+                                        return wirelessControl.getECMemory().value();
+                                    } catch (ArkException e) {
+                                        Log.e(TAG, "memory EC init read failed: " + e.getMessage());
+                                        return -1;
+                                    }
+                                });
+
+                        CompletableFuture.allOf(memF, memECF)
+                                .thenAccept(ignored -> {
+                                    int m = memF.join();
+                                    int mEC = memECF.join();
+
+                                    if (m >= 0) {
+                                        currentMemory = m;
+                                        memoryLive.postValue(m);
+                                    }
+                                    if (mEC >= 0) {
+                                        currentMemoryEC = mEC;
+                                        memoryECLive.postValue(mEC);
+                                    }
+                                });
+
                     }
 
                 }
@@ -542,6 +663,7 @@ public class Device {
      * volume level change event etc.
      */
     void registerReceiver() {
+        EventBus.registerReceiver(currentMemoryECChangedEventHandler, CurrentMemoryECCharacteristicChangedEvent.class.getName());
         EventBus.registerReceiver(currentMemoryChangedEventHandler, CurrentMemoryCharacteristicChangedEvent.class.getName());
         EventBus.registerReceiver(BatteryStateChangedHandler, BatteryStateChangedEvent.class.getName());
         EventBus.registerReceiver(volumeChangeEvent, VolumeChangeEvent.class.getName());
@@ -557,6 +679,7 @@ public class Device {
         EventBus.unregisterReceiver(ConnectionStateChangedHandler);
         EventBus.unregisterReceiver(volumeChangeEvent);
         EventBus.unregisterReceiver(currentMemoryChangedEventHandler);
+        EventBus.unregisterReceiver(currentMemoryECChangedEventHandler);
     }
 
 

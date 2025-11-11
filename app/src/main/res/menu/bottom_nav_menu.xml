@@ -12,14 +12,19 @@
         android:title="Devices"
         android:icon="@drawable/devices_selector_icon"
         />
-    <item
-        android:id="@+id/supportFragment"
-        android:title="Support"
-        android:icon="@drawable/support_selector_icon"
-        />
+<!--    <item-->
+<!--        android:id="@+id/supportFragment"-->
+<!--        android:title="Support"-->
+<!--        android:icon="@drawable/support_selector_icon"-->
+<!--        />-->
+<!--    <item-->
+<!--        android:id="@+id/menuFragment"-->
+<!--        android:title="Menu"-->
+<!--        android:icon="@drawable/menu"-->
+<!--        />-->
     <item
         android:id="@+id/menuFragment"
-        android:title="Menu"
-        android:icon="@drawable/menu"
+        android:title="About"
+        android:icon="@drawable/baseline_help_outline_24"
         />
 </menu>

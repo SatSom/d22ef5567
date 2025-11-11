@@ -2,7 +2,9 @@ package com.pec.cubes;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 
@@ -41,38 +43,44 @@ public class EnvironmentFragment extends Fragment {
     MaterialTextView[] titles;
 
     private int leftMemory = -1, rightMemory = -1;
+    private int leftMemoryEC = -1, rightMemoryEC = -1;
 
+    private boolean firstInit = false;
+//    SharedViewModel vm;
+    Fragment parentFragment;
 
     void doAction(boolean b) {
-        Fragment parentFragment = getParentFragment();
-
         if(parentFragment instanceof HomeFragment) {
             ((HomeFragment) parentFragment).visibleMenuEnvironment(b);
         }
     }
 
     void changeEnvironment(int numberEnvironment) {
-        Fragment parentFragment = getParentFragment();
-
         ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(numberEnvironment);
 
         if(parentFragment instanceof HomeFragment) {
             ((HomeFragment) parentFragment).setEnvironment(numberEnvironment);
         }
     }
-
+/*
     void getEnvironment() {
-        Fragment parentFragment = getParentFragment();
-
         int e = ((GlobalClass) this.getActivity().getApplication()).getNumberEnvironment();
-
+        Log.d(TAG, "op");
         checkEnv(e);
 
         if(parentFragment instanceof HomeFragment) {
             ((HomeFragment) parentFragment).setEnvironment(e);
         }
-    }
+    }*/
 
+    void assignVm()
+    {
+        parentFragment = getParentFragment();
+        if(parentFragment instanceof HomeFragment) {
+            int m = ((HomeFragment) parentFragment).get_memory();
+            checkEnv(m);
+        }
+    }
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -110,11 +118,13 @@ public class EnvironmentFragment extends Fragment {
             }
         });
 
-        SharedViewModel vm = new ViewModelProvider(requireActivity()).get(SharedViewModel.class);
+//        vm = new ViewModelProvider(requireActivity()).get(SharedViewModel.class);
+        assignVm();
+        /*
         vm.bindToDevices(DeviceManager.getInstance());
         vm.getLeftMemory().observe(getViewLifecycleOwner(), c -> {
 
-            Log.d(TAG, "left M: " + c);
+            Log.d(TAG, "left M: " + c + ", " + getNameMemory(c));
             if (c > -1) {
                 leftMemory = c;
                 changeEnvironment(c);
@@ -122,13 +132,14 @@ public class EnvironmentFragment extends Fragment {
                 if (rightMemory != leftMemory)
                     vm.setRightMemory(c);
 
-                getEnvironment();
+                if(!firstInit) getEnvironment();
+                firstInit = true;
             }
 
         });
 
         vm.getRightMemory().observe(getViewLifecycleOwner(), c -> {
-            Log.d(TAG, "right M: " + c);
+            Log.d(TAG, "right M: " + c + ", " + getNameMemory(c));
             if (c > -1)
             {
                 rightMemory = c;
@@ -141,11 +152,88 @@ public class EnvironmentFragment extends Fragment {
                     ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(leftMemory);
                     changeEnvironment(leftMemory);
                 }
-
-                getEnvironment();
+                if(!firstInit) getEnvironment();
+                firstInit = true;
             }
 
         });
+
+        //------------------------------------------------------------------------- EC Memory
+        vm.getLeftMemoryEC().observe(getViewLifecycleOwner(), c -> {
+
+            Log.d(TAG, "left EC M: " + c + ", " + getNameMemory(c));
+            if (c > -1 && rightMemoryEC < 0) {
+                leftMemoryEC = c;
+                ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironmentEC(c);
+
+                switch (leftMemoryEC)
+                {
+                    case 0:
+                        activeEnvButtonEC(quietBtn, quietText);
+                        break;
+                    case 1:
+                        activeEnvButtonEC(noisyBtn, noisyText);
+                        break;
+                    case 2:
+                        activeEnvButtonEC(speachBtn, speachText);
+                        break;
+                    case 3:
+                        activeEnvButtonEC(restaurantBtn, restaurantText);
+                        break;
+                    case 4:
+                        activeEnvButtonEC(musicBtn, musicText);
+                        break;
+                    case 5:
+                        activeEnvButtonEC(windyBtn, windyText);
+                        break;
+                    case 6:
+                    case 7:
+                    case 8:
+                        activeEnvButtonEC(universalBtn, universalText);
+                        break;
+                }
+            }
+
+        });
+
+        vm.getRightMemoryEC().observe(getViewLifecycleOwner(), c -> {
+            Log.d(TAG, "right EC M: " + c + ", " + getNameMemory(c));
+            if (c > -1 && leftMemoryEC < 0)
+            {
+                rightMemoryEC = c;
+                ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironmentEC(c);
+
+                switch (rightMemoryEC)
+                {
+                    case 0:
+                        activeEnvButtonEC(quietBtn, quietText);
+                        break;
+                    case 1:
+                        activeEnvButtonEC(noisyBtn, noisyText);
+                        break;
+                    case 2:
+                        activeEnvButtonEC(speachBtn, speachText);
+                        break;
+                    case 3:
+                        activeEnvButtonEC(restaurantBtn, restaurantText);
+                        break;
+                    case 4:
+                        activeEnvButtonEC(musicBtn, musicText);
+                        break;
+                    case 5:
+                        activeEnvButtonEC(windyBtn, windyText);
+                        break;
+                    case 6:
+                    case 7:
+                    case 8:
+                        activeEnvButtonEC(universalBtn, universalText);
+                        break;
+                }
+            }
+
+        });
+        */
+        //------------------------------------------------------------------------- EC Memory
 
         /*for (MaterialButton btn : buttons)
         {
@@ -158,7 +246,7 @@ public class EnvironmentFragment extends Fragment {
         click(restaurantBtn, 4); // restaurant -> 4
         click(musicBtn, 5);      // music -> 5
         click(windyBtn, 6);      // windy -> 6
-        click(universalBtn, 8);  // universal -> 8
+        click(universalBtn, 7);  // universal -> 8
 
 
         view.post(() -> {
@@ -180,7 +268,7 @@ public class EnvironmentFragment extends Fragment {
                     return null;
                 });*/
 
-        getEnvironment();
+//        getEnvironment();
 
         view.findViewById(R.id.envPage).setOnTouchListener(new View.OnTouchListener() {
             @Override
@@ -203,6 +291,31 @@ public class EnvironmentFragment extends Fragment {
         return view;
     }
 
+    String getNameMemory(int i)
+    {
+        switch (i)
+        {
+            case 1:
+                return "quiet";
+            case 2:
+                return "noisy";
+            case 3:
+                return "speech";
+            case 4:
+                return "restaurant";
+            case 5:
+                return "music";
+            case 6:
+                return "windy";
+            case 7:
+                return "universal";
+            case 8:
+                return "mem8";
+            default:
+                return "N/A";
+        }
+    }
+
     private void setDimensions(View view, int width, int height){
         android.view.ViewGroup.LayoutParams params = view.getLayoutParams();
         params.width = width + 5;
@@ -213,6 +326,10 @@ public class EnvironmentFragment extends Fragment {
         btn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                Log.i(TAG, numberEnv + " -------------------> " + getNameMemory(numberEnv));
+//                checkEnv(numberEnv);
+//                vm.setLeftMemory(numberEnv);
+//                vm.setRightMemory(numberEnv);
                 checkEnv(numberEnv);
                 changeEnvironment(numberEnv);
             }
@@ -241,7 +358,7 @@ private void checkEnv(final int numberEnv) {
         deactiveEnvTitle(title);
     }
     int idx = envToIndex(numberEnv);
-    Log.i(TAG, "hi " + numberEnv +", " + idx);
+    Log.i(TAG, "idx " + numberEnv +", " + idx  + ", " + getNameMemory(numberEnv));
 
     if (idx >= 0) activeEnvButton(buttons[idx], titles[idx]);
 }
@@ -252,9 +369,15 @@ private void checkEnv(final int numberEnv) {
 //        Drawable background = btn.getBackground();
 //        background.setTint(ContextCompat.getColor(getContext(), R.color.darkGrey));
 //        btn.setBackgroundDrawable(background);
-        btn.setIconTintResource(R.color.lightGrey);
+        ColorStateList tint = btn.getBackgroundTintList();
+        int  currentColor = tint.getColorForState(btn.getDrawableState(), tint.getDefaultColor());
 
-        btn.setSupportBackgroundTintList(ContextCompat.getColorStateList(getContext(), R.color.darkGrey));
+        if (currentColor != R.color.orange) {
+            btn.setIconTintResource(R.color.lightGrey);
+            btn.setSupportBackgroundTintList(ContextCompat.getColorStateList(getContext(), R.color.darkGrey));
+        }
+
+
     }
     private void deactiveEnvTitle(MaterialTextView title) {
         title.setTextColor(Color.parseColor("#A7A8A9"));
@@ -271,9 +394,20 @@ private void checkEnv(final int numberEnv) {
         btn.setSupportBackgroundTintList(ContextCompat.getColorStateList(getContext(), R.color.envColor));
     }
 
+    @SuppressLint("RestrictedApi")
+    private void activeEnvButtonEC(MaterialButton btn, MaterialTextView title) {
+//        Drawable background = btn.getBackground();
+//        background.setTint(ContextCompat.getColor(getContext(), R.color.envColor));
+//        btn.setBackgroundDrawable(background);
+        btn.setIconTintResource(R.color.orange);
+        title.setTextColor(Color.WHITE);
+
+        btn.setSupportBackgroundTintList(ContextCompat.getColorStateList(getContext(), R.color.envColor));
+    }
+
     private int envToIndex(int code) {
         switch (code) {
-            case 8:  return java.util.Arrays.asList(buttons).indexOf(universalBtn);
+            case 7:  return java.util.Arrays.asList(buttons).indexOf(universalBtn);
             case 4:  return java.util.Arrays.asList(buttons).indexOf(restaurantBtn);
             case 5:  return java.util.Arrays.asList(buttons).indexOf(musicBtn);
             case 1:  return java.util.Arrays.asList(buttons).indexOf(quietBtn);
