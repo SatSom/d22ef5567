@@ -46,7 +46,7 @@ public class EnvironmentFragment extends Fragment {
     private int leftMemoryEC = -1, rightMemoryEC = -1;
 
     private boolean firstInit = false;
-//    SharedViewModel vm;
+    SharedViewModel vm;
     Fragment parentFragment;
 
     void doAction(boolean b) {
@@ -71,7 +71,10 @@ public class EnvironmentFragment extends Fragment {
         if(parentFragment instanceof HomeFragment) {
             ((HomeFragment) parentFragment).setEnvironment(e);
         }
-    }*/
+    }
+    */
+
+
 
     void assignVm()
     {
@@ -86,6 +89,7 @@ public class EnvironmentFragment extends Fragment {
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
 
+//        vm = ((HomeFragment) parentFragment).getVm();
         View view = inflater.inflate(R.layout.fragment_environment, container, false);
         MaterialButton close_btn = view.findViewById(R.id.closeBtn);
 
@@ -118,7 +122,7 @@ public class EnvironmentFragment extends Fragment {
             }
         });
 
-//        vm = new ViewModelProvider(requireActivity()).get(SharedViewModel.class);
+        vm = new ViewModelProvider(requireActivity()).get(SharedViewModel.class);
         assignVm();
         /*
         vm.bindToDevices(DeviceManager.getInstance());
@@ -157,7 +161,7 @@ public class EnvironmentFragment extends Fragment {
             }
 
         });
-
+*/
         //------------------------------------------------------------------------- EC Memory
         vm.getLeftMemoryEC().observe(getViewLifecycleOwner(), c -> {
 
@@ -232,7 +236,7 @@ public class EnvironmentFragment extends Fragment {
             }
 
         });
-        */
+
         //------------------------------------------------------------------------- EC Memory
 
         /*for (MaterialButton btn : buttons)
@@ -350,7 +354,7 @@ public class EnvironmentFragment extends Fragment {
 
         activeEnvButton(buttons[numberEnv], titles[numberEnv]);
     }*/
-private void checkEnv(final int numberEnv) {
+public void checkEnv(final int numberEnv) {
     for (MaterialButton btn : buttons) {
         deactiveEnvButton(btn);
     }
@@ -399,10 +403,10 @@ private void checkEnv(final int numberEnv) {
 //        Drawable background = btn.getBackground();
 //        background.setTint(ContextCompat.getColor(getContext(), R.color.envColor));
 //        btn.setBackgroundDrawable(background);
-        btn.setIconTintResource(R.color.orange);
+//        btn.setIconTintResource(R.color.white);
         title.setTextColor(Color.WHITE);
 
-        btn.setSupportBackgroundTintList(ContextCompat.getColorStateList(getContext(), R.color.envColor));
+        btn.setSupportBackgroundTintList(ContextCompat.getColorStateList(getContext(), R.color.orange));
     }
 
     private int envToIndex(int code) {

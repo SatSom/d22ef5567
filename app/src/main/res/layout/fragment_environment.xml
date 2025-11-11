@@ -9,6 +9,7 @@
     android:background="@drawable/layout_bg_nav"
     android:backgroundTint="@color/backgroundPageColor"
     android:clipToOutline="true"
+    android:tag="environmentFragment"
     tools:context=".EnvironmentFragment">
 
     <LinearLayout

@@ -81,7 +81,7 @@ public class HomeFragment extends Fragment {
     private Handler handler = new Handler();
     private Runnable connectionCheck;
     private int itemId;
-
+    private EnvironmentFragment environmentFragment;
     public void visibleMenuEnvironment(boolean b) {
         if(b) {
 
@@ -206,6 +206,13 @@ public class HomeFragment extends Fragment {
         Log.e(TAG, " left!");
         vm.setRightMemory(numberEnvironment);
         Log.e(TAG, " right!");
+
+        if (environmentFragment != null) {
+            Log.d(TAG, "set 4 env");
+            environmentFragment.checkEnv(numberEnvironment);
+        } else {
+            Log.e(TAG, "FragmentA پیدا نشد");
+        }
 
         ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(numberEnvironment);
     }
@@ -406,7 +413,8 @@ public class HomeFragment extends Fragment {
         fragmentTransaction.setCustomAnimations(R.anim.slide_in_up, 0,
                 R.anim.slide_out_up, 0);
 
-        fragmentTransaction.replace(R.id.env_fragment_container, new EnvironmentFragment());
+        environmentFragment = new EnvironmentFragment();
+        fragmentTransaction.replace(R.id.env_fragment_container, environmentFragment);
         fragmentTransaction.commit();
 
 //        getChildFragmentManager()
