@@ -202,17 +202,19 @@ public class HomeFragment extends Fragment {
         _memory = numberEnvironment;
         leftMemory = rightMemory = numberEnvironment;
 
-        vm.setLeftMemory(numberEnvironment);
-        Log.e(TAG, " left!");
-        vm.setRightMemory(numberEnvironment);
-        Log.e(TAG, " right!");
-
         if (environmentFragment != null) {
             Log.d(TAG, "set 4 env");
             environmentFragment.checkEnv(numberEnvironment);
         } else {
             Log.e(TAG, "FragmentA پیدا نشد");
         }
+
+        vm.setLeftMemory(numberEnvironment);
+        Log.e(TAG, " left!");
+        vm.setRightMemory(numberEnvironment);
+        Log.e(TAG, " right!");
+
+
 
         ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(numberEnvironment);
     }
