@@ -16,6 +16,7 @@ import androidx.annotation.*;
 import androidx.fragment.app.*;
 
 import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -46,7 +47,12 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.transition.*;
 
+import java.util.Timer;
+import java.util.TimerTask;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 import iam.thevoid.batteryview.BatteryView;
 
@@ -82,6 +88,10 @@ public class HomeFragment extends Fragment {
     private Runnable connectionCheck;
     private int itemId;
     private EnvironmentFragment environmentFragment;
+
+    private boolean isTimeoutActiveProgram = false;
+    private int currentProgram = -1;
+    private Timer currentTimer = null;
     public void visibleMenuEnvironment(boolean b) {
         if(b) {
 
@@ -168,33 +178,63 @@ public class HomeFragment extends Fragment {
         }
     }
 
+    String getNameMemory(int i)
+    {
+        switch (i)
+        {
+            case 0:
+                return "quiet";
+            case 1:
+                return "noisy";
+            case 2:
+                return "speech";
+            case 3:
+                return "restaurant";
+            case 4:
+                return "music";
+            case 5:
+                return "windy";
+            case 6:
+                return "universal";
+            default:
+                return "N/A => " + i;
+        }
+    }
+
     public void setEnvironment(int numberEnvironment) {
+        if (isTimeoutActiveProgram) return;
+
+        if (currentTimer != null) {
+            currentTimer.cancel();
+            currentTimer.purge();
+        }
+
         switch (numberEnvironment) {
-            case 7:
+            case 6:
                 environmentTitle.setText("Universal");
                 environmentImage.setImageResource(R.drawable.universal);
                 break;
-            case 4:
+            case 3:
                 environmentTitle.setText("Restaurant");
                 environmentImage.setImageResource(R.drawable.restaurant);
                 break;
-            case 5:
+            case 4:
                 environmentTitle.setText("Music");
                 environmentImage.setImageResource(R.drawable.music);
                 break;
-            case 1:
+            case 0:
                 environmentTitle.setText("Quiet");
                 environmentImage.setImageResource(R.drawable.quiet);
                 break;
-            case 2:
+            case 1:
                 environmentTitle.setText("Noisy");
                 environmentImage.setImageResource(R.drawable.noisy);
                 break;
-            case 3:
+            case 2:
                 environmentTitle.setText("Speech");
                 environmentImage.setImageResource(R.drawable.speech);
                 break;
-            case 6:
+            case 5:
                 environmentTitle.setText("Windy");
                 environmentImage.setImageResource(R.drawable.windy);
                 break;
@@ -202,24 +242,37 @@ public class HomeFragment extends Fragment {
         _memory = numberEnvironment;
         leftMemory = rightMemory = numberEnvironment;
 
+
         if (environmentFragment != null) {
-            Log.d(TAG, "set 4 env");
-            environmentFragment.checkEnv(numberEnvironment);
+            Log.d(TAG, " set my environmentFragment.checkEnv(numberEnvironment)");
+//            environmentFragment.checkEnv(numberEnvironment);
         } else {
-            Log.e(TAG, "FragmentA پیدا نشد");
+            Log.e(TAG, "environment Fragment is null");
         }
 
-        vm.setLeftMemory(numberEnvironment);
+        Log.e(TAG, "set mem to " + getNameMemory(numberEnvironment));
+        /*vm.setLeftMemory(numberEnvironment);
         Log.e(TAG, " left!");
         vm.setRightMemory(numberEnvironment);
-        Log.e(TAG, " right!");
+        Log.e(TAG, " right!");*/
 
 
 
         ((GlobalClass) this.getActivity().getApplication()).setNumberEnvironment(numberEnvironment);
+
+        if(!isTimeoutActiveProgram) return;
+        currentTimer = new Timer();
+        currentTimer.schedule(new TimerTask() {
+            @Override
+            public void run() {
+                isTimeoutActiveProgram = false;
+                Log.d(TAG, " You can set again memory!!");
+            }
+        }, 3000);
+
     }
 
-    int get_memory() {return _memory;}
+//    int get_memory() {return _memory;}\
 
     private boolean leftAvailable = false, rightAvailable = false, init = false;
 
@@ -229,6 +282,78 @@ public class HomeFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
 //        handler.removeCallbacks(connectionCheck); // جلوگیری از memory leak
+    }
+
+    public int getCurrentProgram() {
+        return currentProgram;
+    }
+
+    // متد عمومی برای ست کردن از فرزند
+    public void setCurrentProgram(int program) {
+        if (currentProgram == program) return;
+        isTimeoutActiveProgram = false;
+        currentProgram = program;
+        // ست کردن روی هر دو دستگاه
+        DeviceManager.getInstance().setMemory_left(program);
+        DeviceManager.getInstance().setMemory_right(program);
+
+        // آپدیت UI خود HomeFragment
+        setEnvironment(program);
+        isTimeoutActiveProgram = true;
+
+        // اگر Environment بازه، فوراً UI اون رو هم عوض کن (بدون منتظر موندن notify دستگاه)
+        /*if (environmentFragment != null && environmentFragment.isAdded()) {
+            environmentFragment.updateDisplayedProgram(program);
+        }*/
+    }
+
+    /*private void updateCurrentProgram() {
+        Integer left = vm.getLeftMemory().getValue();
+        Integer right = vm.getRightMemory().getValue();
+
+        // اگر هنوز مقدار نداریم، کاری نکن
+        if (left == null && right == null) return;
+
+        int newProgram;
+        if (left != null && right != null) {
+            // اگر هر دو یکسان بودن → خوبه، اگر نه → left رو master در نظر بگیر
+            newProgram = left.equals(right) ? left : left;
+        } else {
+            newProgram = left != null ? left : right;
+        }
+
+        // فقط اگر تغییر کرده بود آپدیت کن (جلوگیری از لوپ)
+        if (currentProgram != newProgram) {
+            currentProgram = newProgram;
+            // اگر Environment بازه، بهش بگو آپدیت شه
+            if (environmentFragment != null && environmentFragment.isAdded()) {
+                environmentFragment.updateDisplayedProgram(newProgram);
+            }
+            // اینجا عنوان/عکس محیط خود HomeFragment رو هم آپدیت کن
+            setEnvironment(newProgram); // متد خودت
+            vm.forceSyncProgram(newProgram);
+        }
+    }*/
+
+    private void updateCurrentProgram() {
+        if (isTimeoutActiveProgram) return;
+
+        Integer left = vm.getLeftMemory().getValue();
+        Integer right = vm.getRightMemory().getValue();
+
+        if (left == null && right == null) return;
+
+        int newProgram = (left != null && left != -1) ? left : right;
+
+        if (currentProgram != newProgram) {
+            currentProgram = newProgram;
+            vm.forceSyncProgram(newProgram);
+            setEnvironment(newProgram);
+//            if needed
+            if (environmentFragment != null && environmentFragment.isAdded()) {
+                environmentFragment.updateDisplayedProgram(newProgram);
+            }
+        }
     }
 
     @Nullable
@@ -266,6 +391,40 @@ public class HomeFragment extends Fragment {
             init = true;
         });
 
+        vm.getLeftMemory().observe(getViewLifecycleOwner(), left -> {
+            Log.d(TAG, "cur mem left => " + getNameMemory(left));
+            updateCurrentProgram();
+        });
+        /*vm.getLeftMemory().observe(getViewLifecycleOwner(), left -> {
+            new Timer().schedule(new TimerTask() {
+                @Override
+                public void run() {
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        Log.d(TAG, "mem left: " + left + " => " + getNameMemory(left));
+                        updateCurrentProgram();
+                    });
+                }
+            }, 2500);
+        });*/
+
+        vm.getRightMemory().observe(getViewLifecycleOwner(), right -> {
+            Log.d(TAG, "cur mem right => " + getNameMemory(right));
+            updateCurrentProgram();
+        });
+        /*vm.getRightMemory().observe(getViewLifecycleOwner(), right -> {
+            int e = ((GlobalClass) this.getActivity().getApplication()).getNumberEnvironment();
+            new Timer().schedule(new TimerTask() {
+                @Override
+                public void run() {
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        Log.d(TAG, "mem right: " + right + " => " + getNameMemory(right));
+                        updateCurrentProgram();
+                    });
+                }
+            }, 2500);
+        });*/
+
+        /*
         vm.getLeftMemory().observe(getViewLifecycleOwner(), c -> {
 
             Log.d(TAG, "0- left M: " + c + ", leftMemory: " + leftMemory);
@@ -307,6 +466,7 @@ public class HomeFragment extends Fragment {
             }
 
         });
+        */
 
         /*
         connectionCheck = () -> {

@@ -18,7 +18,7 @@ public class CurrentMemoryECCharacteristicChangedEvent extends DeviceSpecificEve
 
     @Override
     public String toString() {
-        return super.toString() + ", CurrentMemoryECValueChanged{" +
+        return super.toString() + ",my CurrentMemoryECValueChanged{" +
                 "MemoryEC=" + currentMemoryEC +
                 '}';
     }

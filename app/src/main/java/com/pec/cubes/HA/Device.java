@@ -43,7 +43,7 @@ import java.util.regex.Pattern;
 import timber.log.Timber;
 
 public class Device {
-    private final String TAG = Device.class.getName();
+    private final String TAG = Device.class.getName() + "Hear";
     private final String password = "EF0FDB0C01E2B47132D1AED0";
     //----------------------------------------------------------- Lib Vars:
     public CommunicationAdaptor communicationAdaptor;
@@ -100,6 +100,7 @@ public class Device {
         @Override
         public void onEvent(String name, CurrentMemoryECCharacteristicChangedEvent data) {
             if (data.address.equals(deviceData.getAddress())) {
+                Log.d(TAG, "My EC memory: " + data.currentMemoryEC);
                 if (data.currentMemoryEC != currentMemoryEC) {
 
                     currentMemoryEC = data.currentMemoryEC;
@@ -118,7 +119,7 @@ public class Device {
             if (data.address.equals(deviceData.getAddress())) {
                 if (data.currentMemory != currentMemory) {
                     try {
-                        Log.e(TAG, "m1: " + data.currentMemory + ", m2: " + wirelessControl.getECMemory());
+                        Log.e(TAG, "m1: " + data.currentMemory + ", m2EC: " + wirelessControl.getECMemory());
                     }
                     catch (ArkException e) {
                         Log.e(TAG, "can't get memory because " + e.getMessage());
@@ -195,7 +196,7 @@ public class Device {
 
 
         try {
-            Log.d(TAG, "mem1: " + wirelessControl.getCurrentMemory().value() + ", mem2: " + wirelessControl.getECMemory());
+            Log.d(TAG, "curr mem: " + wirelessControl.getCurrentMemory().value() + ", mem2: " + wirelessControl.getECMemory());
 
             return wirelessControl.getCurrentMemory().value();
         } catch (ArkException e) {
@@ -210,7 +211,7 @@ public class Device {
 
 
         try {
-            Log.d(TAG, "mem1: " + wirelessControl.getECMemory().value());
+            Log.d(TAG, "EC; mem1: " + wirelessControl.getECMemory().value());
 
             return wirelessControl.getECMemory().value();
         } catch (ArkException e) {
