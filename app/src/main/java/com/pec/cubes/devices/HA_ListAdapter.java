@@ -85,9 +85,14 @@ public class HA_ListAdapter extends BaseAdapter {
         ViewHolder holder;
 
         if (convertView == null) {
-            convertView = LayoutInflater.from(context).inflate(R.layout.ha_2device, parent, false);
 
             HA_ItemModel item = list.get(position);
+
+            Log.d(TAG, "item.getName() : " + item.getName());
+            if (item.getName().equals("Q30"))
+                convertView = LayoutInflater.from(context).inflate(R.layout.ha_2device_q30, parent, false);
+            else
+                convertView = LayoutInflater.from(context).inflate(R.layout.ha_2device, parent, false);
 
             convertView.setOnClickListener(v -> {
                 if (listener != null) {

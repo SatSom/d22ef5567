@@ -471,7 +471,7 @@ public void checkEnv(final int numberEnv) {
 //        background.setTint(ContextCompat.getColor(getContext(), R.color.envColor));
 //        btn.setBackgroundDrawable(background);
 //        btn.setIconTintResource(R.color.white);
-
+        if (currentMem != 146) return;
         if (currentMem != 6) return;
 
         btn.setIconTintResource(R.color.white);

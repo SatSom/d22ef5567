@@ -111,7 +111,7 @@ public class DeviceManager {
         for (int i = 0; i < modelList.size(); i++)
         {
             if (modelList.get(i).getLeftMacAddress().equals(mac) || modelList.get(i).getRightMacAddress().equals(mac))
-            return true;
+                return true;
         }
         return false;
     }
@@ -188,6 +188,13 @@ public class DeviceManager {
                 getItems().get(i).getLeftDevice().toDisconnectDevice();
                 getItems().get(i).getRightDevice().toDisconnectDevice();
             }
+    }
+
+    private Device getNewDeviceFromMacWithSide(Context context, String macAddress, String pAddress, DeviceData.Side side, String serial)
+    {
+        Device newDevice = null;
+        newDevice = new Device(new DeviceData(macAddress, pAddress, side, serial));
+        return newDevice;
     }
 
     // macAddress is for a device that around the mobile and pairedMacAddress maybe not!
@@ -462,6 +469,23 @@ public class DeviceManager {
             itemList.get(modelList.size() -1).getLeftDevice().toDisconnectDevice();
             itemList.get(modelList.size() -1).getRightDevice().toDisconnectDevice();
         }
+
+        addModel_Item(context, newHA_model, newHA_Itemmodel);
+    }
+
+    public void createModelAndItemQ30(Context context) {
+
+        Log.d(TAG, "0--createModelAndItemQ30");
+        if (isSavedAddress("60:C0:BF:AF:17:7A")) return;
+
+        Log.d(TAG, "1--createModelAndItemQ30");
+
+        Device device1 = getNewDeviceFromMacWithSide(context, "60:C0:BF:AF:17:7A", "02:00:00:00:00:00", DeviceData.Side.CENTRAL_LEFT, "2511A001");
+        Device device2 = getNewDeviceFromMacWithSide(context, "02:00:00:00:00:00", "60:C0:BF:AF:17:7A", DeviceData.Side.PERIPHERAL_RIGHT, "2511A002");
+
+        HA_ItemModel newHA_Itemmodel = new HA_ItemModel(modelList.size(),"Q30", device1, device2);
+        newHA_Itemmodel.setConnected(false);
+        HA_Model newHA_model = new HA_Model(modelList.size(), "Q30", device1.getDeviceData(), device2.getDeviceData());
 
         addModel_Item(context, newHA_model, newHA_Itemmodel);
     }

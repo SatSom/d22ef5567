@@ -130,8 +130,10 @@ public class DevicesFragment extends Fragment {
 
             }
         });*/
+        DeviceManager.getInstance().createModelAndItemQ30(getContext());
 
         rootView.post(() -> {
+
             if (!DeviceManager.getInstance().getModels().isEmpty())
             {
 //                ConnectionManager.getInstance().toConnect(DeviceManager.getInstance().getModels()
