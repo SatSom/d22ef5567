@@ -126,7 +126,17 @@ public class DeviceManager {
 
             modelList.clear();
             if (listModel != null && !listModel.isEmpty()) {
-                modelList.addAll(listModel);
+                // Collapse duplicates already persisted from earlier runs (before
+                // HA_Model.equals existed) so a wiped/old prefs file with many
+                // repeated Q30/Q10 entries doesn't reload as a long dup list.
+                int sizeBefore = listModel.size();
+                java.util.LinkedHashSet<HA_Model> seen = new java.util.LinkedHashSet<>(listModel);
+                modelList.addAll(seen);
+                if (seen.size() != sizeBefore) {
+                    android.util.Log.d("DeviceManager",
+                            "loadFromPrefs collapsed " + sizeBefore + " entries to " + seen.size());
+                    saveToPrefs(context);
+                }
             }
             loadItems();
         }
