@@ -70,6 +70,24 @@ public class Device {
 
     private final DeviceData deviceData;
 
+    /**
+     * EXPERIMENT (reversible): after the first/OS-bonded aid is up, its system
+     * memory yields the binaural peer's MAC. The original author sketched a
+     * peer Device here (Device.java:636) but left it commented out and never
+     * compiling. This switch enables a real attempt to connect that peer
+     * directly via the SDK, bypassing the connect2BT() bond gate that returns
+     * false for the non-OS-bonded aid (the ASHA single-bond limit). Flip to
+     * false to fully revert to the original single-link behaviour.
+     */
+    public static final boolean DEBUG_TRY_PEER_CONNECT = true;
+
+    /**
+     * Retains peer Device instances so they are not GC'd and so we never spin
+     * up a second adaptor for the same peer MAC (keyed by peer MAC).
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Device> PEER_DEVICES
+            = new java.util.concurrent.ConcurrentHashMap<>();
+
     private MutableLiveData<Double> batteryLevel = new MutableLiveData<>(0.0);
 
     private MutableLiveData<Boolean> isConnected = new MutableLiveData<>(false);
@@ -633,7 +651,33 @@ public class Device {
                     String macPeer = decimalsToMac(param1.getValue(), param2.getValue());
                     Log.e(TAG, "peer mac: " + macPeer);
                     deviceData.setPeerAddress(macPeer);
-//                    Device nd = new Device(macPeer, Device.Side.CENTRAL_LEFT, getAddress());
+
+                    // --- PEER-CONNECT experiment (was: commented-out sketch) ---
+                    if (DEBUG_TRY_PEER_CONNECT
+                            && macPeer != null && macPeer.length() >= 17
+                            && !macPeer.equalsIgnoreCase(deviceData.getAddress())
+                            && PEER_DEVICES.get(macPeer) == null) {
+
+                        DeviceData.Side peerSide =
+                                (deviceData.getSide() == DeviceData.Side.PERIPHERAL_RIGHT)
+                                        ? DeviceData.Side.CENTRAL_LEFT
+                                        : DeviceData.Side.PERIPHERAL_RIGHT;
+
+                        Log.e(TAG, "PEER-CONNECT: spinning up Device for peer "
+                                + macPeer + " side=" + peerSide
+                                + " (owner " + deviceData.getAddress() + ")");
+
+                        Device peer = new Device(
+                                new DeviceData(macPeer, deviceData.getAddress(), peerSide, ""));
+                        PEER_DEVICES.put(macPeer, peer);
+                        try {
+                            peer.init();
+                        } catch (Exception ex) {
+                            Log.e(TAG, "PEER-CONNECT: peer.init() failed: " + ex.getMessage());
+                            PEER_DEVICES.remove(macPeer);
+                        }
+                    }
+                    // --- end PEER-CONNECT experiment ---
                 }
 
 //                Log.i(TAG, "info memory: " + wirelessControl.getCurrentMemory().name() +
