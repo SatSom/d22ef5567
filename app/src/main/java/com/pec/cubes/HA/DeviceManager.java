@@ -42,6 +42,7 @@ import android.bluetooth.BluetoothAdapter;
 import android.widget.Toast;
 
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 
 
 @SuppressLint("MissingPermission")
@@ -60,6 +61,23 @@ public class DeviceManager {
     private ArrayList<HA_ItemModel> itemList;
     private int idConnection = -1;
     private ArrayList<HA_Model> modelList;
+
+    /**
+     * Safe defaults returned by the *Live() accessors when there is no
+     * connected pair yet (idConnection == -1, or out of range). Without these
+     * the accessors did getItems().get(-1) and crashed with
+     * IndexOutOfBoundsException the moment a fragment (e.g. MuteFragment via
+     * SharedViewModel.bindToDevices) observed them before a pair connected.
+     */
+    private static final MutableLiveData<Integer> DEFAULT_VOLUME    = new MutableLiveData<>(-1);
+    private static final MutableLiveData<Boolean> DEFAULT_CONNECTED  = new MutableLiveData<>(false);
+    private static final MutableLiveData<Double>  DEFAULT_BATTERY    = new MutableLiveData<>(0.0);
+    private static final MutableLiveData<Integer> DEFAULT_MEMORY     = new MutableLiveData<>(-1);
+
+    /** True only when idConnection points at a real entry in the item list. */
+    private boolean hasValidConnection() {
+        return idConnection >= 0 && idConnection < getItems().size();
+    }
 
 
     // سازنده خصوصی برای جلوگیری از نمونه‌سازی مستقیم
@@ -501,36 +519,46 @@ public class DeviceManager {
     }
 
     public LiveData<Integer> leftVolumeLive() {
+        if (!hasValidConnection()) return DEFAULT_VOLUME;
         return getItems().get(idConnection).getLeftDevice().getVolumeLive();
     }
     public LiveData<Integer> rightVolumeLive() {
+        if (!hasValidConnection()) return DEFAULT_VOLUME;
         return getItems().get(idConnection).getRightDevice().getVolumeLive();
     }
     public LiveData<Boolean> leftConnectedLive() {
+        if (!hasValidConnection()) return DEFAULT_CONNECTED;
         return getItems().get(idConnection).getLeftDevice().getConnectionStatus();
     }
     public LiveData<Boolean> rightConnectedLive() {
+        if (!hasValidConnection()) return DEFAULT_CONNECTED;
         return getItems().get(idConnection).getRightDevice().getConnectionStatus();
     }
 
     public LiveData<Double> leftBatteryLive() {
+        if (!hasValidConnection()) return DEFAULT_BATTERY;
         return getItems().get(idConnection).getLeftDevice().getBatteryLevel();
     }
     public LiveData<Double> rightBatteryLive() {
+        if (!hasValidConnection()) return DEFAULT_BATTERY;
         return getItems().get(idConnection).getRightDevice().getBatteryLevel();
     }
 
     public LiveData<Integer> leftMemoryLive() {
+        if (!hasValidConnection()) return DEFAULT_MEMORY;
         return getItems().get(idConnection).getLeftDevice().getMemoryLive();
     }
     public LiveData<Integer> rightMemoryLive() {
+        if (!hasValidConnection()) return DEFAULT_MEMORY;
         return getItems().get(idConnection).getRightDevice().getMemoryLive();
     }
 
     public LiveData<Integer> leftMemoryECLive() {
+        if (!hasValidConnection()) return DEFAULT_MEMORY;
         return getItems().get(idConnection).getLeftDevice().getMemoryECLive();
     }
     public LiveData<Integer> rightMemoryECLive() {
+        if (!hasValidConnection()) return DEFAULT_MEMORY;
         return getItems().get(idConnection).getRightDevice().getMemoryECLive();
     }
 
