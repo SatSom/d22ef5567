@@ -501,7 +501,20 @@ public class DeviceManager {
         addModel_Item(context, newHA_model, newHA_Itemmodel);
     }
 
+    /**
+     * Debug-only switch for the hardcoded fake Q30 demo pair below. The MACs
+     * here (60:C0:BF:AF:17:7A + placeholder 02:00:00:00:00:00) are invented
+     * test data, NOT real hardware, and createModelAndItemQ30 was being called
+     * unconditionally from DevicesFragment.onCreateView every time the screen
+     * opened — so a fake "Q30" always appeared in the list regardless of which
+     * real aids were present. Left in place (reversible) but off by default;
+     * flip to true only for offline UI testing without hardware.
+     */
+    public static final boolean DEBUG_INJECT_FAKE_Q30 = false;
+
     public void createModelAndItemQ30(Context context) {
+
+        if (!DEBUG_INJECT_FAKE_Q30) return;
 
         Log.d(TAG, "0--createModelAndItemQ30");
         if (isSavedAddress("60:C0:BF:AF:17:7A")) return;
