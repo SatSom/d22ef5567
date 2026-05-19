@@ -24,8 +24,6 @@ import com.ark.WirelessCommunicationAdaptorStateType;
 import com.ark.WirelessControl;
 
 import java.util.HashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Data object defining the model of the data associated with a hearing aid.
@@ -34,15 +32,6 @@ public class HearingAidModel {
 
     private static final String TAG = HearingAidModel.class.getName();
     static private int instanceCount = 0;
-
-    /**
-     * Single worker for the post-connect SDK work. whenConnected() makes
-     * blocking SDK round-trips; running it on the SDK event-handler thread
-     * stalls the whole event pipeline (incl. the other ear's events). One
-     * shared single thread keeps that work off the event thread AND
-     * serialized (so two ears don't hit the shared WirelessControl at once).
-     */
-    private static final ExecutorService CONNECT_WORK = Executors.newSingleThreadExecutor();
 
     public boolean productInitialized = false;
 
@@ -119,23 +108,10 @@ public class HearingAidModel {
                 connectionStatus = data.connectionStatus;
                 if (WirelessCommunicationAdaptorStateType.kDisconnected.ordinal() == data.connectionStatus) {
                     whenDisconnected();
-                    issueConfigurationChangedEvent();
                 } else if (WirelessCommunicationAdaptorStateType.kConnected.ordinal() == data.connectionStatus) {
-                    // Offload: whenConnected() makes blocking SDK round-trips
-                    // (getBatteryLevel/getVolume/setVolume/getCurrentMemory/
-                    // getNumberOfMemories). On the SDK event thread that
-                    // stalls the whole event pipeline — including the OTHER
-                    // ear's events (a real cause of "the 2nd ear doesn't
-                    // connect"). Same logic, just off the event thread;
-                    // serialized so it doesn't worsen shared WirelessControl
-                    // access. UI refresh fires after the data is ready.
-                    CONNECT_WORK.execute(() -> {
-                        whenConnected();
-                        issueConfigurationChangedEvent();
-                    });
-                } else {
-                    issueConfigurationChangedEvent();
+                    whenConnected();
                 }
+                issueConfigurationChangedEvent();
             }
         }
     };
