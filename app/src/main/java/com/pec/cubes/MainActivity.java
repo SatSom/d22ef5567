@@ -485,7 +485,15 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     protected void onDestroy() {
-        unregisterReceiver(mReceiver);
+        // mReceiver is never registered anywhere in this Activity, so an
+        // unconditional unregisterReceiver(mReceiver) throws
+        // IllegalArgumentException ("Receiver not registered") and crashes
+        // the app on every destroy/relaunch (config-change, etc.). Guard it.
+        try {
+            unregisterReceiver(mReceiver);
+        } catch (IllegalArgumentException ignored) {
+            // not registered — nothing to unregister
+        }
         super.onDestroy();
     }
 
