@@ -65,6 +65,15 @@ public class DeviceListFragment extends Fragment {
 
     private boolean isConnectionInProgress = false;
 
+    /**
+     * Fire the silent warm reconnect at most once per process. This isn't a
+     * scan — softConnect calls connect2BT() against the *saved* MAC plus
+     * device.init() (SDK adaptor + connect). So "auto-reconnect on resume"
+     * here is a single direct connect to the known aid, not a search. The
+     * flag prevents firing again on every foreground transition.
+     */
+    private static boolean autoReconnectFiredThisProcess = false;
+
 
     // TODO: Rename parameter arguments, choose names that match
     // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
@@ -596,17 +605,50 @@ public class DeviceListFragment extends Fragment {
     }
 
 
-//    @Override
-//    public void onResume() {
-//        super.onResume();
-//        registerDeviceUpdates();
-//    }
-//
-//    @Override
-//    public void onPause() {
-//        super.onPause();
-//        unregisterDeviceUpdates();
-//    }
+    @Override
+    public void onResume() {
+        super.onResume();
+        attemptSilentWarmReconnect();
+    }
+
+    /**
+     * On the first foreground entry per process, if we have a saved pair and
+     * nothing is connected yet, trigger softConnect() silently in the
+     * background. No progress dialog, no navigation, no scan. The list rows
+     * already observe each Device's connectionStatus LiveData, so on success
+     * the row flips from "Disconnected" -> "Both Connected" on its own and a
+     * tap goes straight through (item.isConnected() == true branch).
+     */
+    private void attemptSilentWarmReconnect() {
+        if (autoReconnectFiredThisProcess) return;
+        if (isConnectionInProgress) return;
+        if (ha_itemList == null || ha_itemList.isEmpty()) return;
+
+        // ASHA gives us only one app link anyway; if any item is already
+        // connected from earlier in this process, don't poke anything.
+        for (HA_ItemModel item : ha_itemList) {
+            if (item.isConnected()) return;
+        }
+        HA_ItemModel target = ha_itemList.get(0);
+
+        autoReconnectFiredThisProcess = true;
+        isConnectionInProgress = true;
+        final HA_ItemModel finalTarget = target;
+        Log.d(TAG, "silent warm reconnect: " + finalTarget.getName());
+
+        DeviceManager.getInstance().softConnect(requireActivity(), finalTarget)
+                .thenAccept(result -> {
+                    isConnectionInProgress = false;
+                    if (result != DeviceManager.ConnectionStatus.NOT_CONNECTED) {
+                        finalTarget.setConnected(true);
+                        if (getActivity() != null) {
+                            requireActivity().runOnUiThread(() -> {
+                                if (ha_adapter != null) ha_adapter.notifyDataSetChanged();
+                            });
+                        }
+                    }
+                });
+    }
 //
 //    private void registerDeviceUpdates() {
 //        // ثبت برای به‌روزرسانی‌های دستگاه‌ها
