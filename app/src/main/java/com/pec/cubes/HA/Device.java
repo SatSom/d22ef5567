@@ -79,7 +79,7 @@ public class Device {
      * false for the non-OS-bonded aid (the ASHA single-bond limit). Flip to
      * false to fully revert to the original single-link behaviour.
      */
-    public static final boolean DEBUG_TRY_PEER_CONNECT = true;
+    public static final boolean DEBUG_TRY_PEER_CONNECT = false;
 
     /**
      * Retains peer Device instances so they are not GC'd and so we never spin
