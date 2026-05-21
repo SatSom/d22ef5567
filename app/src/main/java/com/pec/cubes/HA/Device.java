@@ -2,6 +2,7 @@ package com.pec.cubes.HA;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -129,15 +130,36 @@ public class Device {
     private final MutableLiveData<Integer> volumeLive = new MutableLiveData<>(-1);
     public LiveData<Integer> getVolumeLive() { return volumeLive; }
 
-    // در volumeChangeEvent:
+    // Expected-echo suppression: while a user-initiated setVolume is in flight,
+    // the SDK can deliver stale VolumeChangeEvents from earlier intermediate
+    // writes (e.g. as the slider passed 8 on its way to 9). Without this, a
+    // late "80" echo divides to 8 and snaps the slider back. Within the
+    // window, drop echoes that disagree with the pending value; matching
+    // echoes confirm and clear the pending state.
+    private static final long PENDING_TIMEOUT_MS = 1500L;
+    private volatile Integer pendingWrittenVolume = null; // unscaled 0..9
+    private volatile long pendingVolumeWriteAtMs = 0L;
+    private volatile long pendingMemoryWriteAtMs = 0L;
+
     private EventReceiver<VolumeChangeEvent> volumeChangeEvent = new EventReceiver<VolumeChangeEvent>() {
         @Override public void onEvent(String name, VolumeChangeEvent data) {
-            if (data.address.equals(deviceData.getAddress())) {
-                int v = data.volume / 10; // ← یکسان‌سازی
-                if (volume != v) {
-                    volume = v;
-                    volumeLive.postValue(v);   // ← Reactive
+            if (!data.address.equals(deviceData.getAddress())) return;
+            int v = data.volume / 10;
+            Integer pending = pendingWrittenVolume;
+            long age = SystemClock.uptimeMillis() - pendingVolumeWriteAtMs;
+            if (pending != null && age < PENDING_TIMEOUT_MS) {
+                if (v == pending) {
+                    pendingWrittenVolume = null;
+                } else {
+                    Log.d(TAG, "suppressing stale volume event: incoming=" + v + " pending=" + pending);
+                    return;
                 }
+            } else {
+                pendingWrittenVolume = null;
+            }
+            if (volume != v) {
+                volume = v;
+                volumeLive.postValue(v);
             }
         }
     };
@@ -165,6 +187,14 @@ public class Device {
         @Override
         public void onEvent(String name, CurrentMemoryCharacteristicChangedEvent data) {
             if (data.address.equals(deviceData.getAddress())) {
+                // Time-window suppression: setMemory's input scale (0..8) does
+                // not match the SDK echo value scale, so we cannot value-compare
+                // like volume. Drop everything inside the pending window so a
+                // stale echo cannot overwrite the user's tap.
+                if (SystemClock.uptimeMillis() - pendingMemoryWriteAtMs < PENDING_TIMEOUT_MS) {
+                    Log.d(TAG, "suppressing memory event within pending window: incoming=" + data.currentMemory);
+                    return;
+                }
                 if (data.currentMemory != currentMemory) {
                     try {
                         Log.e(TAG, "m1: " + data.currentMemory + ", m2EC: " + wirelessControl.getECMemory());
@@ -233,10 +263,11 @@ public class Device {
 
     public boolean setVolume(int value)
     {
+        if (wirelessControl == null) return false;
+        pendingWrittenVolume = value;
+        pendingVolumeWriteAtMs = SystemClock.uptimeMillis();
         value *= 10;
         try {
-            if (wirelessControl == null) return false;
-
             wirelessControl.setVolume(value);
             return true;
         } catch (ArkException e) {
@@ -311,9 +342,9 @@ public class Device {
                 memory = ParameterSpace.kNvmMemory8;
                 break;
         }
+        if (wirelessControl == null) return false;
+        pendingMemoryWriteAtMs = SystemClock.uptimeMillis();
         try {
-            if (wirelessControl == null) return false;
-
             wirelessControl.setCurrentMemory(memory);
             return true;
         } catch (ArkException e) {
