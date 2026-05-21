@@ -324,16 +324,7 @@ public class Device {
             return false;
         }
     }
-    // نسخه سبک برای HA_ItemModel (بدون اجرای init)
-//    public static Device stub(DeviceData data) {
-//        return new Device(data, true); // سازنده مخفی با فلگ skipInit
-//    }
-//
-//    // سازنده مخفی فقط برای internal stub
-//    private Device(DeviceData data, boolean skipInit) {
-//        this.deviceData = data;
-//        if (!skipInit) init();
-//    }
+
 
 
     /**

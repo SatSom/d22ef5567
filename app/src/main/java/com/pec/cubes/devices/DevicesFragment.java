@@ -82,54 +82,6 @@ public class DevicesFragment extends Fragment {
 
         pairBtn.setOnClickListener(v -> switchToNewFragment());
 
-        /*
-        //! load image
-        DrawableCrossFadeFactory factory =
-                new DrawableCrossFadeFactory.Builder().setCrossFadeEnabled(true).build();
-        Glide.with(this)
-                .load(getImage("hearing_aid"))
-                .transition(withCrossFade(factory))
-                .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .skipMemoryCache( false )
-                .placeholder(R.color.backgroundColor)
-                .into(imageView);
-        */
-
-        /*BleManager.getInstance().init(requireActivity().getApplication());
-        BleManager.getInstance()
-                .enableLog(true)
-                .setReConnectCount(1, 5000)
-                .setSplitWriteNum(20)
-                .setConnectOverTime(10000)
-                .setOperateTimeout(5000);
-
-        BleManager.getInstance().connect(targetMacAddress, new BleGattCallback() {
-            @Override
-            public void onStartConnect() {
-
-            }
-
-            @Override
-            public void onConnectFail(BleDevice bleDevice, BleException exception) {
-
-            }
-
-            @Override
-            public void onConnectSuccess(BleDevice bleDevice, BluetoothGatt gatt, int status) {
-
-                Log.d(TAG, "اتصال موفقیت‌آمیز!");
-//                connectedDevice = bleDevice;
-//                collectAllCharacteristics(gatt);
-//                handler.postDelayed(() -> startReadingValues(), 500);
-                setMemory(bleDevice, 4);
-                setVolume(bleDevice, 45);
-            }
-
-            @Override
-            public void onDisConnected(boolean isActiveDisConnected, BleDevice bleDevice, BluetoothGatt gatt, int status) {
-
-            }
-        });*/
         DeviceManager.getInstance().createModelAndItemQ30(getContext());
 
         rootView.post(() -> {
