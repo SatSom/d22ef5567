@@ -198,6 +198,11 @@ public class Device {
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
+    /** Delay before retrying adaptor.connect() after a disconnect event. */
+    private static final long RECONNECT_DELAY_MS = 1500L;
+    /** Token used to de-dupe pending reconnect runnables on the main handler. */
+    private final Object RECONNECT_TOKEN = new Object();
+
 
     // سازنده کامل: فقط در DeviceManager استفاده کن
     public Device(DeviceData data) {
@@ -454,12 +459,24 @@ public class Device {
         memoryECLive.postValue(-1);
         currentMemoryEC = -1;
 
-        try {
-            Log.e(TAG, "Attempting Reconnect thread " + Thread.currentThread());
-            communicationAdaptor.connect();
-        } catch (ArkException e) {
-            Log.e(TAG, "reconnect " + e.getMessage());
-        }
+        // Reconnect-on-disconnect must NOT hammer the SDK event thread. The
+        // original code called adaptor.connect() synchronously from inside the
+        // ConnectionStateChangedHandler, so a flaky link produced a tight
+        // disconnect-connect loop on the same callback thread. Schedule on the
+        // main Handler with a small backoff, cancelling any pending retry so
+        // we never queue more than one in-flight reconnect at a time. Also
+        // clear deepInitComplete so the race-fix in setConnectionListener
+        // doesn't synthesize a stale onDeepSuccess on the next reconnect.
+        deepInitComplete.set(false);
+        mainHandler.removeCallbacksAndMessages(RECONNECT_TOKEN);
+        mainHandler.postAtTime(() -> {
+            try {
+                Log.e(TAG, "Attempting Reconnect thread " + Thread.currentThread());
+                communicationAdaptor.connect();
+            } catch (ArkException e) {
+                Log.e(TAG, "reconnect " + e.getMessage());
+            }
+        }, RECONNECT_TOKEN, android.os.SystemClock.uptimeMillis() + RECONNECT_DELAY_MS);
 //        isConfigured = false;
         // if (Configuration.instance().autoConnect && autoConnect) {
         //     try {
