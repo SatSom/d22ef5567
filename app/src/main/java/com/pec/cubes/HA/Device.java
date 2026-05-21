@@ -311,18 +311,21 @@ public class Device {
         pendingVolumeWriteAtMs = SystemClock.uptimeMillis();
         final int scaled = value * 10;
         final WirelessControl wc = wirelessControl;
-        final CommunicationAdaptor adaptor = communicationAdaptor;
+        // ProductManager.getWirelessControl() in this SDK build returns a
+        // FRESH WirelessControl per call (verified empirically by identity-
+        // hash diagnostic - left and right Devices logged different wc=#).
+        // Each Device's wc is permanently bound to its own
+        // CommunicationAdaptor by setWirelessControlAndMemoryValues, so no
+        // synchronisation is needed here and no per-write re-target is
+        // needed - left and right write truly in parallel on their own
+        // executor threads. The stable Cube-build-7822bca reference assumed
+        // a shared singleton (comment in its Device.java); if a future SDK
+        // upgrade ever does return a singleton, re-add the
+        // synchronized(wc) { wc.setCommunicationAdaptor(adaptor);
+        // wc.setVolume(scaled); } pattern.
         writeQueue.submit("volume", true, () -> {
             try {
-                // Lock on the shared WirelessControl so the (setAdaptor +
-                // setVolume) pair is atomic - otherwise the peer Device's
-                // thread can re-target between these two calls and our write
-                // lands on the wrong adaptor. Ported from the stable
-                // Cube-build-7822bca pattern.
-                synchronized (wc) {
-                    wc.setCommunicationAdaptor(adaptor);
-                    wc.setVolume(scaled);
-                }
+                wc.setVolume(scaled);
             } catch (ArkException e) {
                 Log.e(TAG, "can't set volume because " + e.getMessage());
             }
@@ -402,14 +405,10 @@ public class Device {
         pendingMemoryWriteAtMs = SystemClock.uptimeMillis();
         final ParameterSpace target = memory;
         final WirelessControl wc = wirelessControl;
-        final CommunicationAdaptor adaptor = communicationAdaptor;
+        // See the rationale in setVolume - per-Device wc, no lock needed.
         writeQueue.submit("memory", false, () -> {
             try {
-                // Same atomicity requirement as setVolume - see comment there.
-                synchronized (wc) {
-                    wc.setCommunicationAdaptor(adaptor);
-                    wc.setCurrentMemory(target);
-                }
+                wc.setCurrentMemory(target);
             } catch (ArkException e) {
                 Log.e(TAG, "can't set memory because " + e.getMessage());
             }
