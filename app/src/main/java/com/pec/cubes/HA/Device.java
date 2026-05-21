@@ -291,6 +291,17 @@ public class Device {
         // neighbour.
         pendingWrittenVolume = value;
         pendingVolumeWriteAtMs = SystemClock.uptimeMillis();
+        // Optimistic LiveData post so any observer that subscribes BEFORE
+        // the SDK round-trip echo arrives sees the user's intent
+        // immediately. Without this, switching from MuteFragment to
+        // VolumeSplitFragment in the ~1 s gap between setVolume and the
+        // matching echo lets the split fragment's observer fire with the
+        // pre-write value, snapping its slider to the old number and
+        // toasting "Synced" twice (once down, once back up when the echo
+        // lands). The pending-write window above guarantees stale echoes
+        // are discarded, so this optimistic value can't race with them.
+        volume = value;
+        volumeLive.postValue(value);
         int scaled = value * 10;
         try {
             if (wirelessControl == null) return false;
