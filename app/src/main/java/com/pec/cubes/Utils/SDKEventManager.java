@@ -31,7 +31,8 @@ GattManager.java
 
 package com.pec.cubes.Utils;
 
-import android.os.AsyncTask;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.util.Log;
 
 import com.ark.ArkException;
@@ -66,6 +67,17 @@ public class SDKEventManager {
     private static EventHandler eventHandler;
     private static ProductManager productManager;
 
+    /** Dedicated background thread driving the SDK event loop. Replaces the
+     *  previous AsyncTask.execute() pool which shared low-priority threads
+     *  with every other AsyncTask in the JVM and could be starved when the
+     *  app was busy. A named, dedicated HandlerThread guarantees the SDK's
+     *  inbound event pipe drains promptly, which the SDK's internal write
+     *  scheduling depends on. Ported from the stable Cube-build-7822bca
+     *  reference (HA/BleSyncService.startEventLoop). */
+    private HandlerThread eventThread;
+    private Handler eventLoopHandler;
+    private volatile boolean eventLoopRunning;
+
 
     public static SDKEventManager instance() {
         return singleton;
@@ -81,12 +93,21 @@ public class SDKEventManager {
     }
 
     public void execute() {
+        // Idempotent: if the event loop is already running (e.g. firstTimeInitialisation
+        // is called again from MainActivity after the FG service already started it),
+        // skip a second start.
+        if (eventThread != null) return;
+        eventLoopRunning = true;
+        eventThread = new HandlerThread("sdk-event-loop");
+        eventThread.start();
+        eventLoopHandler = new Handler(eventThread.getLooper());
+
         Runnable runnable = new Runnable() {
             @Override
             public void run() {
                 try {
 
-                    while (true) {
+                    while (eventLoopRunning) {
                         Event event = eventHandler.getEvent();
                         EventType type = event.getType();
                         Log.i(TAG, event.getType().name());
@@ -139,9 +160,30 @@ public class SDKEventManager {
                     Log.e(TAG, e.getMessage());
                 } catch (JSONException e) {
                     Log.e(TAG, e.getMessage());
+                } catch (Throwable t) {
+                    // Defensive: keep the loop alive on unexpected SDK throwables.
+                    Log.e(TAG, "SDK event loop caught throwable; continuing: " + t.getMessage());
                 }
             }
         };
-        AsyncTask.execute(runnable);
+        eventLoopHandler.post(runnable);
+    }
+
+    /** Stops the dedicated event loop thread cleanly. Called from
+     *  BleSyncService.onDestroy via DeviceManager when the service shuts
+     *  down. No-op if the loop was never started. */
+    public void shutdown() {
+        eventLoopRunning = false;
+        try {
+            if (eventHandler != null) eventHandler.exit();   // unblock getEvent()
+        } catch (Throwable ignored) {}
+        if (eventThread != null) {
+            eventThread.quitSafely();
+            try { eventThread.join(2000L); } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            }
+            eventThread = null;
+            eventLoopHandler = null;
+        }
     }
 }

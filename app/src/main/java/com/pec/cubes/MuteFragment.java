@@ -92,14 +92,17 @@ public class MuteFragment extends Fragment {
 
                     if (delta == 0) return;            // تغییری نکرده
 
-                    // هر بار یک‌دونه بالا/پایین ببر (یا می‌تونی delta کامل رو اعمال کنی)
-                    if (delta > 0) {        // کاربر به بالا کشیده
-                        leftValueV++;
-                        rightValueV++;
-                    } else {                // کاربر به پایین کشیده
-                        leftValueV--;
-                        rightValueV--;
-                    }
+                    // Apply the FULL delta to both sides so the per-side
+                    // counters stay in sync with the slider's actual value -
+                    // preserving the left/right offset the user set earlier.
+                    // The previous code did ++/-- once per onValueChanging
+                    // event regardless of delta magnitude; if the user
+                    // swiped fast (e.g. 5 -> 9 in one event, delta=4),
+                    // leftValueV only advanced to 6 and we wrote 6 to the
+                    // aid on release, snapping the slider visually from 9
+                    // back to 6.
+                    leftValueV  += delta;
+                    rightValueV += delta;
 
                     // کلمپ داخل بازه 1..10
                     leftValueV  = Math.min(Math.max(leftValueV,  1), 10);
