@@ -49,7 +49,6 @@ import com.ark.WirelessProgrammerType;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.onsemi.androidble.BleUtil;
-import com.pec.cubes.HA.Configuration;
 import com.pec.cubes.HA.ConnectionManager;
 import com.pec.cubes.HA.DeviceManager;
 import com.pec.cubes.Utils.Events.ScanEvent;
@@ -568,7 +567,7 @@ public class MainActivity extends AppCompatActivity
         switch (requestCode) {
             case LOCATION_REQUEST:
                 if (canAccessLocation()) {
-                    Configuration.instance().showMessage(getString(R.string.msg_permission_granted), this);
+                    Toast.makeText(this, getString(R.string.msg_permission_granted), Toast.LENGTH_SHORT).show();
                 }
                 break;
 

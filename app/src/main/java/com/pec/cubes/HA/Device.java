@@ -137,7 +137,6 @@ public class Device {
                 if (volume != v) {
                     volume = v;
                     volumeLive.postValue(v);   // ← Reactive
-                    issueConfigurationChangedEvent();
                 }
             }
         }
@@ -155,7 +154,6 @@ public class Device {
 
                     currentMemoryEC = data.currentMemoryEC;
                     memoryECLive.postValue(currentMemoryEC);
-                    issueConfigurationChangedEvent();
                 }
             }
         }
@@ -177,7 +175,6 @@ public class Device {
 
                     currentMemory = data.currentMemory;
                     memoryLive.postValue(currentMemory);
-                    issueConfigurationChangedEvent();
                 }
             }
         }
@@ -733,11 +730,6 @@ public class Device {
         });
     }
 
-    private void issueConfigurationChangedEvent() {
-        Configuration.instance().issueConfigurationChangedEvent(deviceData.getAddress());
-    }
-
-
     public void cleanup() {
         cleanUp = true;
     }
@@ -805,7 +797,6 @@ public class Device {
             if (data.address.equals(deviceData.getAddress())) {
                 if (data.level != batteryLevel.getValue()) {
                     updateBattery(data.level);
-                    issueConfigurationChangedEvent();
                 }
             }
 
