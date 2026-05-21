@@ -18,9 +18,11 @@ import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
+import androidx.lifecycle.Observer;
 
 import com.pec.cubes.MainActivity;
 import com.pec.cubes.R;
+import com.pec.cubes.devices.HA_ItemModel;
 
 /**
  * Foreground service whose only job is to keep the SDK adaptors alive across
@@ -95,6 +97,19 @@ public class BleSyncService extends Service {
 
     private final Object BT_RECONNECT_TOKEN = new Object();
 
+    // Observers we register on the first saved item's per-side Device
+    // LiveData so the foreground notification reflects live battery /
+    // connection state without flooding the NotificationManager.
+    private boolean liveBindAttached = false;
+    private Device boundLeft;
+    private Device boundRight;
+    private Observer<Double>  leftBatteryObs;
+    private Observer<Double>  rightBatteryObs;
+    private Observer<Boolean> leftConnObs;
+    private Observer<Boolean> rightConnObs;
+    private final Object NOTIFY_THROTTLE_TOKEN = new Object();
+    private static final long NOTIFY_THROTTLE_MS = 500L;
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -126,12 +141,63 @@ public class BleSyncService extends Service {
         // background thread; we don't block on it.
         DeviceManager.getInstance().firstTimeInitialisation(getApplicationContext());
         DeviceManager.getInstance().warmInitSavedPair(getApplicationContext());
+        attachLiveObservers();
 
         // START_STICKY so Android restarts us if the process is killed while
         // the service is running. The next onStartCommand will receive a null
         // Intent which is fine - all we need is to re-hold the foreground
         // notification and re-trigger warm-init.
         return START_STICKY;
+    }
+
+    /**
+     * Bind to the first saved item's per-side LiveData and refresh the
+     * foreground notification whenever battery or connection state changes.
+     * No-op until firstTimeInitialisation has loaded an item from prefs;
+     * onStartCommand may run before the user has paired anything, so this
+     * is also called every time onStartCommand re-runs (idempotent via the
+     * liveBindAttached flag) so a later pairing eventually wires it up.
+     */
+    private void attachLiveObservers() {
+        if (liveBindAttached) return;
+        if (DeviceManager.getInstance().getItems() == null
+                || DeviceManager.getInstance().getItems().isEmpty()) return;
+        HA_ItemModel item = DeviceManager.getInstance().getItems().get(0);
+        boundLeft  = item.getLeftDevice();
+        boundRight = item.getRightDevice();
+        if (boundLeft == null || boundRight == null) return;
+
+        leftBatteryObs  = v -> scheduleNotificationRefresh();
+        rightBatteryObs = v -> scheduleNotificationRefresh();
+        leftConnObs     = v -> scheduleNotificationRefresh();
+        rightConnObs    = v -> scheduleNotificationRefresh();
+
+        boundLeft.getBatteryLevel().observeForever(leftBatteryObs);
+        boundRight.getBatteryLevel().observeForever(rightBatteryObs);
+        boundLeft.getConnectionStatus().observeForever(leftConnObs);
+        boundRight.getConnectionStatus().observeForever(rightConnObs);
+        liveBindAttached = true;
+        Log.d(TAG, "live observers attached for notification refresh");
+    }
+
+    /**
+     * Coalesce notification rebuilds. Each LiveData fires independently and
+     * the SDK chains several reads in quick succession (volume, memory, EC,
+     * battery) - without throttling we'd issue 4-5 NotificationManager.notify
+     * calls back-to-back. 500 ms is short enough to feel live and long
+     * enough to bundle a burst.
+     */
+    private void scheduleNotificationRefresh() {
+        mainHandler.removeCallbacksAndMessages(NOTIFY_THROTTLE_TOKEN);
+        mainHandler.postAtTime(this::refreshNotification, NOTIFY_THROTTLE_TOKEN,
+                android.os.SystemClock.uptimeMillis() + NOTIFY_THROTTLE_MS);
+    }
+
+    private void refreshNotification() {
+        NotificationManager nm =
+                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        nm.notify(NOTIFICATION_ID, buildNotification());
     }
 
     @Override
@@ -153,7 +219,16 @@ public class BleSyncService extends Service {
     public void onDestroy() {
         Log.i(TAG, "onDestroy");
         mainHandler.removeCallbacksAndMessages(BT_RECONNECT_TOKEN);
+        mainHandler.removeCallbacksAndMessages(NOTIFY_THROTTLE_TOKEN);
         try { unregisterReceiver(btReceiver); } catch (IllegalArgumentException ignored) {}
+        if (boundLeft != null) {
+            if (leftBatteryObs != null) boundLeft.getBatteryLevel().removeObserver(leftBatteryObs);
+            if (leftConnObs    != null) boundLeft.getConnectionStatus().removeObserver(leftConnObs);
+        }
+        if (boundRight != null) {
+            if (rightBatteryObs != null) boundRight.getBatteryLevel().removeObserver(rightBatteryObs);
+            if (rightConnObs    != null) boundRight.getConnectionStatus().removeObserver(rightConnObs);
+        }
         super.onDestroy();
     }
 
@@ -189,7 +264,7 @@ public class BleSyncService extends Service {
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(getString(R.string.app_name))
-                .setContentText("Ready")
+                .setContentText(computeNotificationText())
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setOnlyAlertOnce(true)
@@ -198,6 +273,39 @@ public class BleSyncService extends Service {
                 .setVisibility(NotificationCompat.VISIBILITY_SECRET)
                 .setContentIntent(contentIntent)
                 .build();
+    }
+
+    /**
+     * Compose the notification's content row from the current LiveData
+     * snapshot:
+     *   - No saved item / no Devices                -> "Ready"
+     *   - Neither side connected                    -> "Disconnected"
+     *   - At least one side connected, no battery   -> "Connected"
+     *   - Battery known                             -> "L 42% · R 38%"
+     * One side connected, one side missing battery -> "L 42%"
+     */
+    private String computeNotificationText() {
+        if (boundLeft == null || boundRight == null) return "Ready";
+        Boolean lc = boundLeft.getConnectionStatus().getValue();
+        Boolean rc = boundRight.getConnectionStatus().getValue();
+        Double  lb = boundLeft.getBatteryLevel().getValue();
+        Double  rb = boundRight.getBatteryLevel().getValue();
+
+        boolean leftUp  = Boolean.TRUE.equals(lc);
+        boolean rightUp = Boolean.TRUE.equals(rc);
+        if (!leftUp && !rightUp) return "Disconnected";
+
+        StringBuilder sb = new StringBuilder();
+        if (leftUp) {
+            sb.append("L");
+            if (lb != null && lb > 0) sb.append(" ").append((int) Math.round(lb)).append("%");
+        }
+        if (rightUp) {
+            if (sb.length() > 0) sb.append(" · "); // middle-dot separator
+            sb.append("R");
+            if (rb != null && rb > 0) sb.append(" ").append((int) Math.round(rb)).append("%");
+        }
+        return sb.toString();
     }
 
     /**
