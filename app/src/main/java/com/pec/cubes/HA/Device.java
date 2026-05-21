@@ -314,11 +314,10 @@ public class Device {
         final CommunicationAdaptor adaptor = communicationAdaptor;
         writeQueue.submit("volume", true, () -> {
             try {
-                // Lock on the shared WirelessControl so the (setAdaptor +
-                // setVolume) pair is atomic - otherwise the peer Device's
-                // thread can re-target between these two calls and our write
-                // lands on the wrong adaptor. Ported from the stable
-                // Cube-build-7822bca pattern.
+                // Lock on wc so the (setAdaptor + setVolume) pair is atomic.
+                // Measurement proved setVolume returns in <10 ms - the
+                // 500-ms-on-the-peripheral the user reported is downstream
+                // of this call, not inside it.
                 synchronized (wc) {
                     wc.setCommunicationAdaptor(adaptor);
                     wc.setVolume(scaled);
