@@ -76,13 +76,26 @@ public class Device {
      */
     private final AtomicBoolean initStarted = new AtomicBoolean(false);
 
+    /**
+     * True after the post-connect parameter reads have populated LiveData:
+     *  - saved-aid path: whenConnected's volume + memory + EC reads
+     *  - new-aid path:   verifyConnect's unlock + initializeDevice + scratch
+     * Lets softConnect2LIB safely wait for "fully ready" instead of just
+     * "kConnected fired", so HomeFragment never lands on default values.
+     */
+    private final AtomicBoolean deepInitComplete = new AtomicBoolean(false);
+
     public void setConnectionListener(ConnectionDeviceCallback listener) {
         this.connectionDeviceCallback = listener;
-        // Race fix: if init had already brought the link up before softConnect
-        // attached its listener, the kConnected event already fired and the
-        // listener would otherwise wait forever on softConnect2LIB.future.
+        // Race fix: if init had already brought the link up (and possibly
+        // also run the deep reads) before softConnect attached its listener,
+        // synthesize the appropriate signal so softConnect2LIB.future doesn't
+        // hang for 61 s waiting for an event that already fired.
         if (listener != null && Boolean.TRUE.equals(isConnected.getValue())) {
-            try { listener.onSuccess(); } catch (Exception ignored) {}
+            try {
+                if (deepInitComplete.get()) listener.onDeepSuccess();
+                else                       listener.onSuccess();
+            } catch (Exception ignored) {}
         }
     }
 //    private final List<DeviceStatusListener> listeners = new ArrayList<>();
@@ -475,55 +488,46 @@ public class Device {
             updateBattery(wirelessControl.getBatteryLevel());
             updateConnection(true);
 
-            CompletableFuture.supplyAsync(() -> {
+            // Bundle the three reads into a single allOf so we know when ALL
+            // post-connect LiveData are populated, then fire onDeepSuccess.
+            // Was: volume was a fire-and-forget future, only mem/memEC were
+            // allOf'd, and nothing told softConnect2LIB when the reads were
+            // done - leaving HomeFragment to paint default LiveData and
+            // produce the dashes-on-first-pair / dashes-on-warm-tap symptom.
+            CompletableFuture<Integer> volF = CompletableFuture.supplyAsync(() -> {
                 try { return wirelessControl.getVolume() / 10; }
                 catch (ArkException e) { Log.e(TAG, "vol init read failed: " + e.getMessage()); return -1; }
-            }).thenAccept(v -> {
-                if (v >= 0) { volume = v; volumeLive.postValue(v); }
             });
 
-//            CompletableFuture.supplyAsync(() -> {
-//                try { return wirelessControl.getCurrentMemory().value(); }
-//                catch (ArkException e) { Log.e(TAG, "memory init read failed: " + e.getMessage()); return -1; }
-//            }).thenAccept(v -> {
-//                if (v >= 0) {
-//                    currentMemory = v; memoryLive.postValue(v);
-//                    currentMemoryEC = v; memoryECLive.postValue(v);
-//                }
-//            });
+            CompletableFuture<Integer> memF = CompletableFuture.supplyAsync(() -> {
+                try { return wirelessControl.getCurrentMemory().value(); }
+                catch (ArkException e) { Log.e(TAG, "memory init read failed: " + e.getMessage()); return -1; }
+            });
 
-            CompletableFuture<Integer> memF =
-                    CompletableFuture.supplyAsync(() -> {
-                        try {
-                            return wirelessControl.getCurrentMemory().value();
-                        } catch (ArkException e) {
-                            Log.e(TAG, "memory init read failed: " + e.getMessage());
-                            return -1;
-                        }
-                    });
+            CompletableFuture<Integer> memECF = CompletableFuture.supplyAsync(() -> {
+                try { return wirelessControl.getECMemory().value(); }
+                catch (ArkException e) { Log.e(TAG, "memory EC init read failed: " + e.getMessage()); return -1; }
+            });
 
-            CompletableFuture<Integer> memECF =
-                    CompletableFuture.supplyAsync(() -> {
-                        try {
-                            return wirelessControl.getECMemory().value();
-                        } catch (ArkException e) {
-                            Log.e(TAG, "memory EC init read failed: " + e.getMessage());
-                            return -1;
-                        }
-                    });
-
-            CompletableFuture.allOf(memF, memECF)
+            CompletableFuture.allOf(volF, memF, memECF)
                     .thenAccept(ignored -> {
-                        int m = memF.join();
+                        int v   = volF.join();
+                        int m   = memF.join();
                         int mEC = memECF.join();
 
-                        if (m >= 0) {
-                            currentMemory = m;
-                            memoryLive.postValue(m);
-                        }
-                        if (mEC >= 0) {
-                            currentMemoryEC = mEC;
-                            memoryECLive.postValue(mEC);
+                        if (v   >= 0) { volume         = v;   volumeLive.postValue(v); }
+                        if (m   >= 0) { currentMemory   = m;   memoryLive.postValue(m); }
+                        if (mEC >= 0) { currentMemoryEC = mEC; memoryECLive.postValue(mEC); }
+
+                        // All reads done: this is the saved-aid equivalent
+                        // of verifyConnect's "**OK device **" point. Fire
+                        // the deep-success signal so softConnect2LIB can
+                        // complete its future and navigate to a fully
+                        // populated HomeFragment.
+                        deepInitComplete.set(true);
+                        if (connectionDeviceCallback != null) {
+                            try { connectionDeviceCallback.onDeepSuccess(); }
+                            catch (Exception ignored2) {}
                         }
                     });
 
@@ -714,6 +718,8 @@ public class Device {
                     connectionDeviceCallback.onFailure(e.getMessage());
                 return false;
             }
+            // New-aid path complement to whenConnected's allOf branch.
+            deepInitComplete.set(true);
             if (connectionDeviceCallback != null)
                 connectionDeviceCallback.onDeepSuccess();
             return true;

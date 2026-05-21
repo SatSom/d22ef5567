@@ -369,11 +369,16 @@ public class DeviceManager {
                 new Handler(Looper.getMainLooper()).post(() ->
                         Toast.makeText(context, device.getDeviceData().getSide() + " .: connected :."/*"msg: ok"*/, Toast.LENGTH_SHORT).show()
                 );
-                future.complete(true);
+                // Was: future.complete(true) - fires at kConnected, before
+                // post-connect reads have populated volume/memory LiveData,
+                // which caused the dashes-on-first-pair symptom. Both
+                // whenConnected (saved aids) and verifyConnect (new aids)
+                // now fire onDeepSuccess once their reads finish.
             }
 
             @Override
             public void onDeepSuccess() {
+                future.complete(true);
             }
 
             @Override
