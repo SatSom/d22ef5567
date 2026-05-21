@@ -148,6 +148,19 @@ public class DeviceListFragment extends Fragment {
                 if (DeviceManager.getInstance().getModels().isEmpty())
                     return;
 
+                // Mark this item as active BEFORE navigating. SharedViewModel
+                // .bindToDevices snapshots DeviceManager.*Live() the first time
+                // a child fragment opens, and is alreadyBound-guarded - if
+                // idConnection is still -1 at that moment, the snapshot is
+                // DEFAULT_CONNECTED / DEFAULT_VOLUME (static fallbacks) and
+                // the UI is dashed + sliders grayed forever. softConnect's
+                // own path sets idConnection inside its lambda, but the
+                // "item.isConnected() -> immediate navigate" branch (taken
+                // right after a fresh pair where createModelAndItem set
+                // item.setConnected(true) but never touched idConnection)
+                // skipped it.
+                DeviceManager.getInstance().setIdConnection(item.getId());
+
                 pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
                         .setTitleText("Connecting....");
                 pDialog.show();

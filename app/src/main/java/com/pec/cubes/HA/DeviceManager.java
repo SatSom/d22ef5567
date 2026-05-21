@@ -79,6 +79,23 @@ public class DeviceManager {
         return idConnection >= 0 && idConnection < getItems().size();
     }
 
+    /**
+     * The active item id. Drives which HA_ItemModel's per-side LiveData the
+     * *Live() accessors return - so SharedViewModel.bindToDevices (which is
+     * called once and snapshots the LiveData refs) needs this set BEFORE
+     * HomeFragment / MuteFragment / VolumeSplitFragment is opened. Otherwise
+     * bindToDevices captures DEFAULT_CONNECTED/DEFAULT_VOLUME forever and
+     * the UI is dashed + sliders grayed.
+     *
+     * softConnect() already sets this at line ~347 once a tap completes.
+     * The other path that needs it is the DeviceListFragment click handler's
+     * "item already connected" immediate-navigate branch (taken right after
+     * a fresh pair, when createModelAndItem set item.setConnected(true)).
+     */
+    public void setIdConnection(int id) {
+        this.idConnection = id;
+    }
+
 
     // سازنده خصوصی برای جلوگیری از نمونه‌سازی مستقیم
     private DeviceManager() {
