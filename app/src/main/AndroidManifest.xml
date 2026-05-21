@@ -20,6 +20,7 @@
 <!--    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />-->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
 <!--    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>-->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
@@ -54,6 +55,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".HA.BleSyncService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
 <!--        <receiver android:name=".GpsStateReceiver">-->
 <!--            <intent-filter>-->
 <!--                <action android:name="android.location.PROVIDERS_CHANGED"/>-->

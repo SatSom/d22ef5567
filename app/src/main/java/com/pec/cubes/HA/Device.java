@@ -421,6 +421,28 @@ public class Device {
         });
     }
 
+    /**
+     * Re-trigger the SDK adaptor.connect() without going through init() again.
+     * Used by BleSyncService when the BT adapter cycles off then on - we want
+     * to race the OS's own bond auto-reconnect so the GATT chain is up by the
+     * time the user opens the app. Safe to call repeatedly; no-op if the
+     * adaptor was never created.
+     */
+    public void reconnect() {
+        if (communicationAdaptor == null) {
+            Log.w(TAG, "reconnect: adaptor null for " + deviceData.getAddress());
+            return;
+        }
+        CompletableFuture.runAsync(() -> {
+            try {
+                Log.d(TAG, "reconnect " + deviceData.getAddress());
+                communicationAdaptor.connect();
+            } catch (ArkException e) {
+                Log.e(TAG, "reconnect failed for " + deviceData.getAddress() + ": " + e.getMessage());
+            }
+        });
+    }
+
     public void toDisconnectDevice() {
 
         if (Boolean.FALSE.equals(isConnected.getValue())) return;

@@ -217,6 +217,42 @@ public class DeviceManager {
     }
 
     /**
+     * Re-trigger adaptor.connect() on every Device for every saved item.
+     * Used by BleSyncService when the BT adapter cycles or an ACL_CONNECTED
+     * lands for one of our MACs - we want to chase the OS's own auto-reconnect
+     * so the user doesn't pay a fresh ~7 s GATT discovery on next app open.
+     */
+    public void reconnectAllSaved() {
+        if (itemList == null || itemList.isEmpty()) return;
+        Log.d(TAG, "reconnectAllSaved (" + itemList.size() + " item(s))");
+        for (HA_ItemModel item : itemList) {
+            if (item.getLeftDevice()  != null) item.getLeftDevice().reconnect();
+            if (item.getRightDevice() != null) item.getRightDevice().reconnect();
+        }
+    }
+
+    /**
+     * Reconnect the Device whose MAC matches the argument, if any. Used by
+     * the BleSyncService's ACL_CONNECTED broadcast hook so we can race the
+     * SDK adaptor up as soon as the OS reports the BLE link is back.
+     */
+    public void reconnectIfSaved(String mac) {
+        if (mac == null || itemList == null) return;
+        for (HA_ItemModel item : itemList) {
+            Device l = item.getLeftDevice();
+            Device r = item.getRightDevice();
+            if (l != null && l.getDeviceData() != null
+                    && mac.equalsIgnoreCase(l.getDeviceData().getAddress())) {
+                l.reconnect();
+            }
+            if (r != null && r.getDeviceData() != null
+                    && mac.equalsIgnoreCase(r.getDeviceData().getAddress())) {
+                r.reconnect();
+            }
+        }
+    }
+
+    /**
      * Pre-warm the SDK connection for every saved item on a background thread.
      * Called once from MainActivity.onCreate so by the time the user has gone
      * past the splash screen and reached the list, much of the

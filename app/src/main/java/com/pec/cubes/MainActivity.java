@@ -49,6 +49,7 @@ import com.ark.WirelessProgrammerType;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.onsemi.androidble.BleUtil;
+import com.pec.cubes.HA.BleSyncService;
 import com.pec.cubes.HA.ConnectionManager;
 import com.pec.cubes.HA.DeviceManager;
 import com.pec.cubes.Utils.Events.ScanEvent;
@@ -211,11 +212,14 @@ public class MainActivity extends AppCompatActivity
         connectionManager.setPermissionCallback(this);
 
         DeviceManager.getInstance().firstTimeInitialisation(this);
-        // Pre-warm SDK connection for saved aids in the background so by the
-        // time the user reaches the list and taps a row, init() + connect +
-        // verifyConnect are already done. softConnect on tap becomes a no-op
-        // for init (initStarted guard) and immediately succeeds via the
-        // setConnectionListener race-fix - no more long "Connecting..." wait.
+        // Defensive: make sure the foreground service is running. SplashActivity
+        // is the normal entry point and starts it; this covers cold-starts that
+        // skip Splash (deep links, restored backstack, etc.). The service holds
+        // the SDK adaptors alive across the process boundary so reopening the
+        // app finds them already warm. Idempotent - re-starting a running
+        // service just delivers another onStartCommand which the service
+        // ignores.
+        BleSyncService.start(this);
         DeviceManager.getInstance().warmInitSavedPair(this);
 
         SharedViewModel vm = new ViewModelProvider(this).get(SharedViewModel.class);

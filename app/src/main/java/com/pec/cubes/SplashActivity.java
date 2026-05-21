@@ -11,6 +11,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.pec.cubes.HA.BleSyncService;
 import com.pec.cubes.HA.DeviceManager;
 
 public class SplashActivity extends AppCompatActivity {
@@ -22,15 +23,12 @@ public class SplashActivity extends AppCompatActivity {
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
         setContentView(R.layout.activity_splash);
 
-        // Use the splash's 2 s idle to start firstTimeInitialisation +
-        // warm-init in parallel. Without this the heavy SDK adaptor + GATT
-        // chain only starts in MainActivity.onCreate, after the splash
-        // finishes, so the right aid (which the Android BLE stack serializes
-        // ~3 s behind the left one) is still mid-handshake when the user
-        // taps. firstTimeInitialisation is idempotent and MainActivity calls
-        // it too, so this is safe if the user routes around SplashActivity.
-        DeviceManager.getInstance().firstTimeInitialisation(getApplicationContext());
-        DeviceManager.getInstance().warmInitSavedPair(getApplicationContext());
+        // Start the foreground service. The service holds the SDK adaptors
+        // alive across the Activity / process boundary so cold relaunches
+        // don't pay the full GATT handshake again. The service itself runs
+        // firstTimeInitialisation + warmInitSavedPair in its onStartCommand,
+        // so this is the only kick-off we need here.
+        BleSyncService.start(getApplicationContext());
 
         new Handler().postDelayed(new Runnable() {
             @Override
