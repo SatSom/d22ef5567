@@ -30,12 +30,6 @@ public class SplashActivity extends AppCompatActivity {
         // taps. firstTimeInitialisation is idempotent and MainActivity calls
         // it too, so this is safe if the user routes around SplashActivity.
         DeviceManager.getInstance().firstTimeInitialisation(getApplicationContext());
-        // Self-healing bond pass: if any saved aid is still BOND_NONE in the
-        // Android Bluetooth stack (because ConnectionManager.toConnect's
-        // createBond() never properly synchronised), trigger the bond now so
-        // Android can cache the encrypted GATT services. Next launch the
-        // warm-init handshake completes near-instant for that side too.
-        DeviceManager.getInstance().ensureSavedAidsBonded(getApplicationContext());
         DeviceManager.getInstance().warmInitSavedPair(getApplicationContext());
 
         new Handler().postDelayed(new Runnable() {

@@ -217,52 +217,6 @@ public class DeviceManager {
     }
 
     /**
-     * Self-healing OS-bond pass for every saved aid MAC. ConnectionManager
-     * .toConnect's onConnectSuccess fires createBond() then immediately
-     * completes the future without waiting, and the bond receiver that was
-     * supposed to observe completion (MainActivity.mBroadCastReceiverPair)
-     * is never actually registered, so the bond often never lands properly
-     * for the peer aid. Result: peer's GATT services are never cached at
-     * the Android stack level, every cold start does a fresh discovery
-     * (~7 s), and warm tap is asymmetric.
-     *
-     * On every launch we look at our saved itemList, ask the OS what bond
-     * state each MAC is in, and if it's BOND_NONE we call createBond().
-     * Fire-and-forget - Android will show a system pair confirmation
-     * dialog once, then bond in the background. Next launch the same MAC
-     * is BOND_BONDED and this method is a no-op.
-     */
-    public void ensureSavedAidsBonded(Context context) {
-        if (itemList == null || itemList.isEmpty()) return;
-        BluetoothManager btMgr = (BluetoothManager)
-                context.getSystemService(Context.BLUETOOTH_SERVICE);
-        if (btMgr == null || btMgr.getAdapter() == null) return;
-        BluetoothAdapter btAdapter = btMgr.getAdapter();
-
-        for (HA_ItemModel item : itemList) {
-            Device[] sides = { item.getLeftDevice(), item.getRightDevice() };
-            for (Device dev : sides) {
-                if (dev == null || dev.getDeviceData() == null) continue;
-                String mac = dev.getDeviceData().getAddress();
-                // Skip placeholder MACs left over from the fake-Q30 demo.
-                if (mac == null || mac.length() < 17 || mac.startsWith("02:00:00")) continue;
-                try {
-                    BluetoothDevice btDev = btAdapter.getRemoteDevice(mac);
-                    int state = btDev.getBondState();
-                    if (state == BluetoothDevice.BOND_NONE) {
-                        Log.i(TAG, "ensureSavedAidsBonded: createBond() for " + mac);
-                        btDev.createBond();
-                    } else {
-                        Log.d(TAG, "ensureSavedAidsBonded: " + mac + " already bondState=" + state);
-                    }
-                } catch (SecurityException | IllegalArgumentException e) {
-                    Log.w(TAG, "ensureSavedAidsBonded: " + mac + " - " + e.getMessage());
-                }
-            }
-        }
-    }
-
-    /**
      * Pre-warm the SDK connection for every saved item on a background thread.
      * Called once from MainActivity.onCreate so by the time the user has gone
      * past the splash screen and reached the list, much of the

@@ -206,21 +206,18 @@ public class ConnectionManager {
 
                 Log.d(TAG, btDeviceLeft + ", " + btDeviceRight);
 
-                BluetoothDevice rawDevice = bleDevice.getDevice();
-                int bondState = rawDevice.getBondState();
-                if (bondState == BluetoothDevice.BOND_BONDED) {
-                    Log.d(TAG, "onConnectSuccess: already BOND_BONDED " + rawDevice.getAddress());
-                    future.complete(true);
-                    return;
+                if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_BONDED) {
+                    Log.d(TAG, "BroadcastReceiver : BOND_BONDED.");
                 }
-                // BOND_NONE or BOND_BONDING: wait until the OS finishes
-                // bonding before reporting success, so Android can cache the
-                // encrypted GATT service catalog for fast future reconnects.
-                // Previously we fired createBond() and immediately
-                // future.complete(true), which is why one aid often ended up
-                // bonded only by accident and the peer requested fresh GATT
-                // discovery (~7 s) on every cold start.
-                waitForBondThenComplete(rawDevice, future, bondState);
+                if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_BONDING) {
+                    Log.d(TAG, "BroadcastReceiver : BOND_BONDING.");
+                }
+
+                if (bleDevice.getDevice().getBondState() == BluetoothDevice.BOND_NONE) {
+                    Log.d(TAG, "BroadcastReceiver : BOND_NONE.");
+                    bleDevice.getDevice().createBond();
+                }
+                future.complete(true);
             }
 
             @Override
@@ -238,63 +235,6 @@ public class ConnectionManager {
         });
 
         return future;
-    }
-
-    /**
-     * Block (asynchronously) on the OS bond completing before completing
-     * the connect future. Triggers createBond() if state is BOND_NONE, then
-     * registers a one-shot ACTION_BOND_STATE_CHANGED receiver filtered on
-     * this MAC and waits for BOND_BONDED (success) or BOND_NONE-after-
-     * BONDING (failure, GATT still usable). Always completes the future
-     * after a hard timeout so a stuck bond can't deadlock the pair flow.
-     */
-    private void waitForBondThenComplete(BluetoothDevice device,
-                                         CompletableFuture<Boolean> future,
-                                         int initialState) {
-        final String macTarget = device.getAddress();
-        final IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
-        final BroadcastReceiver[] holder = new BroadcastReceiver[1];
-        final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
-
-        final Runnable timeout = () -> {
-            if (future.isDone()) return;
-            try { activity.unregisterReceiver(holder[0]); } catch (Exception ignored) {}
-            int state = device.getBondState();
-            Log.w(TAG, "bond timeout for " + macTarget + " state=" + state + "; completing anyway");
-            future.complete(true); // GATT is up; bond may still land later
-        };
-
-        holder[0] = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context ctx, Intent intent) {
-                BluetoothDevice d = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
-                if (d == null || !macTarget.equalsIgnoreCase(d.getAddress())) return;
-                int state = d.getBondState();
-                if (state == BluetoothDevice.BOND_BONDED) {
-                    Log.i(TAG, "bond completed " + macTarget);
-                    handler.removeCallbacks(timeout);
-                    try { activity.unregisterReceiver(this); } catch (Exception ignored) {}
-                    if (!future.isDone()) future.complete(true);
-                } else if (state == BluetoothDevice.BOND_NONE) {
-                    // Final state BOND_NONE means the bond was rejected or
-                    // cancelled. GATT is still up so the user can control
-                    // this session; we just won't have a cached catalog for
-                    // the next one. Don't fail the future.
-                    Log.w(TAG, "bond rejected/cancelled for " + macTarget);
-                    handler.removeCallbacks(timeout);
-                    try { activity.unregisterReceiver(this); } catch (Exception ignored) {}
-                    if (!future.isDone()) future.complete(true);
-                }
-                // BOND_BONDING: keep waiting.
-            }
-        };
-        activity.registerReceiver(holder[0], filter);
-
-        if (initialState == BluetoothDevice.BOND_NONE) {
-            Log.d(TAG, "createBond() " + macTarget);
-            device.createBond();
-        }
-        handler.postDelayed(timeout, 20_000L);
     }
 
     // Disconnect all devices
