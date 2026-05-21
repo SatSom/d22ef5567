@@ -4,13 +4,20 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 import com.pec.cubes.MainActivity;
 import com.pec.cubes.R;
@@ -40,11 +47,70 @@ public class BleSyncService extends Service {
     private static final String CHANNEL_ID = "cube_ble_sync";
     private static final int NOTIFICATION_ID = 1001;
 
+    /** Small delay after BT comes back ON before we kick reconnectAllSaved.
+     *  Lets the OS bring its own ACL link up so adaptor.connect() doesn't
+     *  race a still-down stack. */
+    private static final long BT_ON_RECONNECT_DELAY_MS = 1500L;
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    /**
+     * Listens for two events that signal "links are back, kick the SDK":
+     *   - BluetoothAdapter.ACTION_STATE_CHANGED -> STATE_ON: user toggled
+     *     Bluetooth off then on. Our SDK adaptors stayed in Java memory but
+     *     their underlying GATT links were torn down by the OS; we need to
+     *     redo adaptor.connect() now so the next app open isn't waiting on
+     *     a fresh ~7 s GATT discovery.
+     *   - BluetoothDevice.ACTION_ACL_CONNECTED for a saved MAC: the aid was
+     *     power-cycled (or returned to range) and the OS just re-established
+     *     the ACL link. Chase it immediately with our SDK reconnect for
+     *     that specific Device.
+     */
+    private final BroadcastReceiver btReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context ctx, Intent intent) {
+            String action = intent.getAction();
+            if (action == null) return;
+            if (BluetoothAdapter.ACTION_STATE_CHANGED.equals(action)) {
+                int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE,
+                        BluetoothAdapter.ERROR);
+                Log.d(TAG, "BT state change: " + state);
+                if (state == BluetoothAdapter.STATE_ON) {
+                    // De-dupe any pending reconnect kick before posting a new one.
+                    mainHandler.removeCallbacksAndMessages(BT_RECONNECT_TOKEN);
+                    mainHandler.postAtTime(
+                            () -> DeviceManager.getInstance().reconnectAllSaved(),
+                            BT_RECONNECT_TOKEN,
+                            android.os.SystemClock.uptimeMillis() + BT_ON_RECONNECT_DELAY_MS);
+                }
+            } else if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(action)) {
+                BluetoothDevice d = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+                if (d != null && d.getAddress() != null) {
+                    Log.d(TAG, "ACL_CONNECTED " + d.getAddress());
+                    DeviceManager.getInstance().reconnectIfSaved(d.getAddress());
+                }
+            }
+        }
+    };
+
+    private final Object BT_RECONNECT_TOKEN = new Object();
+
     @Override
     public void onCreate() {
         super.onCreate();
         Log.i(TAG, "onCreate");
         createNotificationChannel();
+        registerBtReceiver();
+    }
+
+    private void registerBtReceiver() {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
+        filter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
+        // RECEIVER_NOT_EXPORTED: we only care about system-sourced broadcasts.
+        // Required form on Android 14+, harmless on older.
+        ContextCompat.registerReceiver(this, btReceiver, filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Override
@@ -86,6 +152,8 @@ public class BleSyncService extends Service {
     @Override
     public void onDestroy() {
         Log.i(TAG, "onDestroy");
+        mainHandler.removeCallbacksAndMessages(BT_RECONNECT_TOKEN);
+        try { unregisterReceiver(btReceiver); } catch (IllegalArgumentException ignored) {}
         super.onDestroy();
     }
 
