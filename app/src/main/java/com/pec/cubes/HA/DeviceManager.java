@@ -369,11 +369,21 @@ public class DeviceManager {
                 new Handler(Looper.getMainLooper()).post(() ->
                         Toast.makeText(context, device.getDeviceData().getSide() + " .: connected :."/*"msg: ok"*/, Toast.LENGTH_SHORT).show()
                 );
-                future.complete(true);
+                // Was: future.complete(true) - too early. Fires at the SDK's
+                // kConnected event, before verifyConnect's unlock +
+                // initializeDevice + parameter reads have populated
+                // volume/battery LiveData. That caused the dashes-on-first-pair
+                // symptom (navigate to HomeFragment, sliders bound to default
+                // values, no readings yet). Move completion to onDeepSuccess.
             }
 
             @Override
             public void onDeepSuccess() {
+                // Fired by Device after verifyConnect completes (detectDevice
+                // + unlock + initializeDevice + scratch/parameter reads). At
+                // this point volume/battery/memory LiveData are populated and
+                // HomeFragment can paint real numbers.
+                future.complete(true);
             }
 
             @Override
