@@ -320,19 +320,76 @@ public class DeviceListFragment extends Fragment {
     private void startSearch2() {
 
         pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
-                .setTitleText("Searching...");
+                .setTitleText("Searching for hearing aids…");
         pDialog.show();
         pDialog.setCancelable(false);
 
+        // Two-phase first-pair flow. Phase 1: connectToFirstHearingAids
+        // (OS bond + SDK adaptor setup, ends in PARTIAL_SUCCESS or CONNECTED).
+        // Phase 2: wait until BOTH aids' battery + volume + memory + connected
+        // signals are populated. Without phase 2 the dialog dismissed at
+        // PARTIAL_SUCCESS and the user could enter HomeFragment with one side
+        // still mid-handshake. Timeout 180 s so the slowest peer (~2 min in
+        // observed cases) still resolves cleanly.
+        final long startTs = System.currentTimeMillis();
+
         DeviceManager.getInstance().connectToFirstHearingAids(requireActivity())
-                .thenAccept(result -> {
-
-                    requireActivity().runOnUiThread(() -> {
+                .thenAccept(result -> requireActivity().runOnUiThread(() -> {
+                    if (result == DeviceManager.ConnectionStatus.NOT_CONNECTED) {
+                        long ms = System.currentTimeMillis() - startTs;
+                        Log.w(TAG, "first-pair phase-1 NOT_CONNECTED after " + ms + "ms");
                         pDialog.dismissWithAnimation();
+                        Toast.makeText(getContext(),
+                                "No hearing aids found. Make sure both are paired in Android Settings and powered on.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
 
-                        ha_adapter.notifyDataSetChanged();
-                    });
-                });
+                    long phase1Ms = System.currentTimeMillis() - startTs;
+                    Log.i(TAG, "first-pair phase-1 done in " + phase1Ms + "ms (result=" + result + "), awaiting full readiness");
+
+                    pDialog.setTitleText("Initializing both hearing aids…");
+
+                    java.util.ArrayList<HA_ItemModel> items = DeviceManager.getInstance().getItems();
+                    if (items.isEmpty()) {
+                        pDialog.dismissWithAnimation();
+                        Toast.makeText(getContext(),
+                                "Pair flow reported connected but no item was saved. Try again.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    final HA_ItemModel item = items.get(items.size() - 1);
+
+                    DeviceManager.getInstance().awaitItemFullyReady(item, 180_000L,
+                            new DeviceManager.ReadyCallback() {
+                                @Override
+                                public void onReady() {
+                                    requireActivity().runOnUiThread(() -> {
+                                        long total = System.currentTimeMillis() - startTs;
+                                        Log.i(TAG, "first-pair READY total=" + total + "ms (phase-1=" + phase1Ms + "ms phase-2=" + (total - phase1Ms) + "ms)");
+                                        if (pDialog != null) pDialog.dismissWithAnimation();
+                                        ha_adapter.notifyDataSetChanged();
+                                    });
+                                }
+
+                                @Override
+                                public void onTimeout(String missing) {
+                                    requireActivity().runOnUiThread(() -> {
+                                        long total = System.currentTimeMillis() - startTs;
+                                        Log.w(TAG, "first-pair TIMEOUT after " + total + "ms - missing: " + missing);
+                                        if (pDialog != null) pDialog.dismissWithAnimation();
+                                        // Strict policy: mark the item not-connected so the
+                                        // user can't tap into a half-broken state. They can
+                                        // retry from the same screen.
+                                        item.setConnected(false);
+                                        ha_adapter.notifyDataSetChanged();
+                                        Toast.makeText(getContext(),
+                                                "Couldn't fully initialize both hearing aids in time. Please check both are on and try again.",
+                                                Toast.LENGTH_LONG).show();
+                                    });
+                                }
+                            });
+                }));
     }
 
     private void search() {

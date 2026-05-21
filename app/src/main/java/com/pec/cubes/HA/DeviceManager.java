@@ -45,6 +45,7 @@ import android.widget.Toast;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 
 
 @SuppressLint("MissingPermission")
@@ -222,6 +223,125 @@ public class DeviceManager {
      * lands for one of our MACs - we want to chase the OS's own auto-reconnect
      * so the user doesn't pay a fresh ~7 s GATT discovery on next app open.
      */
+    /**
+     * Callback for {@link #awaitItemFullyReady}. {@link #onReady()} fires
+     * once both sides of the paired item have populated all four readiness
+     * signals (connected, battery, volume, memory). {@link #onTimeout(String)}
+     * fires if the timeout elapses first; the missing-signals string is
+     * human-readable for surfacing in toasts/logs.
+     */
+    public interface ReadyCallback {
+        void onReady();
+        void onTimeout(String missing);
+    }
+
+    /**
+     * Block (asynchronously) until both Devices of the given {@link HA_ItemModel}
+     * report fully initialised: connected + battery > 0 + volume >= 0 +
+     * memory >= 0, both sides. Used by the first-pair flow so the
+     * "Searching..." dialog doesn't dismiss until the user can actually
+     * control both aids - the previous behaviour returned PARTIAL_SUCCESS
+     * the moment one side was up and let the user into HomeFragment with
+     * the other side still mid-handshake.
+     *
+     * <p>Observers are registered on the main thread via
+     * {@code observeForever} and removed once either path resolves. A
+     * one-shot timer enforces the timeout. Idempotent against multiple
+     * resolutions via the {@code resolved} AtomicBoolean.
+     */
+    public void awaitItemFullyReady(HA_ItemModel item, long timeoutMs, ReadyCallback callback) {
+        if (item == null || item.getLeftDevice() == null || item.getRightDevice() == null) {
+            callback.onTimeout("item or its devices were null");
+            return;
+        }
+        final Device left = item.getLeftDevice();
+        final Device right = item.getRightDevice();
+        final Handler handler = new Handler(Looper.getMainLooper());
+        final AtomicBoolean resolved = new AtomicBoolean(false);
+
+        // Holders so the cleanup closure can reach the observers even though
+        // we initialise them inside the main-thread post below.
+        @SuppressWarnings("unchecked")
+        final Observer<Boolean>[] connObs   = new Observer[2];
+        @SuppressWarnings("unchecked")
+        final Observer<Double>[]  battObs   = new Observer[2];
+        @SuppressWarnings("unchecked")
+        final Observer<Integer>[] volObs    = new Observer[2];
+        @SuppressWarnings("unchecked")
+        final Observer<Integer>[] memObs    = new Observer[2];
+
+        final Runnable cleanup = () -> {
+            try { if (connObs[0] != null) left .getConnectionStatus().removeObserver(connObs[0]); } catch (Exception ignored) {}
+            try { if (connObs[1] != null) right.getConnectionStatus().removeObserver(connObs[1]); } catch (Exception ignored) {}
+            try { if (battObs[0] != null) left .getBatteryLevel()    .removeObserver(battObs[0]); } catch (Exception ignored) {}
+            try { if (battObs[1] != null) right.getBatteryLevel()    .removeObserver(battObs[1]); } catch (Exception ignored) {}
+            try { if (volObs [0] != null) left .getVolumeLive()      .removeObserver(volObs [0]); } catch (Exception ignored) {}
+            try { if (volObs [1] != null) right.getVolumeLive()      .removeObserver(volObs [1]); } catch (Exception ignored) {}
+            try { if (memObs [0] != null) left .getMemoryLive()      .removeObserver(memObs [0]); } catch (Exception ignored) {}
+            try { if (memObs [1] != null) right.getMemoryLive()      .removeObserver(memObs [1]); } catch (Exception ignored) {}
+        };
+
+        // Snapshot util - format a per-side line for logs / timeout report.
+        final java.util.function.Function<Device, String> snapshot = d -> {
+            Boolean c = d.getConnectionStatus().getValue();
+            Double  b = d.getBatteryLevel().getValue();
+            Integer v = d.getVolumeLive().getValue();
+            Integer m = d.getMemoryLive().getValue();
+            return d.getDeviceData().getSide() + "{conn=" + c + " bat=" + b + " vol=" + v + " mem=" + m + "}";
+        };
+
+        final Runnable check = () -> {
+            if (resolved.get()) return;
+            boolean leftReady = Boolean.TRUE.equals(left.getConnectionStatus().getValue())
+                    && left.getBatteryLevel().getValue() != null && left.getBatteryLevel().getValue() > 0
+                    && left.getVolumeLive().getValue()   != null && left.getVolumeLive().getValue()   >= 0
+                    && left.getMemoryLive().getValue()   != null && left.getMemoryLive().getValue()   >= 0;
+            boolean rightReady = Boolean.TRUE.equals(right.getConnectionStatus().getValue())
+                    && right.getBatteryLevel().getValue() != null && right.getBatteryLevel().getValue() > 0
+                    && right.getVolumeLive().getValue()   != null && right.getVolumeLive().getValue()   >= 0
+                    && right.getMemoryLive().getValue()   != null && right.getMemoryLive().getValue()   >= 0;
+            if (leftReady && rightReady && resolved.compareAndSet(false, true)) {
+                Log.i(TAG, "awaitItemFullyReady READY " + snapshot.apply(left) + " " + snapshot.apply(right));
+                cleanup.run();
+                callback.onReady();
+            }
+        };
+
+        final Runnable timeoutR = () -> {
+            if (resolved.compareAndSet(false, true)) {
+                String state = snapshot.apply(left) + " " + snapshot.apply(right);
+                Log.w(TAG, "awaitItemFullyReady TIMEOUT after " + timeoutMs + "ms: " + state);
+                cleanup.run();
+                callback.onTimeout(state);
+            }
+        };
+
+        handler.post(() -> {
+            connObs[0] = v -> check.run();
+            connObs[1] = v -> check.run();
+            battObs[0] = v -> check.run();
+            battObs[1] = v -> check.run();
+            volObs [0] = v -> check.run();
+            volObs [1] = v -> check.run();
+            memObs [0] = v -> check.run();
+            memObs [1] = v -> check.run();
+
+            left .getConnectionStatus().observeForever(connObs[0]);
+            right.getConnectionStatus().observeForever(connObs[1]);
+            left .getBatteryLevel()    .observeForever(battObs[0]);
+            right.getBatteryLevel()    .observeForever(battObs[1]);
+            left .getVolumeLive()      .observeForever(volObs [0]);
+            right.getVolumeLive()      .observeForever(volObs [1]);
+            left .getMemoryLive()      .observeForever(memObs [0]);
+            right.getMemoryLive()      .observeForever(memObs [1]);
+
+            // One eager check in case the LiveData were already populated
+            // by warm-init before this helper was called.
+            check.run();
+            handler.postDelayed(timeoutR, timeoutMs);
+        });
+    }
+
     public void reconnectAllSaved() {
         if (itemList == null || itemList.isEmpty()) return;
         Log.d(TAG, "reconnectAllSaved (" + itemList.size() + " item(s))");
