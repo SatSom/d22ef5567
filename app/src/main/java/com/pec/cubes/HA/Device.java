@@ -104,6 +104,24 @@ public class Device {
     private final DeviceData deviceData;
 
     /**
+     * Per-Device serial write queue. ProductManager.getWirelessControl()
+     * returns ONE singleton shared by both left and right Device instances,
+     * so a binaural setVolume must atomically (a) point that singleton at
+     * THIS Device's CommunicationAdaptor via setCommunicationAdaptor(), then
+     * (b) call setVolume - if the OTHER Device's setVolume slips between
+     * those two calls, our write lands on the wrong aid. The queue
+     * serialises writes per-Device and the synchronized(wc) block inside
+     * each runnable serialises the (re-target + write) pair against the
+     * peer Device. For volume (coalesce=true) rapid slider bursts collapse
+     * to one effective SDK call; for memory (coalesce=false) every tap
+     * goes through in order.
+     *
+     * Ported from the stable Cube-build-7822bca reference - see
+     * HA/WriteQueue.java.
+     */
+    private final WriteQueue writeQueue;
+
+    /**
      * EXPERIMENT (reversible): after the first/OS-bonded aid is up, its system
      * memory yields the binaural peer's MAC. The original author sketched a
      * peer Device here (Device.java:636) but left it commented out and never
@@ -252,6 +270,8 @@ public class Device {
     // سازنده کامل: فقط در DeviceManager استفاده کن
     public Device(DeviceData data) {
         this.deviceData = data;
+        this.writeQueue = new WriteQueue(
+                (data != null && data.getSide() != null) ? data.getSide().name() : "device");
 //        init(); // همه چی اینجا اجرا میشه
     }
 
@@ -283,24 +303,31 @@ public class Device {
 
     public boolean setVolume(int value)
     {
+        if (wirelessControl == null) return false;
         // Record the UI-scale value the user asked for BEFORE issuing the
         // write, so the receiver can recognise a matching echo and reject
-        // mismatches inside PENDING_TIMEOUT_MS. Caller-side optimistic
-        // updates aren't affected - the slider already moved to `value`;
-        // we just stop the SDK echo from snapping it back to a quantised
-        // neighbour.
+        // mismatches inside PENDING_TIMEOUT_MS.
         pendingWrittenVolume = value;
         pendingVolumeWriteAtMs = SystemClock.uptimeMillis();
-        int scaled = value * 10;
-        try {
-            if (wirelessControl == null) return false;
-
-            wirelessControl.setVolume(scaled);
-            return true;
-        } catch (ArkException e) {
-            Log.e(TAG, "can't set volume because " + e.getMessage());
-            return false;
-        }
+        final int scaled = value * 10;
+        final WirelessControl wc = wirelessControl;
+        final CommunicationAdaptor adaptor = communicationAdaptor;
+        writeQueue.submit("volume", true, () -> {
+            try {
+                // Lock on the shared WirelessControl so the (setAdaptor +
+                // setVolume) pair is atomic - otherwise the peer Device's
+                // thread can re-target between these two calls and our write
+                // lands on the wrong adaptor. Ported from the stable
+                // Cube-build-7822bca pattern.
+                synchronized (wc) {
+                    wc.setCommunicationAdaptor(adaptor);
+                    wc.setVolume(scaled);
+                }
+            } catch (ArkException e) {
+                Log.e(TAG, "can't set volume because " + e.getMessage());
+            }
+        });
+        return true;
     }
 
     public int getMemory()
@@ -369,18 +396,25 @@ public class Device {
                 memory = ParameterSpace.kNvmMemory8;
                 break;
         }
+        if (wirelessControl == null) return false;
         // Open the suppression window so any in-flight echo from the previous
         // memory state can't override the user's just-issued selection.
         pendingMemoryWriteAtMs = SystemClock.uptimeMillis();
-        try {
-            if (wirelessControl == null) return false;
-
-            wirelessControl.setCurrentMemory(memory);
-            return true;
-        } catch (ArkException e) {
-            Log.e(TAG, "can't set memory because " + e.getMessage());
-            return false;
-        }
+        final ParameterSpace target = memory;
+        final WirelessControl wc = wirelessControl;
+        final CommunicationAdaptor adaptor = communicationAdaptor;
+        writeQueue.submit("memory", false, () -> {
+            try {
+                // Same atomicity requirement as setVolume - see comment there.
+                synchronized (wc) {
+                    wc.setCommunicationAdaptor(adaptor);
+                    wc.setCurrentMemory(target);
+                }
+            } catch (ArkException e) {
+                Log.e(TAG, "can't set memory because " + e.getMessage());
+            }
+        });
+        return true;
     }
 
 
