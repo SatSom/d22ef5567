@@ -135,7 +135,7 @@ public class DeviceManager {
             SDKEventManager.instance().setProductManager(productManager);
             SDKEventManager.instance().execute();
         } catch (ArkException e) {
-            Log.e(TAG, "************************** I can't because of " + e.getMessage());
+            Log.e(TAG, "SDK event manager failed to start: " + e.getMessage());
         }
 
         loadFromPrefs(context);

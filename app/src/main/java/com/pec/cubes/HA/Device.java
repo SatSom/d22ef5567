@@ -404,12 +404,11 @@ public class Device {
                 communicationAdaptor.setEventHandler(DeviceManager.getProductManager().getEventHandler());
                 wirelessControl = DeviceManager.getProductManager().getWirelessControl();
                 wirelessControl.setCommunicationAdaptor(communicationAdaptor);
-                Log.e(TAG, "*********************************************");
+                Log.d(TAG, "adaptor wired for " + deviceData.getAddress() + ", connecting...");
                 toConnectDevice();
             } catch (ArkException e) {
-                Log.e(TAG, e.getMessage());
+                Log.e(TAG, "adaptor wiring failed for " + deviceData.getAddress() + ": " + e.getMessage());
             }
-            Log.e(TAG, "-------------------------" + deviceData.getAddress());
         });
     }
 
@@ -491,7 +490,7 @@ public class Device {
     }
 
     private void whenConnected() {
-        Log.v(TAG, "********* whenConnected *************** thread " + Thread.currentThread());
+        Log.d(TAG, "whenConnected " + deviceData.getAddress());
         try {
             updateBattery(wirelessControl.getBatteryLevel());
             updateConnection(true);
@@ -547,7 +546,7 @@ public class Device {
     }
 
     private void whenNewConnected() {
-        Log.v(TAG, "++++++++++++++++++++++++++++++++++ thread" + Thread.currentThread());
+        Log.d(TAG, "whenNewConnected " + deviceData.getAddress());
         try {
             updateBattery(wirelessControl.getBatteryLevel());
 
@@ -716,7 +715,7 @@ public class Device {
 
 //                Log.i(TAG, "info memory: " + wirelessControl.getCurrentMemory().name() +
 //                        ", " + wirelessControl.getCurrentMemory().value());
-                Log.v(TAG, "**OK device **");
+                Log.i(TAG, "verifyConnect complete for " + deviceData.getAddress());
 
             } catch (Exception e) {
                 Log.e(TAG, "I Can't to detect device because " + e.getMessage());
@@ -776,30 +775,25 @@ public class Device {
             if (data.address.equals(deviceData.getAddress())) {
                 connectionStatus = data.connectionStatus;
                 if (WirelessCommunicationAdaptorStateType.kDisconnected.ordinal() == data.connectionStatus) {
-
-                    Log.v(TAG, "my hear ;D " + deviceData.getSide() + " DISCONNECTed!!!");
+                    Log.i(TAG, "kDisconnected " + deviceData.getSide() + " " + deviceData.getAddress());
                     whenDisconnected();
                 } else if (WirelessCommunicationAdaptorStateType.kConnected.ordinal() == data.connectionStatus) {
-
-                    Log.v(TAG, "my hear ;D " + deviceData.getSide() + " CONNECT!!!");
+                    Log.i(TAG, "kConnected " + deviceData.getSide() + " " + deviceData.getAddress());
                     // Null-guard: warm-init may bring this up before any
                     // softConnect-attached listener exists. setConnectionListener
                     // catches that case by firing onSuccess on attach.
                     if (connectionDeviceCallback != null)
                         connectionDeviceCallback.onSuccess();
-                    if (DeviceManager.getInstance().isSavedAddress(deviceData.getAddress()))
-                    {
-                        Log.v(TAG, "whenConnected");
+                    if (DeviceManager.getInstance().isSavedAddress(deviceData.getAddress())) {
                         whenConnected();
-                    }
-                    else
-                    {
-                        Log.v(TAG, "whenNewConnected");
+                    } else {
                         whenNewConnected();
                     }
                 }
-                else
-                    Log.e(TAG, "i dont know that");
+                else {
+                    Log.d(TAG, "ignored adaptor state " + data.connectionStatus
+                            + " for " + deviceData.getAddress());
+                }
 //                issueConfigurationChangedEvent();
             }
         }
