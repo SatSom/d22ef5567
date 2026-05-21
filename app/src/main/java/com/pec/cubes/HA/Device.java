@@ -2,6 +2,7 @@ package com.pec.cubes.HA;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -132,12 +133,27 @@ public class Device {
     // در volumeChangeEvent:
     private EventReceiver<VolumeChangeEvent> volumeChangeEvent = new EventReceiver<VolumeChangeEvent>() {
         @Override public void onEvent(String name, VolumeChangeEvent data) {
-            if (data.address.equals(deviceData.getAddress())) {
-                int v = data.volume / 10; // ← یکسان‌سازی
-                if (volume != v) {
-                    volume = v;
-                    volumeLive.postValue(v);   // ← Reactive
+            if (!data.address.equals(deviceData.getAddress())) return;
+            // Math.round (not integer truncation) so a quantised echo of e.g.
+            // 85 maps to UI 9 instead of UI 8 - matches the user's intent
+            // when the aid landed half a step off.
+            int v = (int) Math.round(data.volume / 10.0);
+            Integer pending = pendingWrittenVolume;
+            long age = SystemClock.uptimeMillis() - pendingVolumeWriteAtMs;
+            if (pending != null && age < PENDING_TIMEOUT_MS) {
+                if (v == pending) {
+                    pendingWrittenVolume = null;   // echo matched, accept
+                } else {
+                    Log.d(TAG, "suppress stale volume echo: incoming=" + v
+                            + " pending=" + pending);
+                    return;
                 }
+            } else {
+                pendingWrittenVolume = null;        // window expired
+            }
+            if (volume != v) {
+                volume = v;
+                volumeLive.postValue(v);
             }
         }
     };
@@ -164,21 +180,53 @@ public class Device {
     private EventReceiver<CurrentMemoryCharacteristicChangedEvent> currentMemoryChangedEventHandler = new EventReceiver<CurrentMemoryCharacteristicChangedEvent>() {
         @Override
         public void onEvent(String name, CurrentMemoryCharacteristicChangedEvent data) {
-            if (data.address.equals(deviceData.getAddress())) {
-                if (data.currentMemory != currentMemory) {
-                    try {
-                        Log.e(TAG, "m1: " + data.currentMemory + ", m2EC: " + wirelessControl.getECMemory());
-                    }
-                    catch (ArkException e) {
-                        Log.e(TAG, "can't get memory because " + e.getMessage());
-                    }
-
-                    currentMemory = data.currentMemory;
-                    memoryLive.postValue(currentMemory);
+            if (!data.address.equals(deviceData.getAddress())) return;
+            // Time-windowed suppression. The memory event's int code does
+            // NOT share the UI's 0..N scale (it's the ParameterSpace enum
+            // ordinal), so we can't value-compare against our pending write
+            // - we just drop ANY echo inside the window. After it expires
+            // we trust whatever the SDK reports.
+            long age = SystemClock.uptimeMillis() - pendingMemoryWriteAtMs;
+            if (age < PENDING_TIMEOUT_MS) {
+                Log.d(TAG, "suppress memory echo within pending window: incoming="
+                        + data.currentMemory);
+                return;
+            }
+            if (data.currentMemory != currentMemory) {
+                try {
+                    Log.e(TAG, "m1: " + data.currentMemory + ", m2EC: " + wirelessControl.getECMemory());
                 }
+                catch (ArkException e) {
+                    Log.e(TAG, "can't get memory because " + e.getMessage());
+                }
+
+                currentMemory = data.currentMemory;
+                memoryLive.postValue(currentMemory);
             }
         }
     };
+
+    /**
+     * Expected-echo suppression window. After we issue a setVolume /
+     * setCurrentMemory write, the SDK fires its own change event with the
+     * value the aid actually applied - which may NOT match what we asked
+     * for. Two real-world cases:
+     *  - Quantisation: we send 90 (UI value 9 * 10), the aid clamps to 85,
+     *    echo arrives as 85, integer-div 85/10 = 8 -> slider snaps from
+     *    9 to 8 on release.
+     *  - Stale event: the SDK sometimes fires the *previous* value once
+     *    more right after we submit a new one.
+     * For PENDING_TIMEOUT_MS ms after a write, the receiver compares the
+     * incoming value against the last write and DROPS mismatches. After
+     * the window expires we treat the next event as authoritative.
+     */
+    private static final long PENDING_TIMEOUT_MS = 1500L;
+    private volatile Integer pendingWrittenVolume = null;   // UI-scale (1..10)
+    private volatile long pendingVolumeWriteAtMs = 0L;
+    private volatile long pendingMemoryWriteAtMs = 0L;       // memory uses
+            // ParameterSpace enum, so we only window the time - any incoming
+            // event during the window is dropped, since the event's int code
+            // doesn't share the user-side 0..N scale.
 
     /**
      * The volume of the hearing aid, we expect this to be 5 by default
@@ -224,7 +272,9 @@ public class Device {
         if(wirelessControl == null)    return -1;
 
         try {
-            return wirelessControl.getVolume() /10;
+            // Math.round (not integer truncation) - see the comment on
+            // volumeChangeEvent. Keeps reads consistent with the receiver.
+            return (int) Math.round(wirelessControl.getVolume() / 10.0);
         } catch (ArkException e) {
             Log.e(TAG, "can't get volume because " + e.getMessage());
             return -1;
@@ -233,11 +283,19 @@ public class Device {
 
     public boolean setVolume(int value)
     {
-        value *= 10;
+        // Record the UI-scale value the user asked for BEFORE issuing the
+        // write, so the receiver can recognise a matching echo and reject
+        // mismatches inside PENDING_TIMEOUT_MS. Caller-side optimistic
+        // updates aren't affected - the slider already moved to `value`;
+        // we just stop the SDK echo from snapping it back to a quantised
+        // neighbour.
+        pendingWrittenVolume = value;
+        pendingVolumeWriteAtMs = SystemClock.uptimeMillis();
+        int scaled = value * 10;
         try {
             if (wirelessControl == null) return false;
 
-            wirelessControl.setVolume(value);
+            wirelessControl.setVolume(scaled);
             return true;
         } catch (ArkException e) {
             Log.e(TAG, "can't set volume because " + e.getMessage());
@@ -311,6 +369,9 @@ public class Device {
                 memory = ParameterSpace.kNvmMemory8;
                 break;
         }
+        // Open the suppression window so any in-flight echo from the previous
+        // memory state can't override the user's just-issued selection.
+        pendingMemoryWriteAtMs = SystemClock.uptimeMillis();
         try {
             if (wirelessControl == null) return false;
 
@@ -521,7 +582,7 @@ public class Device {
             // done - leaving HomeFragment to paint default LiveData and
             // produce the dashes-on-first-pair / dashes-on-warm-tap symptom.
             CompletableFuture<Integer> volF = CompletableFuture.supplyAsync(() -> {
-                try { return wirelessControl.getVolume() / 10; }
+                try { return (int) Math.round(wirelessControl.getVolume() / 10.0); }
                 catch (ArkException e) { Log.e(TAG, "vol init read failed: " + e.getMessage()); return -1; }
             });
 
@@ -585,7 +646,7 @@ public class Device {
                     if (connectDeviceState)
                     {
                         CompletableFuture.supplyAsync(() -> {
-                            try { return wirelessControl.getVolume() / 10; }
+                            try { return (int) Math.round(wirelessControl.getVolume() / 10.0); }
                             catch (ArkException e) { Log.e(TAG, "new vol init read failed: " + e.getMessage()); return -1; }
                         }).thenAccept(v -> {
                             if (v >= 0) { volume = v; volumeLive.postValue(v); }
