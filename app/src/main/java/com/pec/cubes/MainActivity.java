@@ -172,16 +172,6 @@ public class MainActivity extends AppCompatActivity
     BatteryView leftBatteryView, rightBatteryView;
     TextView leftBatteryTV, rightBatteryTV;
 
-    /**
-     * One-shot Android 13+ POST_NOTIFICATIONS permission request. Without
-     * it the foreground service still runs, but the notification is hidden
-     * which makes some OEMs more aggressive about killing the service.
-     */
-    private final androidx.activity.result.ActivityResultLauncher<String>
-            requestPostNotificationsLauncher = registerForActivityResult(
-                    new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-                    granted -> Log.d(TAG, "POST_NOTIFICATIONS granted=" + granted));
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -190,12 +180,6 @@ public class MainActivity extends AppCompatActivity
 //        binding = ActivityMainBinding.inflate(getLayoutInflater());
 //        setContentView(binding.getRoot());
         setContentView(R.layout.activity_main);
-
-        // Ask for POST_NOTIFICATIONS (Android 13+) and a battery-optimization
-        // exemption on first launch. Both improve foreground-service survival;
-        // both are skipped silently if already granted / declined.
-        maybeRequestPostNotifications();
-        maybeRequestBatteryOptimizationExemption();
 
 //        window.setFlags(
 //                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
@@ -399,52 +383,6 @@ public class MainActivity extends AppCompatActivity
 */
 
 
-    }
-
-    /**
-     * Request POST_NOTIFICATIONS on Android 13+. We use the
-     * ActivityResultContracts launcher (registered as a field above);
-     * no-op on older Android where the permission is auto-granted at
-     * install time. Idempotent - launcher.launch() is a no-op if already
-     * granted.
-     */
-    private void maybeRequestPostNotifications() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
-        if (ContextCompat.checkSelfPermission(this,
-                Manifest.permission.POST_NOTIFICATIONS)
-                == PackageManager.PERMISSION_GRANTED) return;
-        requestPostNotificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
-    }
-
-    /** Prefs key flagging that we've already shown the battery-opt
-     *  exemption dialog at least once. Don't nag if the user declined. */
-    private static final String PREF_BATTERY_OPT_PROMPTED = "battery_opt_prompted";
-
-    /**
-     * Show the system "ignore battery optimization" dialog at most once
-     * per install. Without it Oplus / Realme (and most aggressive OEMs)
-     * will eventually kill our foreground service while backgrounded,
-     * causing a cold-start hit on next open. The OS-shown dialog asks
-     * the user to confirm; we don't trigger it again whether they accept
-     * or decline so we never nag.
-     */
-    private void maybeRequestBatteryOptimizationExemption() {
-        android.os.PowerManager pm =
-                (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
-        if (pm == null) return;
-        if (pm.isIgnoringBatteryOptimizations(getPackageName())) return;
-        android.content.SharedPreferences prefs =
-                getSharedPreferences("DevicePreferences", MODE_PRIVATE);
-        if (prefs.getBoolean(PREF_BATTERY_OPT_PROMPTED, false)) return;
-        prefs.edit().putBoolean(PREF_BATTERY_OPT_PROMPTED, true).apply();
-        try {
-            android.content.Intent i = new android.content.Intent(
-                    android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-            i.setData(android.net.Uri.parse("package:" + getPackageName()));
-            startActivity(i);
-        } catch (android.content.ActivityNotFoundException e) {
-            Log.w(TAG, "battery-opt dialog not available on this device: " + e.getMessage());
-        }
     }
 
     @Override
