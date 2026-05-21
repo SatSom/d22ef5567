@@ -372,29 +372,12 @@ public class HomeFragment extends Fragment {
 
         vm.isLeftConnected().observe(getViewLifecycleOwner(), c -> {
             leftAvailable = c;
-//            Toast.makeText(this.getContext(), "L: " + c, Toast.LENGTH_SHORT).show();
-
-            if (Boolean.FALSE.equals(c) && !rightAvailable && init) {
-                requireActivity().runOnUiThread(() -> {
-                    // The old toast said "Disconnected or Low Battery" on every
-                    // dropped link, conflating BLE timeouts with actual low
-                    // battery (logs proved this: 42% battery + GATT status 8
-                    // timeout still produced the low-battery message). Decide
-                    // by looking at the most recent battery reading we have.
-                    Double bL = vm.getLeftBattery().getValue();
-                    Double bR = vm.getRightBattery().getValue();
-                    final double LOW_BATTERY_THRESHOLD = 15.0;
-                    boolean lowBattery =
-                            (bL != null && bL >= 0 && bL < LOW_BATTERY_THRESHOLD)
-                            || (bR != null && bR >= 0 && bR < LOW_BATTERY_THRESHOLD);
-                    String msg = lowBattery
-                            ? "Hearing aid battery low"
-                            : "Hearing aid disconnected — reconnecting…";
-                    Toast.makeText(this.getContext(), msg, Toast.LENGTH_SHORT).show();
-                    NavHostFragment.findNavController(HomeFragment.this).popBackStack();
-                });
-            }
-
+            // No popup or popBack when a side reports disconnected. The list
+            // page already reflects connection state via its observers; if the
+            // user wants to retry, they can back out and re-tap. The old toast
+            // (any of its variants - "Low Battery", "Disconnected -
+            // reconnecting...") was unanimously found intrusive and was
+            // firing on every transient BLE drop anyway.
         });
         vm.isRightConnected().observe(getViewLifecycleOwner(), c -> {
             rightAvailable = c;
