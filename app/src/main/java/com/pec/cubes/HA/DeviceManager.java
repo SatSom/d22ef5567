@@ -125,7 +125,15 @@ public class DeviceManager {
         return productManager;
     }
 
-    public void firstTimeInitialisation(Context context) {
+    /** Idempotency guard for firstTimeInitialisation. Both SplashActivity and
+     *  MainActivity now call into it; the second caller no-ops. Without this
+     *  loadFromPrefs would build itemList twice (loadItems appends without
+     *  clearing) and we'd end up with duplicate HA_ItemModels. */
+    private static volatile boolean firstTimeInitDone = false;
+
+    public synchronized void firstTimeInitialisation(Context context) {
+        if (firstTimeInitDone) return;
+        firstTimeInitDone = true;
         BleUtil.BleManager_Init(context);
         SDKSUtils.instance().extractLib(context);
         productManager = SDKSUtils.instance().getProductManager();
