@@ -189,6 +189,36 @@ public class DeviceManager {
         return modelList;
     }
 
+    /**
+     * Pre-warm the SDK connection for every saved item on a background thread.
+     * Called once from MainActivity.onCreate so by the time the user has gone
+     * past the splash screen and reached the list, much of the
+     * adaptor.connect() + verifyConnect() chain has already run. When the user
+     * taps a row softConnect's device.init() becomes a no-op (initStarted
+     * guard) and softConnect2LIB sees Device.isConnected already true via
+     * setConnectionListener's race-fix, completing the future immediately.
+     *
+     * Safe-fail: if aids are off / out of range, adaptor.connect throws
+     * inside the async block; the failure is logged inside Device and the
+     * user still has the normal softConnect path on tap.
+     */
+    public void warmInitSavedPair(Context context) {
+        if (itemList == null || itemList.isEmpty()) return;
+        Log.d(TAG, "warmInitSavedPair: pre-warming " + itemList.size() + " saved item(s)");
+        CompletableFuture.runAsync(() -> {
+            for (HA_ItemModel item : itemList) {
+                try {
+                    Device left = item.getLeftDevice();
+                    Device right = item.getRightDevice();
+                    if (left != null) left.init();
+                    if (right != null) right.init();
+                } catch (Exception e) {
+                    Log.w(TAG, "warmInitSavedPair: skipping item due to " + e.getMessage());
+                }
+            }
+        });
+    }
+
 
     // حذف دستگاه با index از لیست
     /*public void removeDeviceByIndex(Context context, int index) {// TODO modify

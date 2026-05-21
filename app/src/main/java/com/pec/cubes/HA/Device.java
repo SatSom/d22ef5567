@@ -3,6 +3,7 @@ package com.pec.cubes.HA;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -63,8 +64,26 @@ public class Device {
      */
     public int connectionStatus = 1;
     private ConnectionDeviceCallback connectionDeviceCallback;
+
+    /**
+     * Guards Device.init() so the heavy setWirelessControlAndMemoryValues()
+     * (new CommunicationAdaptor + adaptor.connect() + verifyConnect chain)
+     * runs at most once per Device. Lets MainActivity warm-init in the
+     * background while the user is still on the splash screen; if the user
+     * then taps a row, softConnect.init() becomes a no-op and softConnect2LIB
+     * just waits for the listener to fire - which we also pre-fire below if
+     * the connection already completed before the listener was attached.
+     */
+    private final AtomicBoolean initStarted = new AtomicBoolean(false);
+
     public void setConnectionListener(ConnectionDeviceCallback listener) {
         this.connectionDeviceCallback = listener;
+        // Race fix: if init had already brought the link up before softConnect
+        // attached its listener, the kConnected event already fired and the
+        // listener would otherwise wait forever on softConnect2LIB.future.
+        if (listener != null && Boolean.TRUE.equals(isConnected.getValue())) {
+            try { listener.onSuccess(); } catch (Exception ignored) {}
+        }
     }
 //    private final List<DeviceStatusListener> listeners = new ArrayList<>();
 
@@ -175,7 +194,10 @@ public class Device {
 
     // متد init مستقل (موقع canConnect دوباره نمی‌زنیم)
     public void init() {
-
+        if (!initStarted.compareAndSet(false, true)) {
+            Log.d(TAG, "init: already started for " + deviceData.getAddress() + ", skipping");
+            return;
+        }
         Log.d(TAG, "**initialize device **");
         initParameters();
         setWirelessControlAndMemoryValues();
@@ -686,10 +708,14 @@ public class Device {
 
             } catch (Exception e) {
                 Log.e(TAG, "I Can't to detect device because " + e.getMessage());
-                connectionDeviceCallback.onFailure(e.getMessage());
+                // Null-guard: warm-init from MainActivity runs verifyConnect()
+                // without attaching a listener (softConnect attaches one later).
+                if (connectionDeviceCallback != null)
+                    connectionDeviceCallback.onFailure(e.getMessage());
                 return false;
             }
-            connectionDeviceCallback.onDeepSuccess();
+            if (connectionDeviceCallback != null)
+                connectionDeviceCallback.onDeepSuccess();
             return true;
         });
     }
@@ -742,7 +768,11 @@ public class Device {
                 } else if (WirelessCommunicationAdaptorStateType.kConnected.ordinal() == data.connectionStatus) {
 
                     Log.v(TAG, "my hear ;D " + deviceData.getSide() + " CONNECT!!!");
-                    connectionDeviceCallback.onSuccess();
+                    // Null-guard: warm-init may bring this up before any
+                    // softConnect-attached listener exists. setConnectionListener
+                    // catches that case by firing onSuccess on attach.
+                    if (connectionDeviceCallback != null)
+                        connectionDeviceCallback.onSuccess();
                     if (DeviceManager.getInstance().isSavedAddress(deviceData.getAddress()))
                     {
                         Log.v(TAG, "whenConnected");

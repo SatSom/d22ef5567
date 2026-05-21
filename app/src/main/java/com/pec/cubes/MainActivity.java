@@ -212,6 +212,12 @@ public class MainActivity extends AppCompatActivity
         connectionManager.setPermissionCallback(this);
 
         DeviceManager.getInstance().firstTimeInitialisation(this);
+        // Pre-warm SDK connection for saved aids in the background so by the
+        // time the user reaches the list and taps a row, init() + connect +
+        // verifyConnect are already done. softConnect on tap becomes a no-op
+        // for init (initStarted guard) and immediately succeeds via the
+        // setConnectionListener race-fix - no more long "Connecting..." wait.
+        DeviceManager.getInstance().warmInitSavedPair(this);
 
         SharedViewModel vm = new ViewModelProvider(this).get(SharedViewModel.class);
 
