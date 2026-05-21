@@ -372,15 +372,12 @@ public class HomeFragment extends Fragment {
 
         vm.isLeftConnected().observe(getViewLifecycleOwner(), c -> {
             leftAvailable = c;
-//            Toast.makeText(this.getContext(), "L: " + c, Toast.LENGTH_SHORT).show();
-
-            if (Boolean.FALSE.equals(c) && !rightAvailable && init) {
-                requireActivity().runOnUiThread(() -> {
-                Toast.makeText(this.getContext(), "Disconnected or Low Battery", Toast.LENGTH_SHORT).show();
-                    NavHostFragment.findNavController(HomeFragment.this).popBackStack();
-                });
-            }
-
+            // No popup or popBack when a side reports disconnected. The list
+            // page already reflects connection state via its observers; if the
+            // user wants to retry, they can back out and re-tap. The old toast
+            // (any of its variants - "Low Battery", "Disconnected -
+            // reconnecting...") was unanimously found intrusive and was
+            // firing on every transient BLE drop anyway.
         });
         vm.isRightConnected().observe(getViewLifecycleOwner(), c -> {
             rightAvailable = c;

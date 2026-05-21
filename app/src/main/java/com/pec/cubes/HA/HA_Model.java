@@ -90,4 +90,25 @@ public class HA_Model {
     public void setSerialNumberRight(String serialNumberRight) {
         this.serialNumberRight = serialNumberRight;
     }
+
+    /**
+     * Two HA_Models are the same physical pair iff they share the same
+     * left+right MAC addresses. Without this override, addModel_Item's dedupe
+     * guard (`if (_model.equals(newModel)) return;`) used Object reference
+     * equality and never fired, so every scan / "Add devices" appended a
+     * duplicate entry — the cause of "many Q30 in the list".
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof HA_Model)) return false;
+        HA_Model other = (HA_Model) o;
+        return java.util.Objects.equals(this.leftMacAddress,  other.leftMacAddress)
+            && java.util.Objects.equals(this.rightMacAddress, other.rightMacAddress);
+    }
+
+    @Override
+    public int hashCode() {
+        return java.util.Objects.hash(leftMacAddress, rightMacAddress);
+    }
 }

@@ -49,7 +49,6 @@ import com.ark.WirelessProgrammerType;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.onsemi.androidble.BleUtil;
-import com.pec.cubes.HA.Configuration;
 import com.pec.cubes.HA.ConnectionManager;
 import com.pec.cubes.HA.DeviceManager;
 import com.pec.cubes.Utils.Events.ScanEvent;
@@ -212,6 +211,12 @@ public class MainActivity extends AppCompatActivity
         connectionManager.setPermissionCallback(this);
 
         DeviceManager.getInstance().firstTimeInitialisation(this);
+        // Pre-warm SDK connection for saved aids in the background so by the
+        // time the user reaches the list and taps a row, init() + connect +
+        // verifyConnect are already done. softConnect on tap becomes a no-op
+        // for init (initStarted guard) and immediately succeeds via the
+        // setConnectionListener race-fix - no more long "Connecting..." wait.
+        DeviceManager.getInstance().warmInitSavedPair(this);
 
         SharedViewModel vm = new ViewModelProvider(this).get(SharedViewModel.class);
 
@@ -485,7 +490,15 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     protected void onDestroy() {
-        unregisterReceiver(mReceiver);
+        // mReceiver is never registered anywhere in this Activity, so an
+        // unconditional unregisterReceiver(mReceiver) throws
+        // IllegalArgumentException ("Receiver not registered") and crashes
+        // the app on every destroy/relaunch (config-change, etc.). Guard it.
+        try {
+            unregisterReceiver(mReceiver);
+        } catch (IllegalArgumentException ignored) {
+            // not registered — nothing to unregister
+        }
         super.onDestroy();
     }
 
@@ -554,7 +567,7 @@ public class MainActivity extends AppCompatActivity
         switch (requestCode) {
             case LOCATION_REQUEST:
                 if (canAccessLocation()) {
-                    Configuration.instance().showMessage(getString(R.string.msg_permission_granted), this);
+                    Toast.makeText(this, getString(R.string.msg_permission_granted), Toast.LENGTH_SHORT).show();
                 }
                 break;
 

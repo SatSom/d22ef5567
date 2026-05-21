@@ -3,6 +3,8 @@ package com.pec.cubes.HA;
 
 import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
@@ -42,6 +44,7 @@ import android.bluetooth.BluetoothAdapter;
 import android.widget.Toast;
 
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 
 
 @SuppressLint("MissingPermission")
@@ -60,6 +63,40 @@ public class DeviceManager {
     private ArrayList<HA_ItemModel> itemList;
     private int idConnection = -1;
     private ArrayList<HA_Model> modelList;
+
+    /**
+     * Safe defaults returned by the *Live() accessors when there is no
+     * connected pair yet (idConnection == -1, or out of range). Without these
+     * the accessors did getItems().get(-1) and crashed with
+     * IndexOutOfBoundsException the moment a fragment (e.g. MuteFragment via
+     * SharedViewModel.bindToDevices) observed them before a pair connected.
+     */
+    private static final MutableLiveData<Integer> DEFAULT_VOLUME    = new MutableLiveData<>(-1);
+    private static final MutableLiveData<Boolean> DEFAULT_CONNECTED  = new MutableLiveData<>(false);
+    private static final MutableLiveData<Double>  DEFAULT_BATTERY    = new MutableLiveData<>(0.0);
+    private static final MutableLiveData<Integer> DEFAULT_MEMORY     = new MutableLiveData<>(-1);
+
+    /** True only when idConnection points at a real entry in the item list. */
+    private boolean hasValidConnection() {
+        return idConnection >= 0 && idConnection < getItems().size();
+    }
+
+    /**
+     * The active item id. Drives which HA_ItemModel's per-side LiveData the
+     * *Live() accessors return - so SharedViewModel.bindToDevices (which is
+     * called once and snapshots the LiveData refs) needs this set BEFORE
+     * HomeFragment / MuteFragment / VolumeSplitFragment is opened. Otherwise
+     * bindToDevices captures DEFAULT_CONNECTED/DEFAULT_VOLUME forever and
+     * the UI is dashed + sliders grayed.
+     *
+     * softConnect() already sets this at line ~347 once a tap completes.
+     * The other path that needs it is the DeviceListFragment click handler's
+     * "item already connected" immediate-navigate branch (taken right after
+     * a fresh pair, when createModelAndItem set item.setConnected(true)).
+     */
+    public void setIdConnection(int id) {
+        this.idConnection = id;
+    }
 
 
     // سازنده خصوصی برای جلوگیری از نمونه‌سازی مستقیم
@@ -88,7 +125,15 @@ public class DeviceManager {
         return productManager;
     }
 
-    public void firstTimeInitialisation(Context context) {
+    /** Idempotency guard for firstTimeInitialisation. Both SplashActivity and
+     *  MainActivity now call into it; the second caller no-ops. Without this
+     *  loadFromPrefs would build itemList twice (loadItems appends without
+     *  clearing) and we'd end up with duplicate HA_ItemModels. */
+    private static volatile boolean firstTimeInitDone = false;
+
+    public synchronized void firstTimeInitialisation(Context context) {
+        if (firstTimeInitDone) return;
+        firstTimeInitDone = true;
         BleUtil.BleManager_Init(context);
         SDKSUtils.instance().extractLib(context);
         productManager = SDKSUtils.instance().getProductManager();
@@ -98,7 +143,7 @@ public class DeviceManager {
             SDKEventManager.instance().setProductManager(productManager);
             SDKEventManager.instance().execute();
         } catch (ArkException e) {
-            Log.e(TAG, "************************** I can't because of " + e.getMessage());
+            Log.e(TAG, "SDK event manager failed to start: " + e.getMessage());
         }
 
         loadFromPrefs(context);
@@ -126,7 +171,17 @@ public class DeviceManager {
 
             modelList.clear();
             if (listModel != null && !listModel.isEmpty()) {
-                modelList.addAll(listModel);
+                // Collapse duplicates already persisted from earlier runs (before
+                // HA_Model.equals existed) so a wiped/old prefs file with many
+                // repeated Q30/Q10 entries doesn't reload as a long dup list.
+                int sizeBefore = listModel.size();
+                java.util.LinkedHashSet<HA_Model> seen = new java.util.LinkedHashSet<>(listModel);
+                modelList.addAll(seen);
+                if (seen.size() != sizeBefore) {
+                    android.util.Log.d("DeviceManager",
+                            "loadFromPrefs collapsed " + sizeBefore + " entries to " + seen.size());
+                    saveToPrefs(context);
+                }
             }
             loadItems();
         }
@@ -159,6 +214,36 @@ public class DeviceManager {
 
     public ArrayList<HA_Model> getModels() {
         return modelList;
+    }
+
+    /**
+     * Pre-warm the SDK connection for every saved item on a background thread.
+     * Called once from MainActivity.onCreate so by the time the user has gone
+     * past the splash screen and reached the list, much of the
+     * adaptor.connect() + verifyConnect() chain has already run. When the user
+     * taps a row softConnect's device.init() becomes a no-op (initStarted
+     * guard) and softConnect2LIB sees Device.isConnected already true via
+     * setConnectionListener's race-fix, completing the future immediately.
+     *
+     * Safe-fail: if aids are off / out of range, adaptor.connect throws
+     * inside the async block; the failure is logged inside Device and the
+     * user still has the normal softConnect path on tap.
+     */
+    public void warmInitSavedPair(Context context) {
+        if (itemList == null || itemList.isEmpty()) return;
+        Log.d(TAG, "warmInitSavedPair: pre-warming " + itemList.size() + " saved item(s)");
+        CompletableFuture.runAsync(() -> {
+            for (HA_ItemModel item : itemList) {
+                try {
+                    Device left = item.getLeftDevice();
+                    Device right = item.getRightDevice();
+                    if (left != null) left.init();
+                    if (right != null) right.init();
+                } catch (Exception e) {
+                    Log.w(TAG, "warmInitSavedPair: skipping item due to " + e.getMessage());
+                }
+            }
+        });
     }
 
 
@@ -268,10 +353,39 @@ public class DeviceManager {
         return CompletableFuture.supplyAsync(() -> {
 
             try {
-                boolean connLeft = connect2BT(item.getLeftDevice().getDeviceData().getAddress());
-                boolean connRight = connect2BT(item.getRightDevice().getDeviceData().getAddress());
+                // Stage 5: skip connect2BT (FastBLE 10s+ connect) when the OS
+                // already considers the MAC GATT-connected in this process -
+                // e.g. warm-init in MainActivity.onCreate opened the SDK's
+                // CommunicationAdaptor which uses BluetoothGatt under the
+                // hood, so the MAC shows up in
+                // BluetoothManager.getConnectedDevices(GATT). connect2BT in
+                // that case is a no-op cost; skipping it drops warm tap from
+                // ~7 s to ~1 s. If the OS doesn't show the MAC, fall through
+                // to connect2BT as before.
+                java.util.HashSet<String> osLiveMacs = new java.util.HashSet<>();
+                try {
+                    BluetoothManager btMgr = (BluetoothManager)
+                            context.getSystemService(Context.BLUETOOTH_SERVICE);
+                    if (btMgr != null) {
+                        for (BluetoothDevice d : btMgr.getConnectedDevices(BluetoothProfile.GATT)) {
+                            if (d.getAddress() != null)
+                                osLiveMacs.add(d.getAddress().toUpperCase());
+                        }
+                    }
+                } catch (SecurityException | IllegalStateException e) {
+                    Log.w(TAG, "softConnect: OS GATT list unavailable: " + e.getMessage());
+                }
 
-                Log.d(TAG, item.getLeftDevice().getDeviceData().getAddress() + ", " +connLeft + ", " + connRight);
+                String leftMac  = item.getLeftDevice().getDeviceData().getAddress();
+                String rightMac = item.getRightDevice().getDeviceData().getAddress();
+
+                boolean connLeft  = osLiveMacs.contains(leftMac.toUpperCase())
+                        || connect2BT(leftMac);
+                boolean connRight = osLiveMacs.contains(rightMac.toUpperCase())
+                        || connect2BT(rightMac);
+
+                Log.d(TAG, leftMac + ", " + connLeft + ", " + connRight
+                        + " (osLive=" + osLiveMacs + ")");
 
                 if (!connRight && !connLeft) return ConnectionStatus.NOT_CONNECTED;
                 if (connLeft)
@@ -311,11 +425,16 @@ public class DeviceManager {
                 new Handler(Looper.getMainLooper()).post(() ->
                         Toast.makeText(context, device.getDeviceData().getSide() + " .: connected :."/*"msg: ok"*/, Toast.LENGTH_SHORT).show()
                 );
-                future.complete(true);
+                // Was: future.complete(true) - fires at kConnected, before
+                // post-connect reads have populated volume/memory LiveData,
+                // which caused the dashes-on-first-pair symptom. Both
+                // whenConnected (saved aids) and verifyConnect (new aids)
+                // now fire onDeepSuccess once their reads finish.
             }
 
             @Override
             public void onDeepSuccess() {
+                future.complete(true);
             }
 
             @Override
@@ -473,7 +592,20 @@ public class DeviceManager {
         addModel_Item(context, newHA_model, newHA_Itemmodel);
     }
 
+    /**
+     * Debug-only switch for the hardcoded fake Q30 demo pair below. The MACs
+     * here (60:C0:BF:AF:17:7A + placeholder 02:00:00:00:00:00) are invented
+     * test data, NOT real hardware, and createModelAndItemQ30 was being called
+     * unconditionally from DevicesFragment.onCreateView every time the screen
+     * opened — so a fake "Q30" always appeared in the list regardless of which
+     * real aids were present. Left in place (reversible) but off by default;
+     * flip to true only for offline UI testing without hardware.
+     */
+    public static final boolean DEBUG_INJECT_FAKE_Q30 = false;
+
     public void createModelAndItemQ30(Context context) {
+
+        if (!DEBUG_INJECT_FAKE_Q30) return;
 
         Log.d(TAG, "0--createModelAndItemQ30");
         if (isSavedAddress("60:C0:BF:AF:17:7A")) return;
@@ -491,36 +623,46 @@ public class DeviceManager {
     }
 
     public LiveData<Integer> leftVolumeLive() {
+        if (!hasValidConnection()) return DEFAULT_VOLUME;
         return getItems().get(idConnection).getLeftDevice().getVolumeLive();
     }
     public LiveData<Integer> rightVolumeLive() {
+        if (!hasValidConnection()) return DEFAULT_VOLUME;
         return getItems().get(idConnection).getRightDevice().getVolumeLive();
     }
     public LiveData<Boolean> leftConnectedLive() {
+        if (!hasValidConnection()) return DEFAULT_CONNECTED;
         return getItems().get(idConnection).getLeftDevice().getConnectionStatus();
     }
     public LiveData<Boolean> rightConnectedLive() {
+        if (!hasValidConnection()) return DEFAULT_CONNECTED;
         return getItems().get(idConnection).getRightDevice().getConnectionStatus();
     }
 
     public LiveData<Double> leftBatteryLive() {
+        if (!hasValidConnection()) return DEFAULT_BATTERY;
         return getItems().get(idConnection).getLeftDevice().getBatteryLevel();
     }
     public LiveData<Double> rightBatteryLive() {
+        if (!hasValidConnection()) return DEFAULT_BATTERY;
         return getItems().get(idConnection).getRightDevice().getBatteryLevel();
     }
 
     public LiveData<Integer> leftMemoryLive() {
+        if (!hasValidConnection()) return DEFAULT_MEMORY;
         return getItems().get(idConnection).getLeftDevice().getMemoryLive();
     }
     public LiveData<Integer> rightMemoryLive() {
+        if (!hasValidConnection()) return DEFAULT_MEMORY;
         return getItems().get(idConnection).getRightDevice().getMemoryLive();
     }
 
     public LiveData<Integer> leftMemoryECLive() {
+        if (!hasValidConnection()) return DEFAULT_MEMORY;
         return getItems().get(idConnection).getLeftDevice().getMemoryECLive();
     }
     public LiveData<Integer> rightMemoryECLive() {
+        if (!hasValidConnection()) return DEFAULT_MEMORY;
         return getItems().get(idConnection).getRightDevice().getMemoryECLive();
     }
 

@@ -3,6 +3,7 @@ package com.pec.cubes.HA;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -63,12 +64,61 @@ public class Device {
      */
     public int connectionStatus = 1;
     private ConnectionDeviceCallback connectionDeviceCallback;
+
+    /**
+     * Guards Device.init() so the heavy setWirelessControlAndMemoryValues()
+     * (new CommunicationAdaptor + adaptor.connect() + verifyConnect chain)
+     * runs at most once per Device. Lets MainActivity warm-init in the
+     * background while the user is still on the splash screen; if the user
+     * then taps a row, softConnect.init() becomes a no-op and softConnect2LIB
+     * just waits for the listener to fire - which we also pre-fire below if
+     * the connection already completed before the listener was attached.
+     */
+    private final AtomicBoolean initStarted = new AtomicBoolean(false);
+
+    /**
+     * True after the post-connect parameter reads have populated LiveData:
+     *  - saved-aid path: whenConnected's volume + memory + EC reads
+     *  - new-aid path:   verifyConnect's unlock + initializeDevice + scratch
+     * Lets softConnect2LIB safely wait for "fully ready" instead of just
+     * "kConnected fired", so HomeFragment never lands on default values.
+     */
+    private final AtomicBoolean deepInitComplete = new AtomicBoolean(false);
+
     public void setConnectionListener(ConnectionDeviceCallback listener) {
         this.connectionDeviceCallback = listener;
+        // Race fix: if init had already brought the link up (and possibly
+        // also run the deep reads) before softConnect attached its listener,
+        // synthesize the appropriate signal so softConnect2LIB.future doesn't
+        // hang for 61 s waiting for an event that already fired.
+        if (listener != null && Boolean.TRUE.equals(isConnected.getValue())) {
+            try {
+                if (deepInitComplete.get()) listener.onDeepSuccess();
+                else                       listener.onSuccess();
+            } catch (Exception ignored) {}
+        }
     }
 //    private final List<DeviceStatusListener> listeners = new ArrayList<>();
 
     private final DeviceData deviceData;
+
+    /**
+     * EXPERIMENT (reversible): after the first/OS-bonded aid is up, its system
+     * memory yields the binaural peer's MAC. The original author sketched a
+     * peer Device here (Device.java:636) but left it commented out and never
+     * compiling. This switch enables a real attempt to connect that peer
+     * directly via the SDK, bypassing the connect2BT() bond gate that returns
+     * false for the non-OS-bonded aid (the ASHA single-bond limit). Flip to
+     * false to fully revert to the original single-link behaviour.
+     */
+    public static final boolean DEBUG_TRY_PEER_CONNECT = false;
+
+    /**
+     * Retains peer Device instances so they are not GC'd and so we never spin
+     * up a second adaptor for the same peer MAC (keyed by peer MAC).
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Device> PEER_DEVICES
+            = new java.util.concurrent.ConcurrentHashMap<>();
 
     private MutableLiveData<Double> batteryLevel = new MutableLiveData<>(0.0);
 
@@ -87,7 +137,6 @@ public class Device {
                 if (volume != v) {
                     volume = v;
                     volumeLive.postValue(v);   // ← Reactive
-                    issueConfigurationChangedEvent();
                 }
             }
         }
@@ -105,7 +154,6 @@ public class Device {
 
                     currentMemoryEC = data.currentMemoryEC;
                     memoryECLive.postValue(currentMemoryEC);
-                    issueConfigurationChangedEvent();
                 }
             }
         }
@@ -127,7 +175,6 @@ public class Device {
 
                     currentMemory = data.currentMemory;
                     memoryLive.postValue(currentMemory);
-                    issueConfigurationChangedEvent();
                 }
             }
         }
@@ -148,6 +195,11 @@ public class Device {
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
+    /** Delay before retrying adaptor.connect() after a disconnect event. */
+    private static final long RECONNECT_DELAY_MS = 1500L;
+    /** Token used to de-dupe pending reconnect runnables on the main handler. */
+    private final Object RECONNECT_TOKEN = new Object();
+
 
     // سازنده کامل: فقط در DeviceManager استفاده کن
     public Device(DeviceData data) {
@@ -157,7 +209,10 @@ public class Device {
 
     // متد init مستقل (موقع canConnect دوباره نمی‌زنیم)
     public void init() {
-
+        if (!initStarted.compareAndSet(false, true)) {
+            Log.d(TAG, "init: already started for " + deviceData.getAddress() + ", skipping");
+            return;
+        }
         Log.d(TAG, "**initialize device **");
         initParameters();
         setWirelessControlAndMemoryValues();
@@ -266,16 +321,7 @@ public class Device {
             return false;
         }
     }
-    // نسخه سبک برای HA_ItemModel (بدون اجرای init)
-//    public static Device stub(DeviceData data) {
-//        return new Device(data, true); // سازنده مخفی با فلگ skipInit
-//    }
-//
-//    // سازنده مخفی فقط برای internal stub
-//    private Device(DeviceData data, boolean skipInit) {
-//        this.deviceData = data;
-//        if (!skipInit) init();
-//    }
+
 
 
     /**
@@ -355,12 +401,11 @@ public class Device {
                 communicationAdaptor.setEventHandler(DeviceManager.getProductManager().getEventHandler());
                 wirelessControl = DeviceManager.getProductManager().getWirelessControl();
                 wirelessControl.setCommunicationAdaptor(communicationAdaptor);
-                Log.e(TAG, "*********************************************");
+                Log.d(TAG, "adaptor wired for " + deviceData.getAddress() + ", connecting...");
                 toConnectDevice();
             } catch (ArkException e) {
-                Log.e(TAG, e.getMessage());
+                Log.e(TAG, "adaptor wiring failed for " + deviceData.getAddress() + ": " + e.getMessage());
             }
-            Log.e(TAG, "-------------------------" + deviceData.getAddress());
         });
     }
 
@@ -401,12 +446,24 @@ public class Device {
         memoryECLive.postValue(-1);
         currentMemoryEC = -1;
 
-        try {
-            Log.e(TAG, "Attempting Reconnect thread " + Thread.currentThread());
-            communicationAdaptor.connect();
-        } catch (ArkException e) {
-            Log.e(TAG, "reconnect " + e.getMessage());
-        }
+        // Reconnect-on-disconnect must NOT hammer the SDK event thread. The
+        // original code called adaptor.connect() synchronously from inside the
+        // ConnectionStateChangedHandler, so a flaky link produced a tight
+        // disconnect-connect loop on the same callback thread. Schedule on the
+        // main Handler with a small backoff, cancelling any pending retry so
+        // we never queue more than one in-flight reconnect at a time. Also
+        // clear deepInitComplete so the race-fix in setConnectionListener
+        // doesn't synthesize a stale onDeepSuccess on the next reconnect.
+        deepInitComplete.set(false);
+        mainHandler.removeCallbacksAndMessages(RECONNECT_TOKEN);
+        mainHandler.postAtTime(() -> {
+            try {
+                Log.e(TAG, "Attempting Reconnect thread " + Thread.currentThread());
+                communicationAdaptor.connect();
+            } catch (ArkException e) {
+                Log.e(TAG, "reconnect " + e.getMessage());
+            }
+        }, RECONNECT_TOKEN, android.os.SystemClock.uptimeMillis() + RECONNECT_DELAY_MS);
 //        isConfigured = false;
         // if (Configuration.instance().autoConnect && autoConnect) {
         //     try {
@@ -430,60 +487,51 @@ public class Device {
     }
 
     private void whenConnected() {
-        Log.v(TAG, "********* whenConnected *************** thread " + Thread.currentThread());
+        Log.d(TAG, "whenConnected " + deviceData.getAddress());
         try {
             updateBattery(wirelessControl.getBatteryLevel());
             updateConnection(true);
 
-            CompletableFuture.supplyAsync(() -> {
+            // Bundle the three reads into a single allOf so we know when ALL
+            // post-connect LiveData are populated, then fire onDeepSuccess.
+            // Was: volume was a fire-and-forget future, only mem/memEC were
+            // allOf'd, and nothing told softConnect2LIB when the reads were
+            // done - leaving HomeFragment to paint default LiveData and
+            // produce the dashes-on-first-pair / dashes-on-warm-tap symptom.
+            CompletableFuture<Integer> volF = CompletableFuture.supplyAsync(() -> {
                 try { return wirelessControl.getVolume() / 10; }
                 catch (ArkException e) { Log.e(TAG, "vol init read failed: " + e.getMessage()); return -1; }
-            }).thenAccept(v -> {
-                if (v >= 0) { volume = v; volumeLive.postValue(v); }
             });
 
-//            CompletableFuture.supplyAsync(() -> {
-//                try { return wirelessControl.getCurrentMemory().value(); }
-//                catch (ArkException e) { Log.e(TAG, "memory init read failed: " + e.getMessage()); return -1; }
-//            }).thenAccept(v -> {
-//                if (v >= 0) {
-//                    currentMemory = v; memoryLive.postValue(v);
-//                    currentMemoryEC = v; memoryECLive.postValue(v);
-//                }
-//            });
+            CompletableFuture<Integer> memF = CompletableFuture.supplyAsync(() -> {
+                try { return wirelessControl.getCurrentMemory().value(); }
+                catch (ArkException e) { Log.e(TAG, "memory init read failed: " + e.getMessage()); return -1; }
+            });
 
-            CompletableFuture<Integer> memF =
-                    CompletableFuture.supplyAsync(() -> {
-                        try {
-                            return wirelessControl.getCurrentMemory().value();
-                        } catch (ArkException e) {
-                            Log.e(TAG, "memory init read failed: " + e.getMessage());
-                            return -1;
-                        }
-                    });
+            CompletableFuture<Integer> memECF = CompletableFuture.supplyAsync(() -> {
+                try { return wirelessControl.getECMemory().value(); }
+                catch (ArkException e) { Log.e(TAG, "memory EC init read failed: " + e.getMessage()); return -1; }
+            });
 
-            CompletableFuture<Integer> memECF =
-                    CompletableFuture.supplyAsync(() -> {
-                        try {
-                            return wirelessControl.getECMemory().value();
-                        } catch (ArkException e) {
-                            Log.e(TAG, "memory EC init read failed: " + e.getMessage());
-                            return -1;
-                        }
-                    });
-
-            CompletableFuture.allOf(memF, memECF)
+            CompletableFuture.allOf(volF, memF, memECF)
                     .thenAccept(ignored -> {
-                        int m = memF.join();
+                        int v   = volF.join();
+                        int m   = memF.join();
                         int mEC = memECF.join();
 
-                        if (m >= 0) {
-                            currentMemory = m;
-                            memoryLive.postValue(m);
-                        }
-                        if (mEC >= 0) {
-                            currentMemoryEC = mEC;
-                            memoryECLive.postValue(mEC);
+                        if (v   >= 0) { volume         = v;   volumeLive.postValue(v); }
+                        if (m   >= 0) { currentMemory   = m;   memoryLive.postValue(m); }
+                        if (mEC >= 0) { currentMemoryEC = mEC; memoryECLive.postValue(mEC); }
+
+                        // All reads done: this is the saved-aid equivalent
+                        // of verifyConnect's "**OK device **" point. Fire
+                        // the deep-success signal so softConnect2LIB can
+                        // complete its future and navigate to a fully
+                        // populated HomeFragment.
+                        deepInitComplete.set(true);
+                        if (connectionDeviceCallback != null) {
+                            try { connectionDeviceCallback.onDeepSuccess(); }
+                            catch (Exception ignored2) {}
                         }
                     });
 
@@ -495,7 +543,7 @@ public class Device {
     }
 
     private void whenNewConnected() {
-        Log.v(TAG, "++++++++++++++++++++++++++++++++++ thread" + Thread.currentThread());
+        Log.d(TAG, "whenNewConnected " + deviceData.getAddress());
         try {
             updateBattery(wirelessControl.getBatteryLevel());
 
@@ -633,27 +681,54 @@ public class Device {
                     String macPeer = decimalsToMac(param1.getValue(), param2.getValue());
                     Log.e(TAG, "peer mac: " + macPeer);
                     deviceData.setPeerAddress(macPeer);
-//                    Device nd = new Device(macPeer, Device.Side.CENTRAL_LEFT, getAddress());
+
+                    // --- PEER-CONNECT experiment (was: commented-out sketch) ---
+                    if (DEBUG_TRY_PEER_CONNECT
+                            && macPeer != null && macPeer.length() >= 17
+                            && !macPeer.equalsIgnoreCase(deviceData.getAddress())
+                            && PEER_DEVICES.get(macPeer) == null) {
+
+                        DeviceData.Side peerSide =
+                                (deviceData.getSide() == DeviceData.Side.PERIPHERAL_RIGHT)
+                                        ? DeviceData.Side.CENTRAL_LEFT
+                                        : DeviceData.Side.PERIPHERAL_RIGHT;
+
+                        Log.e(TAG, "PEER-CONNECT: spinning up Device for peer "
+                                + macPeer + " side=" + peerSide
+                                + " (owner " + deviceData.getAddress() + ")");
+
+                        Device peer = new Device(
+                                new DeviceData(macPeer, deviceData.getAddress(), peerSide, ""));
+                        PEER_DEVICES.put(macPeer, peer);
+                        try {
+                            peer.init();
+                        } catch (Exception ex) {
+                            Log.e(TAG, "PEER-CONNECT: peer.init() failed: " + ex.getMessage());
+                            PEER_DEVICES.remove(macPeer);
+                        }
+                    }
+                    // --- end PEER-CONNECT experiment ---
                 }
 
 //                Log.i(TAG, "info memory: " + wirelessControl.getCurrentMemory().name() +
 //                        ", " + wirelessControl.getCurrentMemory().value());
-                Log.v(TAG, "**OK device **");
+                Log.i(TAG, "verifyConnect complete for " + deviceData.getAddress());
 
             } catch (Exception e) {
                 Log.e(TAG, "I Can't to detect device because " + e.getMessage());
-                connectionDeviceCallback.onFailure(e.getMessage());
+                // Null-guard: warm-init from MainActivity runs verifyConnect()
+                // without attaching a listener (softConnect attaches one later).
+                if (connectionDeviceCallback != null)
+                    connectionDeviceCallback.onFailure(e.getMessage());
                 return false;
             }
-            connectionDeviceCallback.onDeepSuccess();
+            // New-aid path complement to whenConnected's allOf branch.
+            deepInitComplete.set(true);
+            if (connectionDeviceCallback != null)
+                connectionDeviceCallback.onDeepSuccess();
             return true;
         });
     }
-
-    private void issueConfigurationChangedEvent() {
-        Configuration.instance().issueConfigurationChangedEvent(deviceData.getAddress());
-    }
-
 
     public void cleanup() {
         cleanUp = true;
@@ -692,26 +767,25 @@ public class Device {
             if (data.address.equals(deviceData.getAddress())) {
                 connectionStatus = data.connectionStatus;
                 if (WirelessCommunicationAdaptorStateType.kDisconnected.ordinal() == data.connectionStatus) {
-
-                    Log.v(TAG, "my hear ;D " + deviceData.getSide() + " DISCONNECTed!!!");
+                    Log.i(TAG, "kDisconnected " + deviceData.getSide() + " " + deviceData.getAddress());
                     whenDisconnected();
                 } else if (WirelessCommunicationAdaptorStateType.kConnected.ordinal() == data.connectionStatus) {
-
-                    Log.v(TAG, "my hear ;D " + deviceData.getSide() + " CONNECT!!!");
-                    connectionDeviceCallback.onSuccess();
-                    if (DeviceManager.getInstance().isSavedAddress(deviceData.getAddress()))
-                    {
-                        Log.v(TAG, "whenConnected");
+                    Log.i(TAG, "kConnected " + deviceData.getSide() + " " + deviceData.getAddress());
+                    // Null-guard: warm-init may bring this up before any
+                    // softConnect-attached listener exists. setConnectionListener
+                    // catches that case by firing onSuccess on attach.
+                    if (connectionDeviceCallback != null)
+                        connectionDeviceCallback.onSuccess();
+                    if (DeviceManager.getInstance().isSavedAddress(deviceData.getAddress())) {
                         whenConnected();
-                    }
-                    else
-                    {
-                        Log.v(TAG, "whenNewConnected");
+                    } else {
                         whenNewConnected();
                     }
                 }
-                else
-                    Log.e(TAG, "i dont know that");
+                else {
+                    Log.d(TAG, "ignored adaptor state " + data.connectionStatus
+                            + " for " + deviceData.getAddress());
+                }
 //                issueConfigurationChangedEvent();
             }
         }
@@ -723,7 +797,6 @@ public class Device {
             if (data.address.equals(deviceData.getAddress())) {
                 if (data.level != batteryLevel.getValue()) {
                     updateBattery(data.level);
-                    issueConfigurationChangedEvent();
                 }
             }
 
