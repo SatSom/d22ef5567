@@ -76,26 +76,13 @@ public class Device {
      */
     private final AtomicBoolean initStarted = new AtomicBoolean(false);
 
-    /**
-     * Set the moment verifyConnect() finishes (unlock + initializeDevice +
-     * scratch read + parameter reads). When this is true the SDK has not
-     * only kConnected the link but also populated volume/battery/memory
-     * LiveData - so navigating to HomeFragment will paint real numbers, not
-     * dashes. Used by setConnectionListener's race-fix below.
-     */
-    private final AtomicBoolean deepInitComplete = new AtomicBoolean(false);
-
     public void setConnectionListener(ConnectionDeviceCallback listener) {
         this.connectionDeviceCallback = listener;
         // Race fix: if init had already brought the link up before softConnect
-        // attached its listener, the kConnected / onDeepSuccess events have
-        // already fired and the listener would otherwise hang on
-        // softConnect2LIB.future. Fire the appropriate signal synchronously.
+        // attached its listener, the kConnected event already fired and the
+        // listener would otherwise wait forever on softConnect2LIB.future.
         if (listener != null && Boolean.TRUE.equals(isConnected.getValue())) {
-            try {
-                if (deepInitComplete.get()) listener.onDeepSuccess();
-                else                       listener.onSuccess();
-            } catch (Exception ignored) {}
+            try { listener.onSuccess(); } catch (Exception ignored) {}
         }
     }
 //    private final List<DeviceStatusListener> listeners = new ArrayList<>();
@@ -727,7 +714,6 @@ public class Device {
                     connectionDeviceCallback.onFailure(e.getMessage());
                 return false;
             }
-            deepInitComplete.set(true);
             if (connectionDeviceCallback != null)
                 connectionDeviceCallback.onDeepSuccess();
             return true;
