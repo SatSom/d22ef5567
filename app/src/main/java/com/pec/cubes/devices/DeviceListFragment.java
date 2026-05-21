@@ -161,18 +161,21 @@ public class DeviceListFragment extends Fragment {
                 // skipped it.
                 DeviceManager.getInstance().setIdConnection(item.getId());
 
+                // Re-entrant tap while a softConnect is in flight: bail with a
+                // toast BEFORE creating pDialog. The previous order created the
+                // dialog, showed it, then early-returned, stranding "Connecting..."
+                // on screen with no path to dismissal until the in-flight future
+                // resolved. Keep pDialog ownership inside this handler only.
+                if (isConnectionInProgress) {
+                    requireActivity().runOnUiThread(() ->
+                            Toast.makeText(getContext(), "Connecting, please wait....", Toast.LENGTH_SHORT).show());
+                    return;
+                }
+
                 pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
                         .setTitleText("Connecting....");
                 pDialog.show();
                 pDialog.setCancelable(false);
-
-                if (isConnectionInProgress) {
-                    requireActivity().runOnUiThread(() -> {
-                        Toast.makeText(getContext(), "Connecting, please wait....", Toast.LENGTH_SHORT).show();
-                    });
-
-                    return;
-                }
 
                 if (item.isConnected()) {
                     // وارد شدن به صفحه بعد
