@@ -172,16 +172,25 @@ public class DeviceListFragment extends Fragment {
                     return;
                 }
 
-                pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
-                        .setTitleText("Connecting....");
-                pDialog.show();
-                pDialog.setCancelable(false);
+                // Stage 5b: if either side's Device LiveData already reports
+                // connected (warm-init's kConnected event fired during splash),
+                // navigate IMMEDIATELY - no Connecting dialog, no softConnect
+                // wait for onDeepSuccess. HomeFragment binds to the live
+                // LiveData (idConnection was set above), so as the SDK's
+                // post-connect reads finish, the volume/battery/memory
+                // values populate in place. The other side, if still
+                // connecting, will paint itself when its kConnected arrives
+                // (HomeFragment's left/right toast logic doesn't fire while
+                // ANY side is up). Drops warm tap from ~7-9 s to ~instant
+                // once at least one side is up.
+                boolean leftLive  = Boolean.TRUE.equals(
+                        item.getLeftDevice().getConnectionStatus().getValue());
+                boolean rightLive = Boolean.TRUE.equals(
+                        item.getRightDevice().getConnectionStatus().getValue());
 
-                if (item.isConnected()) {
-                    // وارد شدن به صفحه بعد
+                if (item.isConnected() || leftLive || rightLive) {
+                    item.setConnected(true);
                     requireActivity().runOnUiThread(() -> {
-
-                        pDialog.dismissWithAnimation();
                         disconnectAllExcept(item);
                         NavController navController = NavHostFragment.findNavController(DeviceListFragment.this);
 
@@ -195,6 +204,14 @@ public class DeviceListFragment extends Fragment {
                     });
 
                 } else {
+                    // Cold tap: nothing connected yet. Show the dialog and run
+                    // softConnect; navigate when onDeepSuccess fires (real
+                    // values populated, no dashes).
+                    pDialog = new Sweetalert(requireActivity(), Sweetalert.PROGRESS_TYPE)
+                            .setTitleText("Connecting....");
+                    pDialog.show();
+                    pDialog.setCancelable(false);
+
                     isConnectionInProgress = true;
                     disconnectAllExcept(item);
 
