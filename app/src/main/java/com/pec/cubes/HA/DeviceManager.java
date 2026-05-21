@@ -3,6 +3,8 @@ package com.pec.cubes.HA;
 
 import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
@@ -343,10 +345,39 @@ public class DeviceManager {
         return CompletableFuture.supplyAsync(() -> {
 
             try {
-                boolean connLeft = connect2BT(item.getLeftDevice().getDeviceData().getAddress());
-                boolean connRight = connect2BT(item.getRightDevice().getDeviceData().getAddress());
+                // Stage 5: skip connect2BT (FastBLE 10s+ connect) when the OS
+                // already considers the MAC GATT-connected in this process -
+                // e.g. warm-init in MainActivity.onCreate opened the SDK's
+                // CommunicationAdaptor which uses BluetoothGatt under the
+                // hood, so the MAC shows up in
+                // BluetoothManager.getConnectedDevices(GATT). connect2BT in
+                // that case is a no-op cost; skipping it drops warm tap from
+                // ~7 s to ~1 s. If the OS doesn't show the MAC, fall through
+                // to connect2BT as before.
+                java.util.HashSet<String> osLiveMacs = new java.util.HashSet<>();
+                try {
+                    BluetoothManager btMgr = (BluetoothManager)
+                            context.getSystemService(Context.BLUETOOTH_SERVICE);
+                    if (btMgr != null) {
+                        for (BluetoothDevice d : btMgr.getConnectedDevices(BluetoothProfile.GATT)) {
+                            if (d.getAddress() != null)
+                                osLiveMacs.add(d.getAddress().toUpperCase());
+                        }
+                    }
+                } catch (SecurityException | IllegalStateException e) {
+                    Log.w(TAG, "softConnect: OS GATT list unavailable: " + e.getMessage());
+                }
 
-                Log.d(TAG, item.getLeftDevice().getDeviceData().getAddress() + ", " +connLeft + ", " + connRight);
+                String leftMac  = item.getLeftDevice().getDeviceData().getAddress();
+                String rightMac = item.getRightDevice().getDeviceData().getAddress();
+
+                boolean connLeft  = osLiveMacs.contains(leftMac.toUpperCase())
+                        || connect2BT(leftMac);
+                boolean connRight = osLiveMacs.contains(rightMac.toUpperCase())
+                        || connect2BT(rightMac);
+
+                Log.d(TAG, leftMac + ", " + connLeft + ", " + connRight
+                        + " (osLive=" + osLiveMacs + ")");
 
                 if (!connRight && !connLeft) return ConnectionStatus.NOT_CONNECTED;
                 if (connLeft)
