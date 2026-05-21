@@ -3,6 +3,8 @@ package com.pec.cubes.HA;
 
 import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
@@ -10,6 +12,7 @@ import android.os.Looper;
 import android.util.Log;
 
 import com.ark.ArkException;
+import com.ark.ConnectedDeviceList;
 import com.ark.Library;
 import com.ark.ProductManager;
 import com.clj.fastble.BleManager;
@@ -187,6 +190,77 @@ public class DeviceManager {
 
     public ArrayList<HA_Model> getModels() {
         return modelList;
+    }
+
+    /**
+     * Read-only probe: ask the OS and the SDK which MACs are *currently* linked,
+     * then surface that into each HA_ItemModel + Device so the saved list
+     * paints live state on first frame. No connect, no scan, no adaptor work -
+     * we just mirror what the system already knows.
+     *
+     * Two authoritative signals:
+     *   1. BluetoothManager.getConnectedDevices(GATT) - OS-level GATT links in
+     *      this process. Synchronous, cheap.
+     *   2. ProductManager.wirelessGetConnectedDevices() - SDK's sticky view of
+     *      what its event handler considers connected (already used elsewhere
+     *      in MainActivity).
+     * Union of the two; either is sufficient to mark a side connected.
+     *
+     * Safe to call from MainActivity.onCreate after firstTimeInitialisation:
+     * the saved itemList exists, no Device has init()'d an adaptor yet, and
+     * Device.updateConnection() uses postValue so observers fire on the UI
+     * thread when DeviceListFragment binds them.
+     */
+    public void markLiveConnectedFromOS(Context context) {
+        if (itemList == null || itemList.isEmpty()) return;
+
+        java.util.HashSet<String> liveMacs = new java.util.HashSet<>();
+
+        try {
+            BluetoothManager btMgr =
+                    (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
+            if (btMgr != null) {
+                for (BluetoothDevice d : btMgr.getConnectedDevices(BluetoothProfile.GATT)) {
+                    if (d.getAddress() != null) liveMacs.add(d.getAddress().toUpperCase());
+                }
+            }
+        } catch (SecurityException | IllegalStateException e) {
+            Log.w(TAG, "live-probe: OS GATT list unavailable: " + e.getMessage());
+        }
+
+        try {
+            ProductManager pm = getProductManager();
+            if (pm != null) {
+                ConnectedDeviceList sdkList = pm.wirelessGetConnectedDevices();
+                if (sdkList != null) {
+                    for (int i = 0; i < sdkList.getCount(); i++) {
+                        String id = sdkList.getItem(i).getId();
+                        if (id != null) liveMacs.add(id.toUpperCase());
+                    }
+                }
+            }
+        } catch (ArkException e) {
+            Log.w(TAG, "live-probe: SDK connected list unavailable: " + e.getMessage());
+        }
+
+        Log.d(TAG, "live-probe: OS+SDK report " + liveMacs.size() + " connected MAC(s): " + liveMacs);
+
+        for (HA_ItemModel item : itemList) {
+            Device left = item.getLeftDevice();
+            Device right = item.getRightDevice();
+            boolean leftLive  = left  != null && left.getDeviceData()  != null
+                    && liveMacs.contains(left.getDeviceData().getAddress().toUpperCase());
+            boolean rightLive = right != null && right.getDeviceData() != null
+                    && liveMacs.contains(right.getDeviceData().getAddress().toUpperCase());
+
+            if (leftLive)  left.updateConnection(true);
+            if (rightLive) right.updateConnection(true);
+            if (leftLive || rightLive) {
+                item.setConnected(true);
+                Log.d(TAG, "live-probe: item " + item.getName()
+                        + " marked connected (L=" + leftLive + " R=" + rightLive + ")");
+            }
+        }
     }
 
 
