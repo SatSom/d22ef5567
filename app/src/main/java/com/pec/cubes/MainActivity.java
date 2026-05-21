@@ -212,10 +212,6 @@ public class MainActivity extends AppCompatActivity
         connectionManager.setPermissionCallback(this);
 
         DeviceManager.getInstance().firstTimeInitialisation(this);
-        // Live-state probe: mirror what the OS/SDK already know about active
-        // GATT links into the saved item list so reopen reflects reality on
-        // first paint (no scan, no connect, just a read).
-        DeviceManager.getInstance().markLiveConnectedFromOS(this);
 
         SharedViewModel vm = new ViewModelProvider(this).get(SharedViewModel.class);
 
