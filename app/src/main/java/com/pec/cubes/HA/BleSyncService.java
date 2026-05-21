@@ -142,6 +142,7 @@ public class BleSyncService extends Service {
         DeviceManager.getInstance().firstTimeInitialisation(getApplicationContext());
         DeviceManager.getInstance().warmInitSavedPair(getApplicationContext());
         attachLiveObservers();
+        kickLaunchReadyCheckOnce();
 
         // START_STICKY so Android restarts us if the process is killed while
         // the service is running. The next onStartCommand will receive a null
@@ -158,6 +159,59 @@ public class BleSyncService extends Service {
      * is also called every time onStartCommand re-runs (idempotent via the
      * liveBindAttached flag) so a later pairing eventually wires it up.
      */
+    /**
+     * One-shot active retry on app launch. After warmInitSavedPair has
+     * kicked off both Devices' adaptor.connect(), if both sides aren't
+     * fully ready within 15 s the first attempt probably stalled silently
+     * (kConnected never fired, kDisconnected never fired -> our existing
+     * passive event triggers can't help). Actively call reconnectAllSaved()
+     * once and give it another 15 s. After that we give up and fall back
+     * to the existing event-driven triggers (ACTION_STATE_CHANGED,
+     * ACL_CONNECTED).
+     *
+     * Gated by a static volatile flag so START_STICKY re-deliveries of
+     * onStartCommand within the same process don't re-kick. Resets only on
+     * process death.
+     */
+    private static volatile boolean launchReadyKickedThisProcess = false;
+
+    private void kickLaunchReadyCheckOnce() {
+        if (launchReadyKickedThisProcess) return;
+        java.util.ArrayList<HA_ItemModel> items = DeviceManager.getInstance().getItems();
+        if (items == null || items.isEmpty()) return;
+        launchReadyKickedThisProcess = true;
+        final HA_ItemModel item = items.get(0);
+        Log.i(TAG, "launch readiness check: starting attempt 1 (budget 15s)");
+        DeviceManager.getInstance().awaitItemFullyReady(item, 15_000L,
+                new DeviceManager.ReadyCallback() {
+                    @Override
+                    public void onReady() {
+                        Log.i(TAG, "launch readiness: BOTH ready on first wait");
+                    }
+
+                    @Override
+                    public void onTimeout(String missing) {
+                        Log.w(TAG, "launch readiness: first wait timed out, missing=" + missing
+                                + "; kicking reconnectAllSaved + retrying once");
+                        DeviceManager.getInstance().reconnectAllSaved();
+                        DeviceManager.getInstance().awaitItemFullyReady(item, 15_000L,
+                                new DeviceManager.ReadyCallback() {
+                                    @Override
+                                    public void onReady() {
+                                        Log.i(TAG, "launch readiness: BOTH ready after retry");
+                                    }
+
+                                    @Override
+                                    public void onTimeout(String stillMissing) {
+                                        Log.w(TAG, "launch readiness: second wait timed out, missing="
+                                                + stillMissing
+                                                + "; giving up - relying on event triggers (BT state, ACL_CONNECTED)");
+                                    }
+                                });
+                    }
+                });
+    }
+
     private void attachLiveObservers() {
         if (liveBindAttached) return;
         if (DeviceManager.getInstance().getItems() == null
